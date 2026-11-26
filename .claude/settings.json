@@ -1,25 +1,37 @@
 {
-  "permissions": {
-    "allow": [
-      "Bash(npm run:*)",
-      "Bash(npm test:*)",
-      "Bash(npm install:*)",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)"
-    ],
-    "ask": [
-      "Bash(git push:*)",
-      "Bash(git reset:*)",
-      "Bash(rm:*)",
-      "Bash(Remove-Item:*)"
-    ],
-    "deny": [
-      "Read(./.env)",
-      "Read(./.env.*)",
-      "Edit(./.env)"
-    ]
-  }
+    "permissions":  {
+                        "allow":  [
+                                      "Bash(npm run:*)",
+                                      "Bash(npm test:*)",
+                                      "Bash(npm install:*)",
+                                      "Bash(git status:*)",
+                                      "Bash(git diff:*)",
+                                      "Bash(git log:*)",
+                                      "Bash(git add:*)",
+                                      "Bash(git commit:*)",
+                                      "PowerShell(npm run:*)",
+                                      "PowerShell(npm test:*)",
+                                      "PowerShell(npm install:*)",
+                                      "PowerShell(git status:*)",
+                                      "PowerShell(git diff:*)",
+                                      "PowerShell(git log:*)",
+                                      "PowerShell(git add:*)",
+                                      "PowerShell(git commit:*)"
+                                  ],
+                        "ask":  [
+                                    "Bash(git push:*)",
+                                    "Bash(git reset:*)",
+                                    "Bash(rm:*)",
+                                    "Bash(Remove-Item:*)",
+                                    "PowerShell(git push:*)",
+                                    "PowerShell(git reset:*)",
+                                    "PowerShell(rm:*)",
+                                    "PowerShell(Remove-Item:*)"
+                                ],
+                        "deny":  [
+                                     "Read(./.env)",
+                                     "Read(./.env.*)",
+                                     "Edit(./.env)"
+                                 ]
+                    }
 }
