@@ -595,6 +595,56 @@ La v1 incluye todo lo de arriba. Se entrega en partes para ver avances pronto:
 9. **Medios y marca:** biblioteca de marca, banco de fotos, formulario «Historias de la red» y **programador de publicaciones** (Instagram, Facebook y YouTube).
 10. Sincronización con el **portal de Acts 29**, cuando Alex habilite la API.
 
+## 17b. Plan de lanzamiento (acordado el 26 nov 2026)
+
+Objetivo: la app **en vivo en una dirección web**, con los datos reales de Notion y del Pipeline Dashboard, usada por el equipo y por los bots. El portal de Acts 29 y Salesforce quedan para más adelante.
+
+**Paso 0 · Cuentas** (Facundo, guiado). Todas gratis y sin tarjeta, a nombre de la red y no de una persona:
+
+| Servicio | Para qué | Cómo se crea |
+|---|---|---|
+| **GitHub** | Guardar el código, con historial de versiones. Repositorio **privado**. Los datos de las personas nunca van ahí. | Una **organización** de GitHub de Acts 29 Latinoamérica, creada desde la cuenta `faculuz` (GitHub permite una sola cuenta personal gratuita por persona). Más adelante se puede sumar a otros. |
+| **Supabase** | Base de datos, ingreso con Google y permisos por rol. | Con la cuenta de Google de Acts 29. Servidor en São Paulo, el más cercano. |
+| **Cloudflare Pages** | Publicar la página web. Se actualiza sola con cada cambio que llega a GitHub. | Con la cuenta de Google de Acts 29. Se elige frente a Vercel porque el plan gratuito de Vercel es para uso personal no comercial, y el de Cloudflare no tiene esa limitación. |
+| **Geoapify** | Buscador de direcciones (sección 5). | Con la cuenta de Google de Acts 29. |
+
+- Las contraseñas y los códigos de verificación los pone siempre Facundo; se guardan en su gestor de contraseñas.
+- Las llaves de acceso (claves que la app usa para conectarse a estos servicios) van en un archivo privado del proyecto que nunca se sube a GitHub.
+
+**Paso 1 · Construir la base** (Claude). La maqueta pasa a ser la app real: SvelteKit, Supabase, ingreso con Google y roles. Se publica con **datos de ejemplo** y solo entra Facundo, para revisar.
+
+**Paso 2 · Datos reales.**
+- Primero, un **ensayo de importación** de Notion y del Pipeline Dashboard, con una lista de lo que no cierra:
+  - personas duplicadas;
+  - iglesias con varios pastores;
+  - direcciones sin ubicar;
+  - estados viejos que no encajan con las etapas nuevas.
+- Facundo corrige o decide, y después se carga de verdad.
+- Desde ahí el Sheet se sincroniza solo y gana en los conflictos (sección 11).
+
+**Paso 3 · Equipo.** Entran Mariana, Francisco y Alex con su cuenta de Google. Se usa una o dos semanas y se ajusta.
+
+**Paso 4 · Bots.**
+- OpenBot, BrokBot y Claude se conectan por la API y el MCP, cada uno con su propia llave y sus permisos (sección 9e).
+- Empiezan con permisos chicos (leer) y se amplían de a poco: actualizar datos, crear borradores, programar publicaciones.
+- Todo lo que hacen queda registrado.
+- Con su uso diario, la base gratuita no llega a pausarse por inactividad.
+
+**Paso 5 · Redes.**
+- La revisión de Meta para publicar en Instagram y Facebook puede tardar semanas. Por eso **se pide en paralelo con los pasos 1 y 2**.
+- Requisitos:
+  - Instagram de Acts 29 como cuenta profesional, vinculada a la página de Facebook;
+  - una página de política de privacidad en la misma web.
+- YouTube se activa en el mismo paso.
+
+**Paso 6 · Android.**
+- Primero, **app instalable desde Chrome** («Agregar a la pantalla de inicio»): tiene ícono propio, se abre a pantalla completa y es gratis.
+- Si hace falta, después se genera un **APK** a partir de la misma app. Instalarlo directo en los teléfonos del equipo es gratis; publicarlo en la Play Store cuesta US$25, una sola vez.
+
+**Más adelante:** el portal de Acts 29 (cuando Alex habilite la API) y Salesforce (cuando haya acceso).
+
+**Dirección web:** se arranca con una gratuita de Cloudflare (`algo.pages.dev`). Un dominio propio, del estilo `app.acts29latinoamerica.org`, es opcional: unos US$10–15 por año, salvo que la red ya tenga uno. **[a decidir]**
+
 ## 18. Pendientes
 
 - [x] Validar las etapas y los pasos internos (4.1).
@@ -615,3 +665,8 @@ La v1 incluye todo lo de arriba. Se entrega en partes para ver avances pronto:
 - [x] Tipos propios confirmados: Taller Simeon Trust, Reunión del RLT y Nombramiento.
 - [x] Se importa también `Archivo 2018-2023`.
 - [ ] Definir si los evaluadores o los plantadores ven la sección Actividades.
+- [ ] Paso 0: crear la organización de GitHub y las cuentas de Supabase, Cloudflare y Geoapify (17b).
+- [ ] Dar acceso de lectura al Pipeline Dashboard (Sheet) con la cuenta de Google de Acts 29.
+- [ ] Decidir la dirección web: gratuita (`pages.dev`) o dominio propio.
+- [ ] Pedir a Meta el permiso para publicar (Instagram y Facebook), en paralelo con los pasos 1 y 2.
+- [ ] Confirmar en los términos de Geoapify que se pueden guardar las coordenadas (sección 5).
