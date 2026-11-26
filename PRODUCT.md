@@ -20,16 +20,23 @@ La vista principal es un mapa de Latinoamérica por subregiones. La app tiene do
 
 ## 3. Usuarios y permisos
 
-| Rol | Quiénes | Qué ve | Qué hace |
+| Rol | Quiénes | Secciones que ve | Qué hace |
 |---|---|---|---|
-| Coordinador de Evaluaciones | Facundo Luzardo | Todo | Todo, incluida la configuración, y recibe los mensajes de los plantadores |
-| Equipo | Mariana Calvo, Francisco Bendfelt, Alex Urrea; se pueden sumar más | Todo | Edita fichas, mueve etapas y arma conferencias |
-| Evaluador | Pastores evaluadores | Todo el pipeline | Lee fichas y paquetes, y carga su evaluación |
-| Plantador | Cada aplicante | Solo lo suyo | Ve su etapa y su próximo paso, sube documentos, agenda reuniones y le escribe al coordinador |
+| **Administrador** | Facundo Luzardo (coordinador), Mariana Calvo, Francisco Bendfelt, Alex Urrea | **Todas** | Todo: fichas, etapas, evaluaciones presenciales, presupuesto de toda la red (incluye fijar el monto anual), reporte anual, medios y programador de publicaciones. Facundo recibe los mensajes de los plantadores. |
+| **Líder de región** | El líder de cada una de las 6 regiones | Mapa y Personas (el **pipeline de toda la red**), Evaluaciones presenciales, Actividades, Presupuesto y Medios | Ve el presupuesto **asignado a su región** y registra lo que gastan en sus eventos y actividades, con detalle y recibo. No cambia el monto anual. En Medios ve la marca, el banco de fotos y el formulario de publicaciones. |
+| **Evaluador** | Pastores evaluadores, miembros activos de la red | Mapa, Personas y Evaluaciones presenciales | Lee fichas y paquetes, y carga su evaluación |
+| **Miembro de la red** | Pastores de iglesias miembro de pacto (plantaciones y establecidas) | **Mi perfil**, Mapa (solo «Miembros activos»), Actividades y Medios | Entra con su cuenta de Google y **edita su perfil y el de su iglesia** (sección 6.2). Envía historias por el formulario de publicaciones. No ve el pipeline ni nada interno. |
+| **Plantador** | Cada aplicante | Solo su vista | Ve su etapa y su próximo paso, sube documentos, agenda reuniones y le escribe al coordinador |
+
+- La sección «Solo equipo» de las fichas (red flags, notas internas, resúmenes y documentos) la ven **solo administradores y evaluadores**.
+- **Roles combinados:** una persona puede tener más de un rol. Por ejemplo, Facundo es administrador y líder de Cono Sur, y Francisco es administrador y líder de Latinoamérica. Ve la suma de lo que le permiten sus roles.
+- **«Mi perfil»** se suma a cualquier rol cuando la cuenta está vinculada a una ficha de pastor o iglesia (sección 6.2).
+- El líder de región ve el pipeline de toda la red, pero no la sección «Solo equipo» de las fichas.
+- El líder de región ve **solo el presupuesto de su región**: el monto asignado y los gastos. No ve el de las demás. **Solo registra gastos** de su región: no puede editar el presupuesto (no ve el botón «Editar presupuesto»). El monto anual lo definen los administradores.
 
 - **Ingreso:** el equipo entra con su cuenta de Google. Los evaluadores y plantadores, con Google o con un link por email (sin contraseña).
 - El plantador **nunca** ve notas internas, red flags, evaluaciones ni informes.
-- **Política de confidencialidad:** todo evaluador y miembro del equipo la firma una vez al año, como pide el manual. La app registra la fecha de firma y no da acceso si está vencida. **[a validar]**
+- **Evaluadores:** son pastores miembros activos de la red y necesitan **acceso a la app**. El coordinador los invita (Google o link por email), y al organizar una evaluación presencial la app avisa quién todavía no tiene acceso. La política de confidencialidad se gestiona **fuera de la app**.
 
 ## 4. Pipeline
 
@@ -51,13 +58,13 @@ Todas las personas tienen siempre una **próxima acción** (texto corto), un **r
    1. Aplicación inicial
    2. Formularios completos (de plantador o de iglesia existente)
    3. Pronto para evaluación presencial
-   - La **conferencia** y la **recomendación** (recomendado o no recomendado, con sus condiciones) **no son pasos**. Se registran como datos de la ficha.
+   - La **evaluación presencial** a la que asistió y la **recomendación** (recomendado o no recomendado, con sus condiciones) **no son pasos**. Se registran como datos de la ficha.
 4. **Condiciones / Cohort 1** y 5. **Cohort 2:** sin pasos fijos. Se registra:
    - **Mentor**
    - Si forma parte de un **grupo o cohort**
    - **Quiénes integran** ese grupo
 
-   El cohort es una entidad propia, con nombre, mentor e integrantes, y desde la ficha de cada persona se ve su grupo. Para Cohort 2 se guardan también los indicadores de financiamiento, ancianos y replicación (sección 6).
+   El cohort es una entidad propia, con nombre, mentor e integrantes, y desde la ficha de cada persona se ve su grupo. Las iglesias de Cohort 2 son las **plantaciones** de Miembros activos (sección 5). No se miden indicadores de los tres «autos».
 
 Además:
 - **Tipos de evaluación:** plantador, iglesia existente (que tiene visita a la iglesia), plantador transcultural e iglesia establecida (solo por invitación).
@@ -79,32 +86,82 @@ Además:
   - **Atlántico:** Colombia, Venezuela, Guyana, Surinam y Guayana Francesa
   - **Andina:** Ecuador, Perú y Bolivia
   - **Cono Sur:** Uruguay, Chile, Argentina y Paraguay
+- **Cada región tiene su propio color**, para distinguirlas de un vistazo antes de pasar el mouse. Los colores de las etapas son otros y se usan en tarjetas, gráficos y tablero.
 - **Al pasar el mouse:** cuántas personas hay en cada etapa de esa región.
 - **Al hacer clic:** las personas de la región, con foto, nombre, país y ciudad, agrupadas por etapa y paso.
 - **Dos modos:**
   - **Pipeline completo:** Reclutamiento → Cohort 2.
-  - **Miembros activos:** iglesias de pacto (incluye Cohort 2) e iglesias establecidas que ya salieron del pipeline.
-- **Lista y tablero:** las mismas personas en formato lista o columnas por etapa, con filtros (región, etapa, responsable, vencidos). Sirve en el celular, donde el mapa es menos práctico. **[a validar]**
+  - **Miembros activos:** todas las iglesias miembro de pacto (*partner churches*). Se distinguen con un tono de dorado distinto:
+    - **Plantaciones = Cohort 2.** Son **las mismas iglesias** de las personas que están en la etapa Cohort 2 del pipeline, vistas desde el lado de la red. No es una lista aparte: si alguien pasa a Cohort 2, su iglesia aparece como plantación, y cuando sale del pipeline pasa a Establecidas. Cada plantación tiene un botón para abrir la ficha de su plantador, y la ficha dice «Plantación · miembro de pacto».
+    - Las plantaciones son iglesias que siguen trabajando para ser autosustentables, autogobernadas y autorreplicantes. Esto se aclara con una nota bajo el grupo; **no se mide un avance** en cada «auto», porque sería difícil de medir y de mantener al día.
+    - **Establecidas:** ya llegaron a esa etapa.
+    - Ya no se usa el nombre «iglesias de pacto» para un solo grupo, porque las dos son miembros de pacto.
+    - **Iglesias en el mapa:** si la iglesia tiene la dirección **ubicada**, al tocarla en el panel de la región el mapa se acerca y la marca con su nombre. Si no tiene dirección, o si la dirección no está ubicada, la tarjeta lo indica.
+    - **Direcciones con buscador (decidido el 26 nov 2026):** en todos los lugares donde se carga la dirección de una iglesia, se escribe en un **buscador que va sugiriendo direcciones reales** mientras escribes, como en Google Maps. Hay que **elegir una sugerencia**; así no queda una dirección inventada o mal escrita, y la iglesia queda con su ubicación exacta (coordenadas) para el mapa.
+      - **Dónde:** «Mi perfil» (pastores de plantaciones y de establecidas), la vista del plantador («Dónde se reúnen», si ya tienen lugar) y el lado del equipo (botón «Cargar dirección» o «Ubicar dirección» en la tarjeta de la iglesia).
+      - Si alguien escribe y no elige de la lista, la app no guarda y le pide elegir una opción.
+      - Las direcciones que vienen de Notion como texto suelto quedan marcadas **«sin ubicar en el mapa»**. El equipo ve cuántas hay por región y las corrige con el mismo buscador.
+      - Si una iglesia tiene varios pastores, la dirección es compartida: la ubica uno y la ven todos.
+      - Se puede usar con el teclado (flechas, Enter, Esc) y con lector de pantalla.
+      - **Proveedor (decidido el 26 nov 2026): OpenStreetMap, con el buscador de Geoapify** (*Address Autocomplete*), en su **plan gratuito**.
+        - **Costo:** US$0. El plan gratuito da 3.000 créditos por día, sin tarjeta, y se puede usar en producción. La app espera a que la persona deje de escribir un momento antes de buscar, para no gastar créditos de más.
+        - **Atribución obligatoria:** la lista de sugerencias muestra «Geoapify · © colaboradores de OpenStreetMap».
+        - **Qué se guarda:** el texto elegido y sus coordenadas, para ubicar la iglesia en nuestro mapa. Según Geoapify, el plan gratuito permite guardar los resultados con atribución. **[confirmar en sus términos al construir]**
+        - **Límite conocido:** OpenStreetMap encuentra menos direcciones exactas que Google en algunas ciudades de Latinoamérica. Si no aparece la dirección, la app sugiere buscar solo la calle, o una esquina o calle cercana.
+        - **Más adelante:** si hiciera falta más precisión, se evalúa Google Places Autocomplete. Gratis con nuestro volumen, pero pide cuenta de facturación con tarjeta, y sus términos limitan guardar coordenadas y usar sus datos sobre un mapa que no es de Google.
+- **Iglesias y pastores se cuentan por separado (decidido el 26 nov 2026).** Una iglesia puede tener **varios pastores miembro** (por ejemplo, pastor y copastor, cada uno con su cuenta). Por eso:
+  - **Personas** y **iglesias** son dos registros distintos: cada iglesia tiene una lista de pastores, y cada pastor apunta a su iglesia.
+  - **Pipeline:** cuenta **personas**. Si dos personas plantan la misma iglesia, son 2 en el pipeline.
+  - **Miembros activos:** cuenta **iglesias**. Esa misma plantación es 1 iglesia. Al lado se muestra cuántos **pastores miembro** hay, como número aparte (en los indicadores, el globo del mapa y el panel de cada región).
+  - La tarjeta de la iglesia muestra todos sus pastores y la etiqueta «2 pastores». Si es una plantación, hay un botón para la ficha de cada plantador, y la ficha de cada uno dice con quién planta.
+  - El **reporte anual** dice «Nuevas iglesias miembro: N (M pastores)».
+  - Al importar de Notion, las fichas de pastores de la misma iglesia se unen en **una sola iglesia** con varios pastores.
+- **Menú (decidido el 26 nov 2026):** 5 grupos en vez de 9 secciones sueltas.
+  - **Red:** el mapa.
+  - **Pipeline:** Personas · Evaluaciones presenciales · Vista del plantador (como sub-pestañas).
+  - **Actividades.**
+  - **Medios:** Medios y marca.
+  - **Gestión:** Presupuesto · Reporte anual (como sub-pestañas).
+  - **«Mi perfil»** pasa al círculo con las iniciales, arriba a la derecha, como en la mayoría de las apps.
+  - Cada rol ve solo los grupos que le tocan; si a un grupo le queda una sola sección, no se muestran sub-pestañas. El plantador, que ve una sola sección, no ve menú.
+  - Al volver a un grupo, se abre la última sub-pestaña que usaste.
+  - **En el celular** el menú es una **barra fija abajo**, con ícono y nombre corto, al alcance del pulgar; las sub-pestañas quedan arriba.
+- **Personas (lista y tablero):** las mismas personas en formato lista (ordenable por nombre, región, etapa o vencimiento) o en columnas por etapa, con búsqueda y filtros por región y etapa. En el celular, la lista se ve como tarjetas.
+- **Próxima evaluación presencial:** la columna lateral muestra la siguiente, con ciudad y fechas. Al tocarla se abre su planificación.
 
 ## 6. Ficha del plantador
 
-- **Persona y contacto:** nombre, foto, edad, país, ciudad, subregión, email, teléfono, esposa (nombre y participación en el proceso) y redes personales.
+- **Persona y contacto:** nombre, foto, fecha de nacimiento y edad, país, ciudad, subregión, email, WhatsApp, dirección personal y **links a sus redes personales** (Instagram, Facebook, LinkedIn y otras).
+- **Familia:** nombre, email y teléfono de la esposa (y su participación en el proceso), y nombres y edades de los hijos.
 - **Iglesia y plantación:**
   - Iglesia que lo envía y pastor o mentor
-  - Nombre de la plantación y redes de la iglesia
-  - Fecha prevista o real del primer servicio
+  - Nombre, dirección y teléfono de la plantación, web y **links a las redes de la iglesia** (Instagram, Facebook, YouTube y otras)
+  - **Fecha de lanzamiento** (prevista o real) y **aniversario** de la iglesia, con aviso cuando se acerca
+  - Fecha en que pasó a ser miembro de A29
   - Tipo de evaluación
   - Equipo de plantación (personas clave y asistentes aproximados)
 - **Proceso y evaluación:**
   - Etapa, paso, responsable y vencimiento
   - Pasantía o Residencia en Equip
-  - Evaluadores asignados y conferencia a la que asistió
+  - Evaluadores asignados y evaluación presencial a la que asistió
   - Recomendación, condiciones y su avance
   - Coach y cohort
-  - Indicadores de Cohort 2: financiamiento, ancianos y replicación
   - Paquete de recursos entregado
   - Fecha posible de reevaluación
-- **Solo para el equipo:** red flags (según la lista del manual), notas internas y evaluaciones.
+- **Solo para el equipo:** el plantador nunca ve esta sección.
+  - Red flags (según la lista del manual), notas internas y evaluaciones.
+  - **Resumen biográfico** breve.
+  - **Lo más relevante de los formularios** ya completados.
+  - **Fortalezas** y **áreas de crecimiento**.
+  - **Preguntas sugeridas** en tres grupos: para la próxima llamada, para formularios de aclaración y para la evaluación presencial.
+  - **Resumen descargable en PDF** con todo lo anterior, con la marca Acts 29 y marcado como confidencial.
+  - **Documentos:** el coordinador y los administradores suben PDF a la ficha y eligen el tipo:
+    - **Formularios del portal:** el PDF con todos los formularios y respuestas que exporta el portal de Acts 29.
+    - **Informe de evaluación:** el informe que sale de la evaluación presencial, con la recomendación y las condiciones.
+    - **Otro.**
+  - Cada documento guarda quién lo subió y cuándo, y se puede ver o descargar. El plantador no ve ninguno.
+  - La IA (fuera de la app) lee esos PDF para preparar el resumen de formularios, las fortalezas, las áreas de crecimiento y las preguntas sugeridas.
+  - Los resúmenes, fortalezas, áreas y preguntas los prepara la IA fuera de la app (OpenBot o Claude Code, sección 12). Quedan guardados en la ficha con la marca «Preparado con IA · revisar antes de usar» y el equipo los puede editar.
 - **Historial:** cambios de etapa con fecha, notas de reuniones, mensajes, emails enviados y documentos subidos.
 - **Origen:** cómo llegó (para medir el reclutamiento).
 - **Privacidad:** consentimiento del plantador para el uso de sus datos, con fecha.
@@ -133,7 +190,7 @@ La base **«Partners, Candidates & Aplicants»** (página Miembros) es la ficha 
   | Aplicante | Assessment › Aplicación inicial o Formularios completos (según los formularios aprobados) |
   | Por evaluar | Assessment › Pronto para evaluación presencial |
   | Candidato | Condiciones / Cohort 1 |
-  | Miembro | Miembros activos (y Cohort 2 si plantó hace menos de 2 años) |
+  | Miembro | Cohort 2 (= plantación) si todavía está en su segundo cohort; si no, Miembros activos › Establecidas. Se confirma persona por persona al importar. |
   | Ancianos | Miembros activos (equipo de ancianos de una iglesia miembro) |
   | Transición | **Fuera del pipeline: ex miembro.** Fueron miembros y salieron de la red. |
   | Archivado | **Fuera del pipeline: archivado.** Nunca llegaron a ser miembros. |
@@ -141,6 +198,37 @@ La base **«Partners, Candidates & Aplicants»** (página Miembros) es la ficha 
   Los dos estados «fuera del pipeline» no aparecen en el mapa ni en los reportes de avance. Se pueden consultar en un archivo histórico.
 - **Region y País:** incluyen Canadá, pero **Canadá queda afuera de la app**, igual que Brasil. Esas fichas no se sincronizan.
 - **Estructura duplicada:** hay dos páginas «Miembros» con subpáginas por región (una vieja en «Alex Stuff»). La sincronización usa solo la base de arriba.
+
+### 6.2 Mi perfil: los miembros actualizan sus datos
+
+Es para los **pastores de iglesias que ya son miembros de pacto**, tanto plantaciones (Cohort 2) como establecidas. No es la vista del plantador, que es para quienes están en el pipeline.
+
+- **Alta y acceso:**
+  - Al cargar los datos de los miembros, cada iglesia queda con su pastor o sus pastores (puede tener varios; sección 5).
+  - Si una iglesia tiene varios pastores, **cada uno tiene su cuenta y su perfil**. Sus datos personales y de familia son de cada uno; los **datos de la iglesia son compartidos**: si uno los cambia, el otro los ve cambiados. El perfil lo avisa: «Compartes esta iglesia con…».
+  - Desde Miembros activos, el equipo ve el estado de cada cuenta («Con cuenta», «Invitación enviada») y puede **invitar** a cada pastor.
+  - El pastor entra **con su cuenta de Google** (o con un link por email) y su cuenta queda **vinculada a su ficha y a la de su iglesia**.
+- **Qué puede ver y editar:**
+  - **Sus datos:** nombre, WhatsApp, fecha de nacimiento y dirección. El email de su cuenta de Google no se edita desde acá.
+  - **Familia:** esposa (nombre, email y teléfono) e hijos (agregar, editar, quitar).
+  - **Su iglesia:** nombre, dirección (con el buscador de direcciones, sección 5), ciudad, teléfono, sitio web, horario de reuniones, asistencia promedio y cantidad de ancianos. El país y la región los define el equipo.
+  - **Redes:** las personales y las de la iglesia.
+- **Qué no ve:** nada interno. No ve notas, evaluaciones, red flags, informes, presupuesto ni datos de otras personas.
+- **Al guardar:**
+  - El cambio queda en el **historial**, con la fecha y los campos que cambiaron.
+  - El equipo recibe un **aviso**.
+  - Se sincroniza:
+    - **Notion:** al momento.
+    - **Pipeline Dashboard (Sheet):** al momento, solo en los campos que el Sheet tiene.
+    - **Portal Acts 29:** queda en la lista de pendientes para pasar (plan B, sección 11).
+    - **Salesforce:** queda en la lista de pendientes hasta tener acceso; después se sincroniza solo.
+- **Confianza:** los cambios que guarda el miembro **se aplican directo**, sin aprobación previa. El equipo recibe el aviso y queda el historial.
+- **No es solo para miembros:** «Mi perfil» aparece para **toda cuenta vinculada a una ficha de pastor o iglesia de la red**, sea cual sea su rol. Los roles se pueden combinar.
+  - **Facundo:** administrador, líder de la región Cono Sur y pastor de la red. Tiene «Mi perfil».
+  - **Francisco Bendfelt:** administrador, líder de Latinoamérica y pastor de una iglesia de la red. Tiene «Mi perfil».
+  - **Líderes de región:** también son pastores de la red. Tienen «Mi perfil».
+  - **Mariana Calvo:** administradora, pero no es pastora. **No tiene «Mi perfil»**, para no crear una ficha de pastor o iglesia que confunda a Notion, Salesforce y las otras bases.
+  - **Alex Urrea:** se decide igual, según si está vinculado a una iglesia de la red. **[a validar]**
 
 ## 7. Cara del plantador
 
@@ -174,18 +262,55 @@ La base **«Partners, Candidates & Aplicants»** (página Miembros) es la ficha 
 - **Recordatorios automáticos:** salen solos cuando un paso del plantador está por vencer o ya venció.
 - WhatsApp queda **fuera** (pide WhatsApp Business API, que tiene costo y necesita aprobación de Meta).
 
-## 9. Logística de conferencias de evaluación
+## 9. Evaluaciones presenciales (*in-person assessments*)
 
-1. Elegir a los aplicantes listos, los que están en «Pronto para evaluación presencial».
-2. Armar grupos por conferencia o cohort.
-3. Asignar evaluadores.
-4. Generar el **paquete para evaluadores**, por aplicante y por conferencia.
-5. Llevar el calendario hacia atrás: selección 6 meses antes, tareas de 2 a 6 meses antes, entrevista 2 meses antes, paquete 1 mes antes.
+**Nombre:** en la app se dice siempre **«evaluación presencial»** (en inglés, *in-person assessment*). No se usa «conferencia», porque podría confundirse con un evento de entrenamiento.
+
+**Pantalla «Evaluaciones presenciales»:**
+- **Lista:** las próximas (planificadas o en borrador) y las realizadas.
+- **Detalle de una próxima:**
+  - Ciudad, fechas, lugar y cuenta regresiva.
+  - **Cronograma hacia atrás** con el próximo paso marcado: selección 6 meses antes, formularios y entrevista 2 meses antes, emails tipo a 2 meses, 1 mes y 2 semanas, paquete para evaluadores 1 mes antes, informe 2 semanas después y reporte al mes.
+  - **Checklist**.
+  - **Aplicantes**, con el estado de sus formularios.
+  - **Evaluadores**, con su confirmación y si ya tienen acceso a la app.
+  - **Programa de 2 días** y **logística**.
+  - **Descargar paquete para evaluadores (PDF):**
+    - Portada con los datos generales, los evaluadores, el programa y la lista de aplicantes.
+    - Después, una página por aplicante: resumen, lo más relevante de sus formularios, fortalezas, áreas de crecimiento y preguntas para la evaluación presencial.
+    - Lleva la marca Acts 29, numeración de páginas y la leyenda «confidencial».
+    - Se genera en el navegador, sin servicios externos.
+  - **Enviar email tipo:**
+    - Se elige la plantilla: invitación a 2 meses, aplicantes a 1 mes, evaluadores a 1 mes, recordatorio semanas antes o reporte a un mes. La app sugiere la que corresponde según el cronograma.
+    - Se eligen los destinatarios (aplicantes o evaluadores) y se pueden editar el asunto y el texto. `{nombre}` se reemplaza por el nombre de cada persona.
+    - El texto ya trae la ciudad, las fechas y el lugar.
+    - **Nunca se envía solo:** la app crea un borrador por persona en el Gmail de la cuenta de Acts 29, y el coordinador lo revisa y lo envía.
+    - Al crear los borradores, ese paso del cronograma queda marcado («borradores creados») y se tilda el ítem del checklist que corresponde.
+  - **Editar logística:**
+    - Tipo de lugar, nombre y dirección.
+    - Cada necesidad con su **estado** (pendiente, en proceso o resuelto) y un detalle (proveedor, costo, contacto).
+    - Se pueden agregar o quitar necesidades.
+    - Lo que pasa a «Resuelto» se tilda en el checklist.
+- **Detalle de una realizada:** cuántos aplicantes, cuántos recomendados y cuántos no, y el seguimiento (informes en Drive, recomendaciones comunicadas, reporte a un mes).
+
+**Asistente para organizar una nueva evaluación presencial** (botón «Organizar nueva evaluación presencial»):
+- Es un asistente guiado tipo chat, con preguntas y opciones. **No usa IA paga.**
+- **En cada paso ofrece sugerencias como atajos, pero siempre se puede escribir la respuesta real.** No hay listas cerradas.
+- Pregunta, en orden:
+  1. **Subregión.**
+  2. **Ciudad:** sugiere ciudades de la región, pero se puede elegir cualquier país de la región y escribir cualquier ciudad.
+  3. **Fechas:** sugiere fechas, pero se eligen las exactas en un calendario (desde y hasta). Recomienda planificar con unos 6 meses de anticipación y avisa si faltan menos de 4.
+  4. **Lugar:** se elige el **tipo de lugar** (iglesia, hotel, local alquilado, centro de retiros o campamento, u otro) y se escriben el nombre y la dirección. También se puede responder «Todavía no».
+  5. **Aplicantes a invitar:** propone los que están en «Pronto para evaluación presencial» y muestra aparte los que todavía completan formularios.
+  6. **Evaluadores:** se eligen de la lista y se pueden **escribir otros nombres**. Recomienda al menos 3 y avisa quién todavía no tiene acceso a la app (se le envía la invitación).
+  7. **Logística a resolver:** reserva del lugar, alojamiento, comidas, traslados, cuidado de niños y traducción, y se pueden **agregar otras necesidades** (por ejemplo, visas).
+- Muestra un resumen con advertencias y crea la evaluación como **borrador**, con su cronograma, checklist y emails tipo programados.
+- Los borradores de los emails los puede preparar OpenBot fuera de la app.
 
 La base son las logísticas anteriores guardadas en Drive y Notion.
 
 **Lo que ya existe en Notion («Evaluaciones Presenciales»):**
-- **Base «Eventos de evaluación»:** evento, fechas, ciudad, país, estado (planificado, realizado o cancelado), evaluadores, candidatos (relación con las fichas), logística, carpeta de reportes en Drive y la casilla «reporte 1 mes enviado». La app usa esta estructura para las **conferencias**.
+- **Base «Eventos de evaluación»:** evento, fechas, ciudad, país, estado (planificado, realizado o cancelado), evaluadores, candidatos (relación con las fichas), logística, carpeta de reportes en Drive y la casilla «reporte 1 mes enviado». La app usa esta estructura para las **evaluaciones presenciales**.
 - **Eventos anteriores:**
   - 2025: Ibagué, Heredia y Monterrey.
   - 2026: Paraguay, Guatemala, Monterrey y Bogotá.
@@ -204,6 +329,148 @@ La base son las logísticas anteriores guardadas en Drive y Notion.
   5. Caso pastoral (40′)
   6. Entrevista parte 2 (60′)
 - **Otros recursos:** carpeta de Drive «Archivos para Evaluadores», una planilla de eventos y un prompt de NotebookLM para resaltar puntos de los formularios. Este último sirve de base para la IA que resume fichas (sección 12).
+
+## 9b. Actividades y eventos
+
+Es el registro de lo que hace la red en cada región, con fotos.
+
+- **Tipos:**
+  - Conferencia
+  - Entrenamiento
+  - Retiro
+  - Encuentro de cohort
+  - Acts en tu ciudad (talleres de un día)
+  - Taller Simeon Trust (predicación)
+  - Reunión del RLT (equipo de liderazgo regional)
+  - Nombramiento
+  - Pasantía
+  - Residencia pastoral
+  - Otra
+- Las **evaluaciones presenciales** realizadas aparecen automáticamente en la línea de tiempo, con un enlace a su pantalla.
+- **Datos de cada actividad:** nombre, tipo, región, país y ciudad, **lugar**, fechas, asistentes aproximados, descripción breve, y fotos y videos.
+- **Lugar** (igual que en las evaluaciones presenciales): tipo de lugar (iglesia, hotel, local alquilado, centro de retiros o campamento, u otro), nombre y dirección. No se supone que siempre sea una iglesia.
+- **Lugar:**
+  - El país se elige entre todos los de la región, incluidos los del Caribe completo.
+  - La **ciudad se escribe libremente**, con sugerencias de las ciudades ya usadas. No es una lista cerrada.
+- **Dos vistas, con búsqueda y filtros por región y tipo:**
+  - **Por región:** tarjetas con foto de portada, agrupadas por subregión, de la más reciente a la más vieja.
+  - **Línea de tiempo:** se elige el año y se ven los 12 meses con las actividades de cada mes.
+- **Resumen arriba:** actividades registradas, cuántas en el año, cantidad de fotos y países.
+- **Detalle:** portada, datos, descripción y galería de **fotos y videos**, con una zona para subir archivos arrastrándolos o eligiéndolos.
+- **Visor:** al tocar una foto o un video se abre en grande. Se puede pasar de uno a otro con flechas, con el teclado, deslizando en el celular o con la tira de miniaturas, y muestra «Foto 3 de 12». Los videos se reproducen ahí mismo.
+- **Registrar actividad:** un formulario con los datos de arriba y las fotos.
+- **Desde el mapa:** el panel de cada región tiene un acceso «Actividades de la región».
+- **Fotos:** se guardan en una carpeta por actividad en el **Drive de Acts 29**, no en Supabase, porque el espacio gratuito no alcanzaría. La app muestra miniaturas y enlaza a la carpeta.
+- **Importar desde Drive** (carpeta de eventos de la cuenta de Acts 29, revisada el 26 nov 2026):
+  - **Estructura real:** una carpeta por año (`2024`, `2025`, `2026`) y adentro una carpeta por actividad.
+    - **`Archivo 2018-2023` también se importa**, con la misma revisión.
+    - `Documentos de viaje` y `Template` no se importan.
+  - **Los nombres no siguen un único formato.** Ejemplos:
+    - `Oct - Retiro Uruguay`, `Mayo - Honduras` (2024)
+    - `03 Mar - Colombia Cali`, `04 Abr - Uruguay Simeon Trust` (2025)
+    - `4 - Honduras Acts en tu Ciudad`, `3 - Guatemala Assessment` (2026)
+    - Hay carpetas de un mes entero con subcarpetas, como `12 - Diciembre`.
+  - **Qué saca la app del nombre:**
+    - El **mes**, del número o del nombre del mes.
+    - El **país**, aceptando variantes como «Rep Dom», «Peru» o «Mexico MX». Del país sale la región.
+    - La **ciudad**, si aparece.
+    - El **tipo**, por palabras clave: Retiro, Cohort, Conferencia, Assessment o Evaluación, Acts en tu Ciudad, Simeon Trust o CST, RLT y Nombramiento.
+    - Si el nombre tiene **dos tipos** (por ejemplo `4 - Paraguay Conferencia y Nombramiento`), la carpeta queda en «Revisar» para elegir uno o separarla en dos actividades.
+  - Las fotos y videos de adentro pasan a la galería, enlazados (no copiados).
+  - Lo que no reconoce (por ejemplo `Abril - Cohort NLT`, sin país) queda marcado **«Revisar»** para completarlo antes de confirmar.
+  - Las evaluaciones presenciales que ya existen en la app (por ejemplo `3 - Guatemala Assessment`) se vinculan, no se duplican.
+  - **Al registrar una actividad nueva en la app,** se crea su carpeta en el Drive con el mismo formato (`Año / MM - País Ciudad Tipo`), así el Drive y la app quedan ordenados igual.
+- **Quién ve y carga:** el equipo y los administradores. **[a validar: si los evaluadores o los plantadores también ven las actividades]**
+- **Fotos con personas:** se usan solo dentro de la app. Publicarlas en redes es otra decisión, aparte.
+
+## 9c. Presupuesto por región
+
+Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes financieros e informes posteriores a cada evento.
+
+- **Presupuesto anual por región:** el coordinador carga cada año el monto asignado a cada una de las 6 regiones, en USD.
+- **Gastos:**
+  - Cada gasto tiene región, evento o actividad (o «gasto general de la región»), fecha, **categoría general**, monto, detalle y recibo (foto o PDF).
+  - Las categorías son: lugar, alojamiento, comidas, viajes y traslados, materiales e impresión, ofrendas y honorarios, y otros.
+- **Vista:**
+  - Arriba, el total de la red: presupuesto, gastado, disponible y porcentaje usado.
+  - Una tarjeta por región, con lo disponible, una barra de uso (que cambia de color cerca del límite o si se pasa), lo gastado y la cantidad de eventos.
+  - **En qué se gastó:** una barra por categoría, para toda la red o para una región.
+  - **Gastos por evento:** cada evento muestra cuánto se gastó y **cuánto le quedó a la región después**, con el detalle por categoría y un aviso si falta algún recibo.
+- **Años:** se cambia de año y se ve cada presupuesto por separado.
+- La app **solo registra**: no hace pagos, transferencias ni reembolsos.
+- Estos datos alimentan el reporte anual.
+- **Líderes de región:** ven el presupuesto asignado a su región y **registran sus propios gastos**, con categoría, detalle y recibo. Cada gasto queda marcado con quién lo cargó. Los administradores ven y revisan todo.
+- **Moneda:** todos los montos van **solo en dólares (USD)**.
+
+## 9d. Reporte anual
+
+- **Elegir el año:** todo se calcula solo con lo que hay en la app.
+- **Lo que incluye:**
+  - Nuevos contactos.
+  - Personas en el pipeline, por etapa y por región.
+  - Evaluaciones presenciales del año, con evaluados y recomendados.
+  - **Nuevas iglesias miembro**: las plantaciones que entran y las establecidas.
+  - **Actividades** por mes, por tipo y por región, con cantidad de fotos.
+  - **Presupuesto** asignado y gastado por región.
+- **Descarga en PDF en español o en inglés.** En inglés se traducen las etapas, los tipos de actividad, las regiones, las fechas y el formato de los montos, para la red global.
+- Mientras no haya historial, el pipeline de años anteriores muestra el estado actual. Desde que la app esté en uso, se guarda el cierre de cada año.
+
+## 9e. Medios y marca
+
+- **Marca:**
+  - Logos oficiales para descargar, con su uso recomendado.
+  - Colores, con un clic para copiar el código.
+  - Tipografías.
+  - Resumen de la guía de voz.
+  - Plantillas de Canva de la cuenta de Acts 29.
+- **Banco de fotos:**
+  - Todas las fotos de Actividades, filtradas por región y año.
+  - Cada foto tiene la marca **«Apta para redes»**, para indicar que se puede publicar (por ejemplo, porque las personas que aparecen dieron su permiso), y el filtro «solo aptas».
+  - Se abren en el visor.
+- **Publicaciones en las redes** (reemplaza a «Pedidos de material»):
+  - Es la pestaña donde los líderes de región y los pastores mandan material e información de lo que hicieron, para publicarlo y para guardarlo en el Drive y en Actividades.
+  - Inserta el formulario de Google **«Historias de la red Acts 29 América Latina»** (`forms.gle/S4oUjgCyLK8SkyxVA`).
+  - Tiene un botón para abrirlo en otra pestaña y otro para copiar el link y compartirlo.
+  - **El formulario pide iniciar sesión con Google** (por ejemplo, para subir fotos). Dentro de la app se ve solo si la persona ya tiene su sesión de Google iniciada y el navegador lo permite; si no, se abre en otra pestaña.
+  - **Lo que ven quienes lo completan:**
+    1. Facundo recibe el aviso.
+    2. Las fotos y videos quedan en el Drive.
+    3. El material se usa para las redes y para registrar la actividad.
+  - La revisión y la programación de las publicaciones las hace el administrador; no aparecen en esta pestaña.
+  - **Por dentro:** el formulario ya tiene un **webhook** que avisa a OpenBot para preparar los diseños.
+  - **A futuro:** la app lee las respuestas (desde la hoja de cálculo del formulario) y propone crear la actividad con esos datos y fotos, para que el coordinador la confirme. **[a validar]**
+- **Programador de publicaciones** (reemplaza a Buffer; solo administradores):
+  - **Publica de verdad, no es solo planificación.** A la hora programada, un proceso automático (Supabase con tareas programadas y funciones del servidor) publica usando las **API oficiales**, sin costo:
+    - **Instagram** (API de publicación de contenido de Meta): post de una foto, **carrusel** (hasta 10 fotos o videos), **reel** e **historia**. Requiere que la cuenta sea profesional (empresa o creador) y esté vinculada a la página de Facebook. Instagram permite hasta unas 50 publicaciones por API cada 24 horas.
+    - **Facebook** (página): posts, carruseles, reels e historias, con la programación propia de la página.
+    - **YouTube**: videos con fecha de publicación programada.
+    - Solo Instagram, Facebook y YouTube; Spotify queda afuera.
+  - **Sin límite de 10 publicaciones** como Buffer gratis: el límite lo ponen las API.
+  - **Costos:**
+    - **Meta (Instagram y Facebook):** la API no cobra por uso. Hace falta una app de Meta para desarrolladores (gratis) y pasar la **revisión de la app** de Meta para el permiso de publicación. Esa revisión es gratuita, pero lleva tiempo y puede pedir verificar la organización.
+    - **YouTube:** la API es gratuita, con una cuota diaria que alcanza para unos pocos videos por día. **Ojo:** según Google, los videos que suben proyectos de API sin verificar pueden quedar como **privados** hasta pasar una auditoría gratuita de Google. Hay que pedirla al configurar.
+  - **Vista:** calendario mensual y **cola** con las próximas publicaciones; cada una con su tipo, sus redes, la fecha y la hora, y su estado (borrador, para revisar, programada, publicada, error).
+  - **Conexión para bots (API y servidor MCP):**
+    - OpenBot, BrokBot y Claude pueden manejar el calendario sin abrir el navegador.
+    - La app ofrece una **API** y, sobre ella, un **servidor MCP**. El MCP es el formato de herramientas que usan Claude y otros asistentes.
+    - **Herramientas:** listar publicaciones, ver el banco de fotos (solo las aptas para redes), crear publicación, subir archivo, actualizar, programar y cancelar.
+    - **Cada bot tiene su propia clave y su permiso:**
+      - «Solo lectura».
+      - «Crea para revisar»: queda en estado «Para revisar» y te llega un aviso.
+      - «Puede programar directamente».
+    - Lo que crea un bot queda marcado con su nombre.
+    - Por defecto, los bots crean para revisar. El permiso para programar directamente lo da el administrador a cada bot.
+    - Las claves se pueden revocar en cualquier momento.
+  - **Editor de publicaciones:**
+    - Se elige el tipo (post, carrusel, reel, historia o video de YouTube) y la app limita las redes y los archivos según lo que permite cada tipo.
+    - Se suben fotos o videos, o se eligen del **banco de fotos** (solo las «aptas para redes»).
+    - Texto con contador de 2200 caracteres y hashtags de la red.
+    - **Vista previa** al estilo Instagram, vertical para reels e historias.
+  - **Nada se publica sin aprobación:** para programar hay que confirmar «Revisé el texto, los archivos y los permisos de las fotos». Si una publicación falla, queda en «Error» con el motivo y avisa al coordinador.
+  - **Configuración inicial (una vez):** crear una app de Meta y conectar con permiso de publicación la cuenta de Instagram, la página de Facebook y el canal de YouTube. Las claves quedan guardadas del lado del servidor, nunca en el navegador. **[pendiente: hacerlo con Facundo cuando se construya]**
+  - **Alternativa** si la configuración de Meta se complica: que **OpenBot** publique a la hora programada (ya tiene Instagram, Facebook y YouTube conectados por Composio), leyendo la cola de la app.
+- **Respaldo:** todo lo generado se guarda en el Drive de Acts 29 (`Medios / Año / Pieza`) y se enlaza desde la app.
+- El diseño de las piezas se sigue haciendo con Claude, Canva u OpenBot.
 
 ## 10. Reportes
 
@@ -237,7 +504,7 @@ La app **no** llama a ninguna IA. Toda la IA corre en OpenBot o Claude Code, con
 - Responder dudas sobre el manual, el pipeline y los pasos, con los PDF como referencia.
 - Sugerir próximos pasos y redactar borradores de email.
 - Resumir fichas para el coordinador o los evaluadores, señalando posibles red flags.
-- Proponer quién está listo para una conferencia, armar grupos y aprender de logísticas anteriores.
+- Proponer quién está listo para una evaluación presencial, armar grupos y aprender de logísticas anteriores.
 
 **Cuidado:** el Assessment Manual es de 2019. Donde contradice al pipeline nuevo (por ejemplo, la calificación de 1 a 4 o los términos «candidato» y «miembro»), manda el pipeline nuevo.
 
@@ -254,6 +521,18 @@ La app **no** llama a ninguna IA. Toda la IA corre en OpenBot o Claude Code, con
   - La dirección «azul marino + dorado» de las referencias coincide con la marca, así que **es la base de la propuesta visual**.
 - **Sobre esa base, libertad creativa:** visualmente impactante y dinámico, con animaciones y movimiento que ayuden a entender. No necesariamente minimalista.
 - Mobile primero y accesible, respetando a quien pide menos movimiento en su dispositivo.
+- **Reglas para el celular (revisión del 26 nov 2026, ya aplicadas en la maqueta):**
+  - Nada se sale de la pantalla hacia los costados.
+  - **Toques cómodos:** botones de al menos 40–44 px de alto; los chips que se tocan tienen al menos 34 px.
+  - **Textos legibles:** nada por debajo de 11,5 px, salvo los rótulos de los gráficos.
+  - **Campos de 16 px:** así el iPhone no hace zoom al escribir.
+  - **Menú abajo**, al alcance del pulgar, respetando la zona del gesto de inicio (*safe area*). Las sub-pestañas y las pestañas de Medios van en una sola fila que se desliza.
+  - **Tarjetas:** los estados («Te toca a ti», vencimientos, etc.) van debajo del nombre, para que el texto no quede apretado en una columna angosta.
+  - **Inicio:** el mapa deja ver el saludo debajo, para invitar a bajar. «Te toca a ti» muestra 5 tareas y el resto con «Ver las N tareas».
+  - **Ventanas** (ficha, editor de publicaciones, asistente) se abren como hoja desde abajo. En el recorrido de la ficha solo se nombra la etapa actual.
+  - **Evaluaciones:** la lista va arriba y el detalle abajo. Al tocar una evaluación baja al detalle, y hay un atajo «Ver todas las evaluaciones» para volver.
+  - **Formularios largos** (Mi perfil): la barra «Descartar / Guardar cambios» queda siempre visible, arriba del menú.
+  - Botones con nombres cortos cuando no entran (p. ej. «Editar presupuesto», «Fotos», «Programador»).
 - **Textos de la app:** «tú» neutro latinoamericano, según `marca/guia-de-voz.md`. La evaluación nunca se presenta como un «examen».
 - Antes de construir se presenta una propuesta visual para aprobar.
 
@@ -287,9 +566,10 @@ La app está completa en **español e inglés**, y cada usuario elige su idioma.
   - **SvelteKit:** la app web. Es liviana y buena para animaciones.
   - **Hosting gratuito:** Vercel, Netlify o Cloudflare Pages; se elige al arrancar.
 - **Límites del plan gratuito de Supabase:**
-  - 1 GB para documentos.
+  - 1 GB para documentos. Los PDF de formularios e informes pueden ocupar varios MB cada uno. Si el espacio no alcanza, los documentos pasan a una carpeta privada del Drive de Acts 29 y la ficha guarda solo el link. **[a validar cuando haya volumen real]**
   - No hay copias de seguridad automáticas. Se suplen con una exportación periódica al Drive de Acts 29.
   - El proyecto se pausa después de una semana sin uso.
+- **Buscador de direcciones:** Geoapify (datos de OpenStreetMap), plan gratuito, US$0 y sin tarjeta (sección 5).
 - **Dependencias:** cualquier dependencia pesada más allá de estas se consulta antes de agregarla.
 
 ## 16. Privacidad y seguridad
@@ -309,8 +589,11 @@ La v1 incluye todo lo de arriba. Se entrega en partes para ver avances pronto:
 3. Sincronización con el **Sheet y Notion**.
 4. **Cara del plantador:** etapa, documentos, mensajes y agenda.
 5. Recordatorios, emails tipo y reportes.
-6. Logística de conferencias y paquete para evaluadores.
-7. Sincronización con el **portal de Acts 29**, cuando Alex habilite la API.
+6. Evaluaciones presenciales: pantalla, asistente y paquete para evaluadores.
+7. **Actividades:** registro, línea de tiempo, fotos e importación desde el Drive.
+8. **Presupuesto** por región y **reporte anual** (PDF en español e inglés).
+9. **Medios y marca:** biblioteca de marca, banco de fotos, formulario «Historias de la red» y **programador de publicaciones** (Instagram, Facebook y YouTube).
+10. Sincronización con el **portal de Acts 29**, cuando Alex habilite la API.
 
 ## 18. Pendientes
 
@@ -327,3 +610,8 @@ La v1 incluye todo lo de arriba. Se entrega en partes para ver avances pronto:
 - [x] Juntar los logos (Drive de Acts 29) y la referencia visual (guía de marca).
 - [x] Revisar en Notion la estructura actual de las fichas y los emails tipo.
 - [x] Aprobar el stack técnico (Supabase + SvelteKit).
+- [x] Confirmar el nombre del tipo de actividad: «Acts en tu ciudad» (sale de las carpetas del Drive).
+- [x] Revisar la carpeta de eventos del Drive de Acts 29 para diseñar la importación.
+- [x] Tipos propios confirmados: Taller Simeon Trust, Reunión del RLT y Nombramiento.
+- [x] Se importa también `Archivo 2018-2023`.
+- [ ] Definir si los evaluadores o los plantadores ven la sección Actividades.
