@@ -665,7 +665,9 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Tipos propios confirmados: Taller Simeon Trust, Reunión del RLT y Nombramiento.
 - [x] Se importa también `Archivo 2018-2023`.
 - [ ] Definir si los evaluadores o los plantadores ven la sección Actividades.
-- [ ] Paso 0: crear la organización de GitHub y las cuentas de Supabase, Cloudflare y Geoapify (17b).
+- [x] Paso 0: crear la organización de GitHub (`Acts29-Latinoamerica`), el proyecto de Supabase (`pipeline-acts29`, São Paulo) y las cuentas de Cloudflare y Geoapify (proyecto «Pipeline»), todas a nombre de Acts 29 (17b). La API key de Geoapify la guarda Facundo y va en el archivo privado `.env`.
+- [x] Plugin de Supabase instalado solo en este proyecto: las guías en `.claude/skills/` y la conexión en `.mcp.json`, limitada al proyecto `pipeline-acts29`. Falta que Facundo lo autorice entrando a Supabase en una sesión nueva.
+- [ ] Al publicar la app: limitar la API key de Geoapify a la dirección web de la app, para que no la puedan usar desde otros sitios.
 - [ ] Dar acceso de lectura al Pipeline Dashboard (Sheet) con la cuenta de Google de Acts 29.
 - [ ] Decidir la dirección web: gratuita (`pages.dev`) o dominio propio.
 - [ ] Pedir a Meta el permiso para publicar (Instagram y Facebook), en paralelo con los pasos 1 y 2.
