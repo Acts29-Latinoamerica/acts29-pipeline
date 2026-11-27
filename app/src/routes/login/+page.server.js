@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { dev } from '$app/env';
+import { PUBLIC_SUPABASE_URL } from '$app/env/public';
 
 /** @type {import('./$types').PageServerLoad} */
 export function load({ url }) {
@@ -15,7 +16,8 @@ export const actions = {
 			options: { redirectTo: `${url.origin}/auth/callback`, queryParams: { prompt: 'select_account' } }
 		});
 		if (error || !data.url) return fail(400, { message: 'No pudimos abrir el ingreso con Google. ¿Está activado Google en Supabase?' });
-		redirect(303, data.url);
+		// Solo se permite salir hacia el servidor de Supabase del proyecto
+		redirect(303, data.url, { external: [new URL(/** @type {string} */ (PUBLIC_SUPABASE_URL)).origin] });
 	},
 
 	// Link por email, sin contraseña (evaluadores y plantadores)
