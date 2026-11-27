@@ -1,9 +1,16 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "app",
+	// Nombre del proyecto en Cloudflare Pages → https://pipeline-a29.pages.dev
+	"name": "pipeline-a29",
 	"compatibility_date": "2026-11-26",
 	"compatibility_flags": [
 		"nodejs_als"
 	],
-	"pages_build_output_dir": ".svelte-kit/cloudflare"
+	"pages_build_output_dir": ".svelte-kit/cloudflare",
+	// Valores PÚBLICOS (también viajan al navegador). La clave de Geoapify NO va acá:
+	// se carga como secreto en Cloudflare (Settings → Variables and Secrets).
+	"vars": {
+		"PUBLIC_SUPABASE_URL": "https://rfqwahzaaulujtlhjeve.supabase.co",
+		"PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_EV8YVRJamgr4V8JClqtAnw_XsSTG8Pr"
+	}
 }
