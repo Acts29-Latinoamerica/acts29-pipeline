@@ -1,7 +1,137 @@
+import { fail, redirect } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
+import { COUNTRY_REGION } from '#lib/catalog.js';
+
+const EV_COLS = 'id, city, country, region_id, start_date, end_date, status, venue_type, venue_name, venue_address, notes, checklist, logistica, seguimiento,'
+	+ ' applicants:assessment_event_applicants(person_id, recommendation, person:people(id, first_name, last_name, city, country, stage, assessment_step, pipeline_status, recommendation_conditions)),'
+	+ ' evaluators:assessment_event_evaluators(id, name, email, user_id, status)';
 
 /** @type {import('./$types').PageServerLoad} */
-export async function load({ parent }) {
-	await requireView(parent, 'evals');
-	return {};
+export async function load({ locals, parent, url }) {
+	const { caps } = await requireView(parent, 'evals');
+	const db = locals.supabase;
+	const { data: eventos } = await db.from('assessment_events').select(EV_COLS).order('start_date', { ascending: false });
+	const lista = /** @type {any[]} */ (eventos ?? []);
+	const ids = [...new Set(lista.flatMap((e) => e.applicants.map((/** @type {any} */ a) => a.person_id)))];
+	/** @type {any[]} */ let candidatos = [];
+	/** @type {string[]} */ let conAcceso = [];
+	/** @type {any[]} */
+	const pedidos = [ids.length ? db.from('person_forms').select('person_id, form, status').in('person_id', ids) : Promise.resolve({ data: [] })];
+	if (caps.admin) {
+		pedidos.push(db.from('people').select('id, first_name, last_name, city, country, region_id, assessment_step, dashboard').eq('stage', 'ass').eq('pipeline_status', 'active').order('assessment_step', { ascending: false }));
+		pedidos.push(db.from('profiles').select('email'));
+	}
+	const [forms, cand, perfiles] = /** @type {any[]} */ (await Promise.all(pedidos));
+	candidatos = cand?.data ?? [];
+	conAcceso = (perfiles?.data ?? []).map((/** @type {any} */ p) => String(p.email ?? '').toLowerCase()).filter(Boolean);
+	/** @type {Record<number, { aprobados: number, total: number }>} */
+	const formularios = {};
+	for (const f of forms.data ?? []) {
+		const x = (formularios[f.person_id] ??= { aprobados: 0, total: 0 });
+		x.total++; if (f.status === 'approved') x.aprobados++;
+	}
+	const pedido = Number(url.searchParams.get('id'));
+	const hoy = new Date().toISOString().slice(0, 10);
+	const proximas = lista.filter((e) => e.status !== 'done' && e.status !== 'cancelled').sort((a, b) => a.start_date.localeCompare(b.start_date));
+	const elegida = lista.find((e) => e.id === pedido) ?? proximas[0] ?? lista[0] ?? null;
+	return { eventos: lista, elegida: elegida?.id ?? null, formularios, candidatos, conAcceso, hoy, admin: caps.admin, seesPrivate: caps.seesPrivate };
 }
+
+const txt = (/** @type {FormDataEntryValue | null} */ v, max = 200) => String(v ?? '').trim().slice(0, max) || null;
+const num = (/** @type {FormDataEntryValue | null} */ v) => Number(v);
+/** @param {any} r */
+const error = (r) => (r.error ? fail(400, { error: r.error.message }) : null);
+
+/** @param {App.Locals} locals @param {number} id */
+async function evento(locals, id) {
+	const { data } = await locals.supabase.from('assessment_events').select('id, checklist, logistica, seguimiento').eq('id', id).maybeSingle();
+	return /** @type {any} */ (data);
+}
+
+/** @type {import('./$types').Actions} */
+export const actions = {
+	guardar: async ({ locals, request }) => {
+		const f = await request.formData();
+		const country = txt(f.get('country'), 60) ?? '';
+		const region_id = COUNTRY_REGION[/** @type {keyof typeof COUNTRY_REGION} */ (country)];
+		if (!region_id) return fail(400, { error: 'Elige un país de la red.' });
+		const datos = {
+			city: txt(f.get('city'), 80), country, region_id,
+			start_date: txt(f.get('start_date'), 10), end_date: txt(f.get('end_date'), 10) ?? txt(f.get('start_date'), 10),
+			status: ['draft', 'planned', 'done', 'cancelled'].includes(String(f.get('status'))) ? String(f.get('status')) : 'draft',
+			venue_type: txt(f.get('venue_type'), 20), venue_name: txt(f.get('venue_name')), venue_address: txt(f.get('venue_address')), notes: txt(f.get('notes'), 2000)
+		};
+		if (!datos.city || !datos.start_date) return fail(400, { error: 'Faltan la ciudad o la fecha de inicio.' });
+		if (/** @type {string} */ (datos.end_date) < datos.start_date) return fail(400, { error: 'La fecha de cierre no puede ser anterior a la de inicio.' });
+		if (datos.venue_type && !['church', 'hotel', 'rented', 'retreat_center', 'other'].includes(datos.venue_type)) datos.venue_type = 'other';
+		const id = num(f.get('id'));
+		if (id) {
+			const r = await locals.supabase.from('assessment_events').update(datos).eq('id', id);
+			return error(r) ?? { ok: 'Evaluación guardada.' };
+		}
+		const r = await locals.supabase.from('assessment_events').insert(datos).select('id').single();
+		if (r.error) return fail(400, { error: r.error.message });
+		redirect(303, `/evaluaciones?id=${r.data.id}`);
+	},
+	check: async ({ locals, request }) => {
+		const f = await request.formData();
+		const e = await evento(locals, num(f.get('id')));
+		if (!e) return fail(404, { error: 'No encuentro la evaluación.' });
+		const i = num(f.get('i'));
+		const checklist = e.checklist.map((/** @type {any} */ c, /** @type {number} */ j) => (j === i ? { ...c, hecho: f.get('hecho') === 'true' } : c));
+		return error(await locals.supabase.from('assessment_events').update({ checklist }).eq('id', e.id)) ?? { ok: '' };
+	},
+	logistica: async ({ locals, request }) => {
+		const f = await request.formData();
+		const e = await evento(locals, num(f.get('id')));
+		if (!e) return fail(404, { error: 'No encuentro la evaluación.' });
+		/** @type {any[]} */ let items;
+		try { items = JSON.parse(String(f.get('items'))); } catch { return fail(400, { error: 'Datos de logística inválidos.' }); }
+		const logistica = items.filter((x) => String(x?.n ?? '').trim()).slice(0, 30).map((x) => ({
+			n: String(x.n).trim().slice(0, 80), estado: ['pendiente', 'proceso', 'resuelto'].includes(x.estado) ? x.estado : 'pendiente', detalle: String(x.detalle ?? '').trim().slice(0, 300)
+		}));
+		// §9: la reserva del lugar resuelta tilda «Lugar» en el checklist
+		const lugarListo = logistica.some((x) => /lugar/i.test(x.n) && x.estado === 'resuelto');
+		const checklist = e.checklist.map((/** @type {any} */ c) => (c.t === 'Lugar' && lugarListo ? { ...c, hecho: true } : c));
+		return error(await locals.supabase.from('assessment_events').update({ logistica, checklist }).eq('id', e.id)) ?? { ok: 'Logística guardada.' };
+	},
+	seguimiento: async ({ locals, request }) => {
+		const f = await request.formData();
+		const e = await evento(locals, num(f.get('id')));
+		if (!e) return fail(404, { error: 'No encuentro la evaluación.' });
+		const k = String(f.get('k'));
+		if (!['informes', 'comunicadas', 'reporte', 'formulario'].includes(k)) return fail(400, { error: 'Dato inválido.' });
+		return error(await locals.supabase.from('assessment_events').update({ seguimiento: { ...e.seguimiento, [k]: f.get('v') === 'true' } }).eq('id', e.id)) ?? { ok: '' };
+	},
+	aplicante: async ({ locals, request }) => {
+		const f = await request.formData();
+		const ev = num(f.get('id')), p = num(f.get('person'));
+		const r = f.get('quitar') ? await locals.supabase.from('assessment_event_applicants').delete().eq('event_id', ev).eq('person_id', p)
+			: await locals.supabase.from('assessment_event_applicants').insert({ event_id: ev, person_id: p });
+		return error(r) ?? { ok: f.get('quitar') ? 'Aplicante quitado.' : 'Aplicante agregado.' };
+	},
+	evaluador: async ({ locals, request }) => {
+		const f = await request.formData();
+		const id = num(f.get('evaluador'));
+		if (f.get('quitar')) return error(await locals.supabase.from('assessment_event_evaluators').delete().eq('id', id)) ?? { ok: 'Evaluador quitado.' };
+		if (id) {
+			const status = String(f.get('status'));
+			if (!['invited', 'confirmed', 'declined'].includes(status)) return fail(400, { error: 'Estado inválido.' });
+			return error(await locals.supabase.from('assessment_event_evaluators').update({ status }).eq('id', id)) ?? { ok: '' };
+		}
+		const name = txt(f.get('name'), 120);
+		if (!name) return fail(400, { error: 'Escribe el nombre del evaluador.' });
+		const email = txt(f.get('email'), 160)?.toLowerCase() ?? null;
+		return error(await locals.supabase.from('assessment_event_evaluators').insert({ event_id: num(f.get('id')), name, email })) ?? { ok: 'Evaluador agregado.' };
+	},
+	recomendacion: async ({ locals, request }) => {
+		const f = await request.formData();
+		const rec = String(f.get('rec'));
+		if (!['recommended', 'recommended_with_conditions', 'not_recommended'].includes(rec)) return fail(400, { error: 'Elige la recomendación.' });
+		const r = await locals.supabase.rpc('registrar_recomendacion', {
+			p_event: num(f.get('id')), p_person: num(f.get('person')), p_rec: rec,
+			p_condiciones: txt(f.get('condiciones'), 2000), p_mover: f.get('mover') === 'on', p_reevaluacion: txt(f.get('reevaluacion'), 10)
+		});
+		return error(r) ?? { ok: 'Recomendación guardada. Queda en el historial de la ficha.' };
+	}
+};

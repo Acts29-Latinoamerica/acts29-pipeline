@@ -1,5 +1,279 @@
 <script>
-	import Soon from '#lib/components/Soon.svelte';
+	import { enhance } from '$app/forms';
+	import { ST, COUNTRY_REGION, ASS_STEPS } from '#lib/catalog.js';
+	import { rangeTxt, initials, shortName } from '#lib/format.js';
+	import { openFicha } from '#lib/ui.svelte.js';
+
+	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
+	let { data, form } = $props();
+
+	const ESTADO = { draft: ['Borrador', 'draft'], planned: ['Planificada', 'plan'], done: ['Realizada', 'done'], cancelled: ['Cancelada', ''] };
+	const LUGAR = { church: 'Iglesia', hotel: 'Hotel', rented: 'Local alquilado', retreat_center: 'Centro de retiros o campamento', other: 'Otro' };
+	const REC = { recommended: 'Recomendado', recommended_with_conditions: 'Recomendado con condiciones', not_recommended: 'No recomendado' };
+	const LOG_EST = { pendiente: 'Pendiente', proceso: 'En proceso', resuelto: 'Resuelto' };
+	const PROGRAMA = [['Presentación estratégica', '15′ + 10′'], ['Predicación', '20′ + 10′'], ['Café con esposas', '—'], ['Entrevista · parte 1', '60′'], ['Caso pastoral', '40′'], ['Entrevista · parte 2', '60′']];
+
+	const hoy = $derived(data.hoy);
+	const ev = $derived(data.eventos.find((e) => e.id === data.elegida) ?? null);
+	const proximas = $derived(data.eventos.filter((e) => e.status === 'draft' || e.status === 'planned').sort((a, b) => a.start_date.localeCompare(b.start_date)));
+	const pasadas = $derived(data.eventos.filter((e) => e.status === 'done' || e.status === 'cancelled'));
+
+	/** @param {string} iso @param {number} meses @param {number} [dias] */
+	function mover(iso, meses, dias = 0) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + meses); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10); }
+	const fecha = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+	const f = (/** @type {string} */ iso) => fecha.format(new Date(iso + 'T12:00:00Z'));
+	/** §9: cronograma hacia atrás desde la fecha de la evaluación */
+	const hitos = $derived(ev ? [
+		[mover(ev.start_date, -6), 'Selección de aplicantes'],
+		[mover(ev.start_date, -2), 'Formularios y tareas en línea completos'],
+		[mover(ev.start_date, -2), 'Entrevista telefónica con cada aplicante'],
+		[mover(ev.start_date, -2), 'Email «Invitación · 2 meses antes» a aplicantes'],
+		[mover(ev.start_date, -1), 'Email «Aplicantes · 1 mes antes»'],
+		[mover(ev.start_date, -1), 'Paquete y email «Evaluadores · 1 mes antes»'],
+		[mover(ev.start_date, 0, -14), 'Email «Recordatorio · semanas antes»'],
+		[ev.start_date, 'Evaluación presencial'],
+		[mover(ev.end_date, 0, 14), 'Informe, recomendación y condiciones'],
+		[mover(ev.end_date, 1), 'Email «Reporte» a un mes']
+	] : []);
+	const siguiente = $derived(hitos.findIndex(([d]) => d >= hoy));
+	const dias = $derived(ev ? Math.max(0, Math.round((new Date(ev.start_date + 'T12:00:00Z').getTime() - new Date(hoy + 'T12:00:00Z').getTime()) / 864e5)) : 0);
+	const yaPaso = $derived(!!ev && ev.start_date <= hoy);
+	const enLista = $derived(new Set((ev?.applicants ?? []).map((/** @type {any} */ a) => a.person_id)));
+	const sumables = $derived(data.candidatos.filter((p) => !enLista.has(p.id)));
+
+	let modo = $state(/** @type {''|'editar'|'nueva'|'logistica'} */ (''));
+	/** @type {{ n: string, estado: string, detalle: string }[]} */
+	let logi = $state([]);
+	$effect(() => { if (modo === 'logistica' && ev) logi = ev.logistica.map((/** @type {any} */ x) => ({ ...x })); });
+	$effect(() => { data.elegida; modo = ''; });
+	let ocupado = $state(false);
+	const enviar = () => { ocupado = true; return async (/** @type {any} */ { update }) => { await update({ reset: false, invalidateAll: true }); ocupado = false; if (!form?.error) modo = ''; }; };
+	/** @param {Event} e */
+	const auto = (e) => /** @type {HTMLFormElement} */ (/** @type {HTMLElement} */ (e.currentTarget).closest('form')).requestSubmit();
+	let recAbierta = $state(/** @type {number | null} */ (null));
+	let recElegida = $state('recommended');
+	const accesoEv = (/** @type {any} */ v) => !!v.user_id || (!!v.email && data.conAcceso.includes(v.email.toLowerCase()));
 </script>
 
-<Soon eyebrow="Pipeline" title="Evaluaciones presenciales" step="6" />
+<svelte:head><title>Evaluaciones presenciales · Pipeline A29</title></svelte:head>
+
+<section class="view active">
+	<div class="ev">
+		<div class="ev-list">
+			<div class="eyebrow">Assessment</div>
+			<h1 class="bebas">Evaluaciones presenciales</h1>
+			{#if data.admin}<button class="btn new-eval" type="button" onclick={() => (modo = 'nueva')}>＋ Organizar nueva evaluación presencial</button>{/if}
+			<div class="ev-group">Próximas</div>
+			{#each proximas as e (e.id)}{@render tarjeta(e)}{:else}<p class="p-sub">No hay evaluaciones planificadas.</p>{/each}
+			<div class="ev-group">Realizadas</div>
+			{#each pasadas as e (e.id)}{@render tarjeta(e)}{:else}<p class="p-sub">Todavía no hay evaluaciones realizadas.</p>{/each}
+		</div>
+
+		<div class="ev-detail">
+			{#if form?.error}<p class="ev-aviso mal" role="alert">{form.error}</p>{:else if form?.ok}<p class="ev-aviso" role="status">{form.ok}</p>{/if}
+
+			{#if modo === 'nueva' || (modo === 'editar' && ev)}
+				{@const x = modo === 'editar' ? ev : null}
+				<form class="box ev-form" method="POST" action="?/guardar" use:enhance={enviar}>
+					<h5>{x ? 'Editar evaluación presencial' : 'Nueva evaluación presencial'}</h5>
+					{#if x}<input type="hidden" name="id" value={x.id} />{/if}
+					<div class="dos">
+						<label>País<select class="field" name="country" value={x?.country ?? ''} required><option value="" disabled>Elige…</option>{#each Object.keys(COUNTRY_REGION) as c (c)}<option value={c}>{c}</option>{/each}</select></label>
+						<label>Ciudad<input class="field" name="city" value={x?.city ?? ''} required /></label>
+						<label>Desde<input class="field" type="date" name="start_date" value={x?.start_date ?? ''} required /></label>
+						<label>Hasta<input class="field" type="date" name="end_date" value={x?.end_date ?? ''} /></label>
+						<label>Tipo de lugar<select class="field" name="venue_type" value={x?.venue_type ?? ''}><option value="">Todavía no</option>{#each Object.entries(LUGAR) as [k, t] (k)}<option value={k}>{t}</option>{/each}</select></label>
+						<label>Nombre del lugar<input class="field" name="venue_name" value={x?.venue_name ?? ''} /></label>
+						<label class="ancho">Dirección<input class="field" name="venue_address" value={x?.venue_address ?? ''} /></label>
+						<label>Estado<select class="field" name="status" value={x?.status ?? 'draft'}>{#each Object.entries(ESTADO) as [k, [t]] (k)}<option value={k}>{t}</option>{/each}</select></label>
+						<label class="ancho">Notas<textarea class="field" name="notes" rows="2">{x?.notes ?? ''}</textarea></label>
+					</div>
+					{#if !x}<p class="empty-note">Conviene planificarla con unos 6 meses de anticipación. Después de crearla agregas los aplicantes, los evaluadores y la logística.</p>{/if}
+					<div class="fila"><button class="btn" disabled={ocupado}>{x ? 'Guardar' : 'Crear evaluación'}</button><button type="button" class="btn ghost" onclick={() => (modo = '')}>Cancelar</button></div>
+				</form>
+			{:else if !ev}
+				<p class="p-sub">Elige una evaluación de la lista.</p>
+			{:else}
+				{@const [estT, estC] = ESTADO[/** @type {keyof typeof ESTADO} */ (ev.status)]}
+				<div class="ev-hero">
+					<div>
+						<div class="eyebrow">Evaluación presencial · <span class="pillst {estC}">{estT}</span></div>
+						<h2 class="bebas">{ev.city}, {ev.country}</h2>
+						<div class="meta">{rangeTxt(ev.start_date, ev.end_date)} · {ev.venue_name ? `${ev.venue_type ? LUGAR[/** @type {keyof typeof LUGAR} */ (ev.venue_type)] + ': ' : ''}${ev.venue_name}` : 'Lugar a definir'}</div>
+					</div>
+					{#if !yaPaso && ev.status !== 'cancelled'}<div class="count"><b>{dias}</b><span>días para la evaluación</span></div>{/if}
+				</div>
+
+				{#if data.admin}
+					<div class="ev-actions">
+						<button class="btn ghost" onclick={() => (modo = 'editar')}>Editar datos</button>
+						{#if ev.status !== 'done'}<button class="btn ghost" onclick={() => (modo = modo === 'logistica' ? '' : 'logistica')}>Editar logística</button>{/if}
+						<button class="btn ghost" disabled title="Llega en la próxima entrega">Paquete PDF y emails tipo (próximamente)</button>
+					</div>
+				{/if}
+
+				{#if modo === 'logistica'}
+					<form class="box ev-form" method="POST" action="?/logistica" use:enhance={enviar}>
+						<h5>Logística</h5>
+						<input type="hidden" name="id" value={ev.id} /><input type="hidden" name="items" value={JSON.stringify(logi)} />
+						{#each logi as l, i (i)}
+							<div class="logi-fila">
+								<input class="field" bind:value={l.n} aria-label="Necesidad" />
+								<select class="field" bind:value={l.estado} aria-label="Estado">{#each Object.entries(LOG_EST) as [k, t] (k)}<option value={k}>{t}</option>{/each}</select>
+								<input class="field" bind:value={l.detalle} placeholder="Proveedor, costo, contacto…" aria-label="Detalle" />
+								<button type="button" class="link chico" onclick={() => logi.splice(i, 1)}>Quitar</button>
+							</div>
+						{/each}
+						<button type="button" class="link" onclick={() => logi.push({ n: '', estado: 'pendiente', detalle: '' })}>＋ Agregar otra necesidad (por ejemplo, visas)</button>
+						<div class="fila"><button class="btn" disabled={ocupado}>Guardar logística</button><button type="button" class="btn ghost" onclick={() => (modo = '')}>Cancelar</button></div>
+					</form>
+				{/if}
+
+				<div class="ev-grid">
+					{#if ev.status === 'done'}
+						{@const recs = ev.applicants.filter((/** @type {any} */ a) => a.recommendation)}
+						<div class="box span2"><h5>Resultado</h5>
+							<div class="stat3">
+								<div><b>{ev.applicants.length}</b>Aplicantes</div>
+								<div><b style="color:var(--ok)">{recs.filter((/** @type {any} */ a) => a.recommendation !== 'not_recommended').length}</b>Recomendados</div>
+								<div><b style="color:var(--s-c1)">{recs.filter((/** @type {any} */ a) => a.recommendation === 'not_recommended').length}</b>No recomendados</div>
+							</div>
+							{#if !ev.applicants.length}<p class="empty-note" style="margin-top:8px">Todavía no se cargó quiénes participaron. {data.admin ? 'Agrégalos abajo, en Aplicantes.' : ''}</p>{/if}
+						</div>
+						<div class="box"><h5>Seguimiento</h5><div class="checks">
+							{#each [['informes', 'Informes subidos a Drive'], ['comunicadas', 'Recomendaciones comunicadas'], ['reporte', 'Email «Reporte» a un mes enviado'], ['formulario', 'Formulario de evaluación del evento']] as [k, t] (k)}
+								<form method="POST" action="?/seguimiento" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="k" value={k} /><input type="hidden" name="v" value={String(!ev.seguimiento?.[k])} />
+									<label><input type="checkbox" checked={!!ev.seguimiento?.[k]} disabled={!data.admin} onchange={auto} /><span>{t}</span></label></form>
+							{/each}
+						</div></div>
+					{:else}
+						<div class="box"><h5>Cronograma</h5><ul class="tl">
+							{#each hitos as [d, t], i (i)}
+								<li class={i < siguiente || siguiente < 0 ? 'done' : i === siguiente ? 'nx' : ''}>{#if i === siguiente}<b>{t}</b>{:else}{t}{/if}<small>{f(d)}{i === siguiente ? ' · próximo paso' : ''}</small></li>
+							{/each}
+						</ul></div>
+						<div class="box"><h5>Checklist</h5><div class="checks">
+							{#each ev.checklist as c, i (i)}
+								<form method="POST" action="?/check" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="i" value={i} /><input type="hidden" name="hecho" value={String(!c.hecho)} />
+									<label><input type="checkbox" checked={c.hecho} disabled={!data.admin} onchange={auto} /><span>{c.t}</span></label></form>
+							{/each}
+						</div></div>
+					{/if}
+
+					<div class="box"><h5>Aplicantes · {ev.applicants.length}</h5><div class="mini">
+						{#each ev.applicants as a (a.person_id)}
+							{@const p = a.person}
+							{@const fm = data.formularios[a.person_id]}
+							<div class="ap">
+								<button type="button" onclick={() => openFicha(p.id)}>
+									<span class="av" style="background:{ST[p.stage]?.hex ?? 'var(--dim)'}"><span style="color:var(--deep)">{initials(p)}</span></span>
+									<span style="flex:1"><b>{shortName(p)}</b><small>{p.city}, {p.country}{fm ? ` · ${fm.aprobados}/${fm.total} formularios` : ''}{p.stage === 'ass' && p.assessment_step ? ` · ${ASS_STEPS[p.assessment_step - 1]}` : ''}</small></span>
+									{#if a.recommendation}<span class="chip {a.recommendation === 'not_recommended' ? '' : 'ok'}">{REC[/** @type {keyof typeof REC} */ (a.recommendation)]}</span>
+									{:else if fm}<span class="chip {fm.aprobados === fm.total ? 'ok' : 'soon'}">{fm.aprobados === fm.total ? 'Listo' : 'Faltan formularios'}</span>{/if}
+								</button>
+								{#if data.admin}
+									<div class="ap-acc">
+										{#if yaPaso}<button type="button" class="link chico" onclick={() => { recAbierta = recAbierta === p.id ? null : p.id; recElegida = a.recommendation ?? 'recommended'; }}>{a.recommendation ? 'Cambiar recomendación' : 'Registrar recomendación'}</button>{/if}
+										<form method="POST" action="?/aplicante" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="person" value={p.id} /><input type="hidden" name="quitar" value="1" /><button class="link chico">Quitar</button></form>
+									</div>
+									{#if recAbierta === p.id}
+										<form class="rec" method="POST" action="?/recomendacion" use:enhance={enviar}>
+											<input type="hidden" name="id" value={ev.id} /><input type="hidden" name="person" value={p.id} />
+											<select class="field" name="rec" bind:value={recElegida}>{#each Object.entries(REC) as [k, t] (k)}<option value={k}>{t}</option>{/each}</select>
+											{#if recElegida === 'recommended_with_conditions'}<textarea class="field" name="condiciones" rows="2" placeholder="Condiciones">{p.recommendation_conditions ?? ''}</textarea>{/if}
+											{#if recElegida === 'not_recommended'}<label>Fecha posible de reevaluación (opcional)<input class="field" type="date" name="reevaluacion" /></label>{/if}
+											{#if p.pipeline_status === 'active'}
+												<label class="chk"><input type="checkbox" name="mover" checked /> {recElegida === 'not_recommended' ? 'Sacarlo del pipeline como «no recomendado» (queda en el Archivo)' : p.stage === 'c1' || p.stage === 'c2' ? 'Ya está en Cohort' : 'Pasarlo a Cohort 1'}</label>
+											{/if}
+											<div class="fila"><button class="btn" disabled={ocupado}>Guardar recomendación</button><button type="button" class="btn ghost" onclick={() => (recAbierta = null)}>Cancelar</button></div>
+										</form>
+									{/if}
+								{/if}
+							</div>
+						{:else}<p class="empty-note">Todavía sin aplicantes.</p>{/each}
+						{#if data.admin && sumables.length}
+							<form class="sumar" method="POST" action="?/aplicante" use:enhance={enviar}>
+								<input type="hidden" name="id" value={ev.id} />
+								<select class="field" name="person" required aria-label="Aplicante para agregar">
+									<option value="">Agregar aplicante en Assessment…</option>
+									{#each sumables as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · paso {p.assessment_step ?? 1}{p.assessment_step === 3 ? ' (pronto)' : ''}</option>{/each}
+								</select>
+								<button class="btn ghost" disabled={ocupado}>Agregar</button>
+							</form>
+						{/if}
+					</div></div>
+
+					<div class="box"><h5>Evaluadores · {ev.evaluators.length}</h5><div class="mini">
+						{#each ev.evaluators as v (v.id)}
+							<div class="ap">
+								<div class="evr">
+									<span class="av" style="background:var(--navy-3);color:var(--ink)">{v.name.replace(/^Pr\.?\s*/i, '').split(' ').slice(0, 2).map((/** @type {string} */ w) => w[0]).join('')}</span>
+									<span style="flex:1"><b>{v.name}</b><small>{#if accesoEv(v)}Con acceso a la app{:else}<span style="color:var(--gold-2)">Sin acceso a la app{v.email ? '' : ' · falta su email'}</span>{/if}</small></span>
+									{#if data.admin}
+										<form method="POST" action="?/evaluador" use:enhance={enviar}><input type="hidden" name="evaluador" value={v.id} />
+											<select class="field mini-sel" name="status" value={v.status} onchange={auto} aria-label="Confirmación"><option value="invited">Invitado</option><option value="confirmed">Confirmado</option><option value="declined">No puede</option></select></form>
+										<form method="POST" action="?/evaluador" use:enhance={enviar}><input type="hidden" name="evaluador" value={v.id} /><input type="hidden" name="quitar" value="1" /><button class="link chico" aria-label="Quitar a {v.name}">Quitar</button></form>
+									{:else}<span class="chip {v.status === 'confirmed' ? 'ok' : 'soon'}">{{ invited: 'Invitado', confirmed: 'Confirmado', declined: 'No puede' }[/** @type {'invited'} */ (v.status)]}</span>{/if}
+								</div>
+							</div>
+						{:else}<p class="empty-note">Todavía sin evaluadores. Se recomiendan al menos 3.</p>{/each}
+						{#if data.admin}
+							<form class="sumar" method="POST" action="?/evaluador" use:enhance={enviar}>
+								<input type="hidden" name="id" value={ev.id} />
+								<input class="field" name="name" placeholder="Nombre (Pr. …)" required aria-label="Nombre del evaluador" />
+								<input class="field" name="email" type="email" placeholder="Email (para darle acceso)" aria-label="Email del evaluador" />
+								<button class="btn ghost" disabled={ocupado}>Agregar</button>
+							</form>
+							{#if ev.evaluators.length && ev.evaluators.length < 3}<p class="empty-note">Se recomiendan al menos 3 evaluadores.</p>{/if}
+						{/if}
+					</div></div>
+
+					<div class="box"><h5>Programa · 2 días</h5><table class="prog"><tbody>{#each PROGRAMA as [t, d], i (i)}<tr><td>{i + 1}</td><td>{t}</td><td>{d}</td></tr>{/each}</tbody></table></div>
+
+					{#if ev.status !== 'done'}
+						<div class="box"><h5>Logística</h5><dl>
+							<dt>Lugar</dt><dd>{ev.venue_name ?? 'A definir'}{ev.venue_address ? ` · ${ev.venue_address}` : ''}</dd>
+							{#each ev.logistica as l (l.n)}<dt>{l.n}</dt><dd>{l.detalle ? l.detalle + ' ' : ''}<span class="chip {l.estado === 'resuelto' ? 'apg' : l.estado === 'proceso' ? 'soon' : ''}">{LOG_EST[/** @type {keyof typeof LOG_EST} */ (l.estado)] ?? l.estado}</span></dd>{/each}
+						</dl></div>
+					{/if}
+					{#if ev.notes}<div class="box"><h5>Notas</h5><p class="p-sub" style="white-space:pre-line">{ev.notes}</p></div>{/if}
+				</div>
+			{/if}
+		</div>
+	</div>
+</section>
+
+{#snippet tarjeta(/** @type {any} */ e)}
+	{@const [t, c] = ESTADO[/** @type {keyof typeof ESTADO} */ (e.status)]}
+	<a class="ev-card" href="?id={e.id}" data-sveltekit-noscroll aria-current={e.id === data.elegida}>
+		<div class="t">{e.city}, {e.country}</div>
+		<div class="m"><span class="pillst {c}">{t}</span>{rangeTxt(e.start_date, e.end_date)} · {e.applicants.length} aplicantes · {e.evaluators.length} evaluadores</div>
+	</a>
+{/snippet}
+
+<style>
+	.ev-card { color: inherit; text-decoration: none; }
+	.ev-aviso { margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; background: rgba(115, 201, 160, .12); color: var(--ok); }
+	.ev-aviso.mal { background: rgba(240, 122, 107, .12); color: var(--danger); }
+	.ev-aviso:empty { display: none; }
+	.ev-form { display: grid; gap: 10px; margin-bottom: 18px; }
+	.ev-form label, .rec label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+	.dos { display: grid; grid-template-columns: 1fr; gap: 10px; }
+	.ancho { grid-column: 1 / -1; }
+	.fila { display: flex; flex-wrap: wrap; gap: 8px; }
+	.field { width: 100%; }
+	.logi-fila { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+	.ap { display: grid; gap: 6px; }
+	.ap > button, .evr { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); }
+	.ap-acc { display: flex; gap: 12px; padding-left: 10px; }
+	.rec { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(0, 26, 41, .45); }
+	.chk { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; font-size: 13px !important; }
+	.sumar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+	.sumar .field { flex: 1 1 180px; }
+	.mini-sel { width: auto; padding: 6px 8px; font-size: 12px; }
+	.link { color: var(--gold-2); text-decoration: underline; text-underline-offset: 3px; font: inherit; }
+	.link.chico { font-size: 12.5px; color: var(--muted); }
+	.span2 { grid-column: 1 / -1; }
+	.checks form { display: contents; }
+	@media (min-width: 640px) { .dos { grid-template-columns: 1fr 1fr; } .logi-fila { grid-template-columns: 1.2fr .8fr 1.6fr auto; align-items: center; } }
+</style>

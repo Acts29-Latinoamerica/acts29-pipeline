@@ -83,4 +83,38 @@ await prueba('fuera del pipeline no se mueve de etapa', async () => {
 	await assert.rejects(() => q(`select public.mover_etapa($1, 'c2')`, [id]), /fuera del pipeline/);
 });
 
+// ---------- evaluaciones presenciales: recomendación ----------
+await db.exec(`insert into public.people (first_name, last_name, region_id, country, city, stage, assessment_step, is_example) values
+  ('Beto', 'Ejemplo', 'cs', 'Chile', 'Talca', 'ass', 3, true), ('Ceci', 'Ejemplo', 'cs', 'Chile', 'Talca', 'ass', 3, true), ('Dani', 'Ejemplo', 'cs', 'Chile', 'Talca', 'ass', 2, true);
+  insert into public.assessment_events (city, country, region_id, start_date, end_date, status, is_example) values ('Ciudad Ejemplo', 'Chile', 'cs', '2026-11-20', '2026-11-21', 'done', true);
+  insert into public.assessment_event_applicants (event_id, person_id) select (select max(id) from public.assessment_events), id from public.people where first_name in ('Beto', 'Ceci');`);
+const evId = (await q(`select max(id) id from public.assessment_events`))[0].id;
+const per = async (/** @type {string} */ n) => (await q(`select * from public.people where first_name = '${n}'`))[0];
+await prueba('evaluación nueva: trae el checklist y la logística por defecto', async () => {
+	const [e] = await q(`select checklist, logistica from public.assessment_events where id = ${evId}`);
+	assert.equal(e.checklist.length, 6); assert.equal(e.logistica[0].n, 'Reserva del lugar');
+});
+await prueba('recomendado con condiciones → Cohort 1, condiciones guardadas e historial', async () => {
+	const b = await per('Beto');
+	await q(`select public.registrar_recomendacion($1, $2, 'recommended_with_conditions', 'Mentoría por un año (ejemplo)', true, null)`, [evId, b.id]);
+	const x = await per('Beto');
+	assert.equal(x.stage, 'c1'); assert.equal(x.recommendation, 'recommended_with_conditions'); assert.match(x.recommendation_conditions, /Mentoría/);
+	assert.ok((await q(`select summary from public.person_events where person_id = ${b.id}`)).some((e) => /Ciudad Ejemplo.*con condiciones/.test(e.summary)));
+	assert.equal((await q(`select recommendation from public.assessment_event_applicants where person_id = ${b.id}`))[0].recommendation, 'recommended_with_conditions');
+});
+await prueba('no recomendado → sale del pipeline con fecha de reevaluación', async () => {
+	const c = await per('Ceci');
+	await q(`select public.registrar_recomendacion($1, $2, 'not_recommended', null, true, '2027-06-01')`, [evId, c.id]);
+	const x = await per('Ceci');
+	assert.equal(x.pipeline_status, 'not_recommended');
+	assert.ok(String(x.reevaluation_date).includes('2027'));
+});
+await prueba('no se registra a quien no está en la lista de esa evaluación', async () => {
+	const d = await per('Dani');
+	await assert.rejects(() => q(`select public.registrar_recomendacion($1, $2, 'recommended')`, [evId, d.id]), /no está en la lista/);
+	await como(false);
+	await assert.rejects(() => q(`select public.registrar_recomendacion($1, $2, 'recommended')`, [evId, d.id]), /Solo un administrador/);
+	await como(true);
+});
+
 console.log(`\n${ok} pruebas pasaron.`);
