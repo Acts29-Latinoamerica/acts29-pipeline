@@ -39,7 +39,7 @@ export async function sincronizar(ctx, origen, hoy) {
 async function filaActual(/** @type {Ctx} */ ctx, /** @type {string} */ clave) {
 	const tabla = leerTabla(await ctx.sheets.leer());
 	const fila = tabla.filas.find((f) => f.clave === clave);
-	if (!fila) throw new Error('No encuentro a esta persona en el Sheet. Sincronizá de nuevo y volvé a intentar.');
+	if (!fila) throw new Error('No encuentro a esta persona en el Sheet. Sincroniza de nuevo y vuelve a intentarlo.');
 	return { tabla, fila };
 }
 
@@ -72,7 +72,7 @@ export async function resolverConflicto(ctx, id, eleccion) {
 	} else if (eleccion === 'app') {
 		const { tabla, fila } = await filaActual(ctx, v.sheet_key);
 		const w = haciaSheet(campo, actualApp, fila, tabla, p);
-		if ('motivo' in w) throw new Error(`${w.motivo} Elegí «Dejar así» si querés que cada lado quede como está.`);
+		if ('motivo' in w) throw new Error(`${w.motivo} Elige «Dejar así» si quieres que cada lado quede como está.`);
 		await ctx.sheets.escribir(w.celdas.map((c) => ({ fila: fila.fila, columna: c.columna, valor: c.valor })));
 		plan.links = [{ person_id: p.id, sheet_key: campo === 'email' ? claveFila([actualApp], fila.nombre) : v.sheet_key, base_app: { [campo]: actualApp }, base_sheet: { [campo]: actualApp } }];
 	} else {
@@ -87,10 +87,10 @@ async function agregarFila(/** @type {Ctx} */ ctx, /** @type {import('./campos.j
 	const a = canonApp(p);
 	const nombre = `${p.first_name} ${p.last_name}`.trim();
 	if (tabla.filas.some((f) => (a.email && f.emails.includes(a.email)) || norm(f.nombre) === norm(nombre)))
-		throw new Error('Ya hay una fila con ese email o nombre en el Sheet. Sincronizá de nuevo para que se unan.');
+		throw new Error('Ya hay una fila con ese email o nombre en el Sheet. Sincroniza de nuevo para que se unan.');
 	const fila = tabla.ultimaFila + 1;
 	const ocupada = (tabla.valores[fila - 1] ?? []).some((c) => String(c ?? '').trim());
-	if (ocupada) throw new Error(`La fila ${fila} del Sheet no está vacía; no escribo encima. Revisá el final de la tabla.`);
+	if (ocupada) throw new Error(`La fila ${fila} del Sheet no está vacía; no escribo encima. Revisa el final de la tabla.`);
 	const celdas = filaNueva(p, tabla, hoy);
 	await ctx.sheets.escribir(celdas.map((c) => ({ fila, columna: c.columna, valor: c.valor })));
 	return { person_id: p.id, sheet_key: claveFila(a.email ? [a.email] : [], nombre), sheet_row: fila, linked_by: 'agregada_sheet', base_app: a, base_sheet: a };
@@ -123,7 +123,7 @@ export async function accionPendiente(ctx, id, accion, hoy) {
 		plan.updates = [{ person_id: persona.id, patch: { dashboard: accion } }];
 	} else if (accion === 'quitar') {
 		const v = estado.links.find((l) => l.person_id === persona.id);
-		if (!v) throw new Error('No encuentro su fila del Sheet. Sincronizá de nuevo.');
+		if (!v) throw new Error('No encuentro su fila del Sheet. Sincroniza de nuevo.');
 		// se busca por la clave (su email o su nombre), recién leída: nunca por un número de fila viejo
 		const { fila } = await filaActual(ctx, v.sheet_key);
 		await /** @type {Required<Sheets>} */ (ctx.sheets).borrarFila(fila.fila);

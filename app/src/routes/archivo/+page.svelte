@@ -30,7 +30,7 @@
 			<div>
 				<div class="eyebrow">Pipeline</div>
 				<h1 class="bebas">Archivo</h1>
-				<p class="p-sub">Personas que salieron del pipeline. No aparecen en el mapa ni en el pipeline, pero su ficha y su historia quedan acá. Para que alguien vuelva, abrí su ficha.</p>
+				<p class="p-sub">Personas que salieron del pipeline. No aparecen en el mapa ni en el pipeline, pero su ficha y su historia quedan acá. Para que alguien vuelva, abre su ficha.</p>
 			</div>
 			<div class="pv-tools">
 				<input class="field" type="search" placeholder="Buscar por nombre, ciudad o nota" aria-label="Buscar" bind:value={q} />

@@ -196,7 +196,7 @@ export function planificar({ tabla, estado, incluirEjemplo = false, hoy = new Da
 	/** @type {Set<number>} */
 	const recienArchivadas = new Set();
 	if (quitadas.length > LIMITE_QUITADAS) {
-		plan.pending.push({ kind: 'aviso', data: { texto: `Desaparecieron ${quitadas.length} filas del Sheet de una vez. Por las dudas no saqué a nadie del pipeline: revisá el Sheet. Si de verdad salieron, registrá la salida en cada ficha.` } });
+		plan.pending.push({ kind: 'aviso', data: { texto: `Desaparecieron ${quitadas.length} filas del Sheet de una vez. Por las dudas no saqué a nadie del pipeline: revisa el Sheet. Si de verdad salieron, registra la salida en cada ficha.` } });
 	} else {
 		for (const p of quitadas) {
 			plan.updates.push({ person_id: p.id, patch: { pipeline_status: 'archived', left_on: hoy, left_note: MARCADOR_QUITADA } });

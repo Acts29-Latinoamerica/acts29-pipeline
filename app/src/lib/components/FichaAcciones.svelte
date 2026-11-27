@@ -53,7 +53,7 @@
 	}
 
 	function guardarAccion() {
-		if (!siguiente.trim()) { toast('Escribí cuál es la próxima acción.'); return; }
+		if (!siguiente.trim()) { toast('Escribe cuál es la próxima acción.'); return; }
 		guardar(() => sb().rpc('registrar_accion', { p_person: p.id, p_hecha: hecha && !!p.next_action, p_nota: nota.trim() || null, p_siguiente: siguiente.trim(), p_responsable: responsable, p_fecha: fecha }),
 			'Guardado. Queda en el historial.');
 	}
@@ -68,7 +68,7 @@
 		if (!Object.keys(cambios).length) { modo = ''; return; }
 		if ('country' in cambios) {
 			const r = COUNTRY_REGION[/** @type {keyof typeof COUNTRY_REGION} */ (cambios.country)];
-			if (!r) { toast('Elegí un país de la red.'); return; }
+			if (!r) { toast('Elige un país de la red.'); return; }
 			cambios.region_id = r;
 		}
 		guardar(() => sb().rpc('editar_ficha', { p_person: p.id, p_datos: cambios }), 'Datos guardados. Llegan al Sheet y a Notion en la próxima sincronización.');
@@ -80,7 +80,7 @@
 	<button class="btn" class:ghost={modo !== 'etapa'} disabled={p.pipeline_status !== 'active'} onclick={() => (modo = modo === 'etapa' ? '' : 'etapa')}>Mover de etapa</button>
 	<button class="btn" class:ghost={modo !== 'datos'} onclick={() => (modo = modo === 'datos' ? '' : 'datos')}>Editar datos</button>
 </div>
-{#if p.pipeline_status !== 'active'}<p class="empty-note">Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero volvela al pipeline (recuadro de arriba).</p>{/if}
+{#if p.pipeline_status !== 'active'}<p class="empty-note">Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro de arriba).</p>{/if}
 
 {#if modo}
 	<div class="fa-form" bind:this={caja}>

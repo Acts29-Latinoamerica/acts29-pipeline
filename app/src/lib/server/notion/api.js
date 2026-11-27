@@ -16,11 +16,11 @@ export function crearNotion({ token, dataSourceId, fetch: f = globalThis.fetch, 
 			const r = await f(url, { ...init, headers });
 			if (r.ok) return r.json();
 			if (r.status === 429) { await espera(1000 * (intento + 1)); continue; } // Notion pide ir más despacio
-			if (r.status === 401) throw new Error('Notion no acepta la clave de la conexión (NOTION_TOKEN). Revisala.');
-			if (r.status === 403 || r.status === 404) throw new Error(`Notion no deja ${que}: compartí la base «Partners, Candidates & Aplicants» con la conexión de la app.`);
+			if (r.status === 401) throw new Error('Notion no acepta la clave de la conexión (NOTION_TOKEN). Revísala.');
+			if (r.status === 403 || r.status === 404) throw new Error(`Notion no deja ${que}: comparte la base «Partners, Candidates & Aplicants» con la conexión de la app.`);
 			throw new Error(`Error de Notion al ${que} (${r.status}).`);
 		}
-		throw new Error(`Notion está pidiendo ir más despacio; probá de nuevo en un rato.`);
+		throw new Error(`Notion está pidiendo ir más despacio; prueba de nuevo en un rato.`);
 	}
 
 	return {

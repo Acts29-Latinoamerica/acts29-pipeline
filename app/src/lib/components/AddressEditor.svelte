@@ -104,9 +104,11 @@
 								<span><b>{s.main}</b><small>{s.sec}</small></span>
 							</li>
 						{/each}
-						<li class="src" role="presentation">Geoapify · © colaboradores de OpenStreetMap</li>
+						<li class="src" role="presentation">Powered by Geoapify · © colaboradores de OpenStreetMap</li>
 					</ul>
 				</div>
+				<!-- Atribución que pide el plan gratis de Geoapify y la licencia de OpenStreetMap -->
+				<p class="addr-attr"><a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a></p>
 				<div class="addr-st" id="ad-a-s" aria-live="polite">
 					{#if status === 'ok'}<span class="ok">✓ Ubicada en el mapa</span>
 					{:else if status === 'none'}<span class="warn">No encontramos coincidencias. Prueba solo con el nombre de la calle, o con una esquina o calle cercana.</span>
@@ -123,3 +125,8 @@
 		</form>
 	</div>
 </div>
+
+<style>
+	.addr-attr { margin-top: 6px; font-size: 11px; color: var(--dim); }
+	.addr-attr a { color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+</style>

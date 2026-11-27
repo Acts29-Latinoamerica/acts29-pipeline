@@ -64,7 +64,7 @@ const LISTO_NOTION = {
 function resumen(r) {
 	const partes = [];
 	if (r.sheet) partes.push(`Sheet: ${r.sheet.vinculadas} personas comparadas, ${r.sheet.actualizadas} cambios en la app, ${r.sheet.celdas_escritas} celdas escritas, ${r.sheet.conflictos} conflictos${r.sheet.sacar ? `, ${r.sheet.sacar} para sacar` : ''}${r.sheet.quitadas ? `, ${r.sheet.quitadas} quitadas por otra persona` : ''}.`);
-	if (r.notion) partes.push(`Notion: ${r.notion.vinculadas} fichas comparadas, ${r.notion.actualizadas} cambios en la app, ${r.notion.paginas_escritas} páginas actualizadas, ${r.notion.paginas_creadas} creadas allá, ${r.notion.fichas_creadas} fichas nuevas en la app, ${r.notion.conflictos} conflictos${r.notion.quedan_para_notion ? `. Quedan ${r.notion.quedan_para_notion} cambios para Notion: volvé a apretar el botón` : ''}.`);
+	if (r.notion) partes.push(`Notion: ${r.notion.vinculadas} fichas comparadas, ${r.notion.actualizadas} cambios en la app, ${r.notion.paginas_escritas} páginas actualizadas, ${r.notion.paginas_creadas} creadas allá, ${r.notion.fichas_creadas} fichas nuevas en la app, ${r.notion.conflictos} conflictos${r.notion.quedan_para_notion ? `. Quedan ${r.notion.quedan_para_notion} cambios para Notion: vuelve a presionar el botón` : ''}.`);
 	return partes.join(' ');
 }
 

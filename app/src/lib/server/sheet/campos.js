@@ -138,7 +138,7 @@ export function haciaApp(campo, v, p) {
 		case 'ciudad': return { patch: { city: v } };
 		case 'email': return { patch: { email: v } };
 		case 'iglesia':
-			if (p.church_id) return { motivo: 'Es una iglesia miembro: cambiar el nombre afecta a todos sus pastores. Cambialo en la ficha de la iglesia.' };
+			if (p.church_id) return { motivo: 'Es una iglesia miembro: cambiar el nombre afecta a todos sus pastores. Cámbialo en la ficha de la iglesia.' };
 			return { patch: { church_name: v } };
 	}
 }

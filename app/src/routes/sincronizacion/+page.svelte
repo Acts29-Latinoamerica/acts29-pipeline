@@ -36,7 +36,7 @@
 			<div>
 				<div class="eyebrow">Gestión</div>
 				<h1 class="bebas">Sincronización</h1>
-				<p class="p-sub">La app, el Pipeline Dashboard (Google Sheet, pestaña Latam) y Notion se mantienen al día. El Sheet manda en etapa, país, ciudad, email e iglesia; Notion, en los datos extra. Corre sola los lunes a las 6:00 y cuando apretás el botón.</p>
+				<p class="p-sub">La app, el Pipeline Dashboard (Google Sheet, pestaña Latam) y Notion se mantienen al día. El Sheet manda en etapa, país, ciudad, email e iglesia; Notion, en los datos extra. Corre sola los lunes a las 6:00 y cuando presionas el botón.</p>
 			</div>
 			<form class="pv-tools" method="POST" action="?/sincronizar" use:enhance={enviar('todo')}>
 				<button class="btn" disabled={!data.robot || !!ocupado}>{ocupado === 'todo' ? 'Sincronizando…' : 'Sincronizar ahora'}</button>
@@ -68,7 +68,7 @@
 		</div>
 
 		<h2 class="tit">Conflictos <span>{data.conflicts.length}</span></h2>
-		<p class="p-sub">Los dos lados dicen cosas distintas y la app no pisa nada sola. Elegí cuál queda: el otro lado se actualiza.</p>
+		<p class="p-sub">Los dos lados dicen cosas distintas y la app no pisa nada sola. Elige cuál queda: el otro lado se actualiza.</p>
 		{#each data.conflicts as k (k.id)}
 			<article class="caja conf">
 				<div class="cab">
@@ -109,7 +109,7 @@
 
 		{#if quitadas.length}
 			<h2 class="tit">Quitadas del Sheet por otra persona <span>{quitadas.length}</span></h2>
-			<p class="p-sub">Alguien borró su fila en el Sheet. La app lo respetó: salieron del pipeline y están en el Archivo. Confirmá por qué salieron.</p>
+			<p class="p-sub">Alguien borró su fila en el Sheet. La app lo respetó: salieron del pipeline y están en el Archivo. Confirma por qué salieron.</p>
 			{#each quitadas as x (x.id)}
 				<article class="caja fila">
 					<div>
@@ -165,7 +165,7 @@
 		{:else}<p class="vacio">Todos los que van al Dashboard están en el Sheet.</p>{/each}
 
 		<h2 class="tit">Esperando para el Sheet <span>{espera.length}</span></h2>
-		<p class="p-sub">En el pipeline, pero marcados «todavía no» (por ejemplo, faltan datos o el formulario inicial). Pasalos cuando estén listos.</p>
+		<p class="p-sub">En el pipeline, pero marcados «todavía no» (por ejemplo, faltan datos o el formulario inicial). Pásalos cuando estén listos.</p>
 		{#each espera as x (x.id)}
 			<article class="caja fila">
 				<div>

@@ -56,7 +56,7 @@ export async function sincronizarNotion(ctx, origen) {
 /** Busca la página actual de una persona en Notion. */
 async function paginaActual(/** @type {CtxN} */ ctx, /** @type {string} */ pageId) {
 	const pg = (await ctx.notion.leer()).map(leerPagina).find((x) => x.page_id === pageId);
-	if (!pg) throw new Error('No encuentro su página en Notion. Sincronizá de nuevo.');
+	if (!pg) throw new Error('No encuentro su página en Notion. Sincroniza de nuevo.');
 	return pg;
 }
 
@@ -111,7 +111,7 @@ export async function accionNotion(ctx, id, accion, hoy) {
 		plan.links = [{ person_id: x.candidate_id, page_id: x.page_id, linked_by: 'manual' }];
 	} else if (accion === 'crear') {
 		const pg = await paginaActual(ctx, x.page_id);
-		if (!pg.region_id) throw new Error('La ficha de Notion no tiene País ni Región de la red: completalos en Notion primero.');
+		if (!pg.region_id) throw new Error('La ficha de Notion no tiene País ni Región de la red: complétalos en Notion primero.');
 		const { persona, forms } = personaDesdeNotion(pg);
 		plan.create = [{ page_id: pg.page_id, person: persona, forms, base_notion: { ...pg.canon } }];
 	} else if (x.kind === 'status') {

@@ -86,7 +86,7 @@ export function planificarNotion({ paginas, estado, incluirEjemplo = false }) {
 		const cands = gente.filter((x) => libre(x) && parecido(pg.canon.nombre, nombreDe(x)));
 		if (cands.length === 1) { candidatas.add(cands[0].id); plan.pending.push({ kind: 'dudosa', page_id: pg.page_id, candidate_id: cands[0].id, data: datos }); continue; }
 		if (pg.creada && pg.creada.slice(0, 10) < CORTE_IMPORTACION) { plan.pending.push({ kind: 'vieja', page_id: pg.page_id, data: datos }); continue; }
-		if (!pg.region_id) { plan.pending.push({ kind: 'aviso', page_id: pg.page_id, data: { ...datos, texto: `La ficha de Notion «${pg.canon.nombre}» no tiene País ni Región de la red: completalos en Notion para que se cree en la app.` } }); continue; }
+		if (!pg.region_id) { plan.pending.push({ kind: 'aviso', page_id: pg.page_id, data: { ...datos, texto: `La ficha de Notion «${pg.canon.nombre}» no tiene País ni Región de la red: complétalos en Notion para que se cree en la app.` } }); continue; }
 		const { persona, forms } = personaDesdeNotion(pg);
 		const nueva = { ...persona, forms: {} };
 		for (const f of forms.approved) /** @type {any} */ (nueva.forms)[f] = 'approved';

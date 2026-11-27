@@ -70,7 +70,6 @@
 			</nav>
 		{/if}
 		<span class="spacer"></span>
-		<span class="demo" title="Todos los datos de esta versión son inventados">Datos de ejemplo</span>
 		<div class="me-wrap">
 			<button type="button" class="me" aria-haspopup="menu" aria-expanded={menuOpen} aria-current={current === 'profile' ? 'page' : undefined} title={data.me?.name} onclick={() => (menuOpen = !menuOpen)}>{initials}</button>
 			<div class="me-menu" role="menu" hidden={!menuOpen}>
@@ -79,6 +78,7 @@
 					<div class="rl">{#each data.roles as r}<span class="chip">{ROLE_LBL[r.role]}{r.region_id ? ' · ' + RG[r.region_id]?.name : ''}</span>{/each}</div>
 				</div>
 				{#if data.views.includes('profile')}<a role="menuitem" href="/perfil">Mi perfil</a>{/if}
+				{#if data.caps?.team}<a role="menuitem" href="/ayuda" onclick={() => (menuOpen = false)}>Cómo usar la app</a>{/if}
 				<form method="POST" action="/auth/salir"><button role="menuitem" type="submit">Salir</button></form>
 			</div>
 		</div>

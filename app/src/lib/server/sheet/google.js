@@ -52,7 +52,7 @@ export function crearSheets({ llave, sheetId, hoja = 'Latam', fetch: f = globalT
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 			body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${cuerpo}.${b64url(firma)}` })
 		});
-		if (!r.ok) throw new Error(`Google no aceptó la cuenta de servicio (${r.status}). Revisá la llave.`);
+		if (!r.ok) throw new Error(`Google no aceptó la cuenta de servicio (${r.status}). Revisa la llave.`);
 		const j = await r.json();
 		cache = { token: j.access_token, vence: ahora + (j.expires_in ?? 3600) };
 		return cache.token;
@@ -61,8 +61,8 @@ export function crearSheets({ llave, sheetId, hoja = 'Latam', fetch: f = globalT
 	/** @param {Response} r @param {string} que */
 	async function revisar(r, que) {
 		if (r.ok) return;
-		if (r.status === 403) throw new Error(`Google no deja ${que}: compartí el Sheet con ${sa.client_email}${que.startsWith('escribir') ? ' como editor' : ''}.`);
-		if (r.status === 404) throw new Error('No encuentro el Sheet o la pestaña Latam. Revisá PIPELINE_SHEET_ID.');
+		if (r.status === 403) throw new Error(`Google no deja ${que}: comparte el Sheet con ${sa.client_email}${que.startsWith('escribir') ? ' como editor' : ''}.`);
+		if (r.status === 404) throw new Error('No encuentro el Sheet o la pestaña Latam. Revisa PIPELINE_SHEET_ID.');
 		throw new Error(`Error de Google al ${que} (${r.status}).`);
 	}
 
