@@ -1,4 +1,4 @@
-﻿// Prueba de la sincronización con Notion, con DATOS INVENTADOS (todas las personas son de
+// Prueba de la sincronización con Notion, con DATOS INVENTADOS (todas las personas son de
 // ejemplo) y sin conectarse a nada: Postgres en memoria (PGlite) con las migraciones reales
 // y una base de Notion de mentira con las mismas propiedades que «Partners, Candidates & Aplicants».
 //

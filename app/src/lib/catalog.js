@@ -78,6 +78,16 @@ export const REGIONS = [
 ];
 export const RG = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
 
+/** Región de cada país de la red (PRODUCT.md §5) */
+export const COUNTRY_REGION = {
+	'México': 'mex',
+	Cuba: 'car', 'República Dominicana': 'car', 'Puerto Rico': 'car', 'Haití': 'car', Jamaica: 'car', Bahamas: 'car', 'Trinidad y Tobago': 'car',
+	Guatemala: 'cam', Belice: 'cam', Honduras: 'cam', 'El Salvador': 'cam', Nicaragua: 'cam', 'Costa Rica': 'cam', 'Panamá': 'cam',
+	Colombia: 'atl', Venezuela: 'atl', Guyana: 'atl', Surinam: 'atl', 'Guayana Francesa': 'atl',
+	Ecuador: 'and', 'Perú': 'and', Bolivia: 'and',
+	Uruguay: 'cs', Chile: 'cs', Argentina: 'cs', Paraguay: 'cs'
+};
+
 /** Código ISO de cada país de la red (para limitar el buscador de direcciones) */
 export const COUNTRY_CODE = {
 	'México': 'mx', Cuba: 'cu', 'República Dominicana': 'do', 'Puerto Rico': 'pr', 'Haití': 'ht', Jamaica: 'jm', Bahamas: 'bs', 'Trinidad y Tobago': 'tt',

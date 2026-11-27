@@ -1,4 +1,4 @@
-﻿// Conexión con Google Sheets usando la cuenta de servicio de Acts 29 (un usuario
+// Conexión con Google Sheets usando la cuenta de servicio de Acts 29 (un usuario
 // robot de Google). Su llave vive solo en el servidor (secreto de Cloudflare
 // GOOGLE_SERVICE_ACCOUNT_KEY) y nunca llega al navegador. Sin librerías: la firma
 // se hace con la criptografía que ya trae el entorno (WebCrypto).

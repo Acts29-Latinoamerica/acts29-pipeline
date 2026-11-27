@@ -5,6 +5,8 @@
 	import { D, dueChip, fmt, fmtYear, initials, shortName, today, rangeTxt, daysTo } from '#lib/format.js';
 	import { closeFicha, openFicha, toast } from '#lib/ui.svelte.js';
 	import { downloadPDF } from '#lib/pdf.js';
+	import FichaAcciones from './FichaAcciones.svelte';
+	import { invalidateAll } from '$app/navigation';
 
 	/** @type {{ id: number, caps: { seesPrivate: boolean, admin: boolean, team: boolean } }} */
 	let { id, caps } = $props();
@@ -103,6 +105,8 @@
 	const SALIDA = { paused: 'en pausa', not_recommended: 'no recomendado', former_member: 'transición / ex pastor', archived: 'abandonó el pipeline' };
 	const MOTIVOS = { abandono: 'Abandonó el pipeline', transicion: 'Transición / ex pastor', establecida: 'Pasó a miembro de iglesia establecida', pausa: 'En pausa', no_recomendado: 'No recomendado' };
 	let guardando = $state(false);
+	/** @type {''|'accion'|'etapa'|'datos'} */
+	let modo = $state('');
 	let salidaAbierta = $state(false);
 	let motivo = $state('abandono');
 	let fechaSalida = $state(new Date().toISOString().slice(0, 10));
@@ -182,7 +186,7 @@
 					<div><div class="lbl">Próxima acción</div><div class="act">{p.next_action ?? 'Sin próxima acción'}</div></div>
 					<span class="spacer"></span>
 					{#if o}<span class="chip {'cls' in o ? o.cls : ''}">{o.t}</span>{/if}<span class="chip {due.cls}">{due.text}</span>
-					{#if caps.admin}<button class="btn" aria-disabled="true" onclick={soon}>Marcar hecho</button>{/if}
+					{#if caps.admin}<button class="btn" onclick={() => (modo = 'accion')}>{p.next_action ? 'Marcar hecho' : 'Cargar próxima acción'}</button>{/if}
 				</div>
 			{/if}
 
@@ -293,9 +297,11 @@
 				</div>
 
 				{#if caps.admin}
-					<div class="box"><h5>Acciones</h5><div style="display:flex;gap:8px;flex-wrap:wrap">
-						{#each ['Escribirle', 'Email tipo', 'Agendar llamada', 'Mover de etapa'] as a}<button class="btn ghost" aria-disabled="true" onclick={soon}>{a}</button>{/each}
-					</div><p class="empty-note" style="margin-top:10px">Llegan en las próximas entregas.</p></div>
+					<div class="box"><h5>Acciones</h5>
+						<FichaAcciones {p} bind:modo onCambio={() => load(p.id).then(() => invalidateAll())} />
+						<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+							{#each ['Escribirle', 'Email tipo', 'Agendar llamada'] as a}<button class="btn ghost" aria-disabled="true" onclick={soon}>{a}</button>{/each}
+						</div><p class="empty-note" style="margin-top:8px">Escribirle, emails tipo y agenda llegan en las próximas entregas.</p></div>
 				{/if}
 
 				{#if caps.seesPrivate && priv}

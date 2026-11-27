@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 	import { enhance } from '$app/forms';
 	import { openFicha } from '#lib/ui.svelte.js';
 	import { ST } from '#lib/catalog.js';
