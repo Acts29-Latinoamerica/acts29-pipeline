@@ -22,7 +22,9 @@ export async function GET({ url, locals, fetch }) {
 	if (/^[a-z]{2}$/.test(cc)) q.searchParams.set('filter', `countrycode:${cc}`);
 	q.searchParams.set('apiKey', key);
 
-	const res = await fetch(q);
+	// La clave está limitada en Geoapify a las direcciones de la app; desde el servidor
+	// hay que decir explícitamente desde qué dirección se consulta.
+	const res = await fetch(q, { headers: { Referer: `${url.origin}/`, Origin: url.origin } });
 	if (!res.ok) error(502, 'El buscador de direcciones no respondió. Intenta de nuevo.');
 	const data = await res.json();
 	const results = (data.results ?? []).map((/** @type {any} */ r) => ({
