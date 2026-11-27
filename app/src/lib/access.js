@@ -9,6 +9,7 @@ export const VIEWS = {
 	people: { href: '/personas', label: 'Personas' },
 	evals: { href: '/evaluaciones', label: 'Evaluaciones' },
 	planter: { href: '/plantador', label: 'Vista del plantador' },
+	archive: { href: '/archivo', label: 'Archivo' },
 	acts: { href: '/actividades', label: 'Actividades' },
 	media: { href: '/medios', label: 'Medios y marca' },
 	budget: { href: '/presupuesto', label: 'Presupuesto' },
@@ -19,9 +20,9 @@ export const VIEWS = {
 
 /** @type {Record<Role, (keyof typeof VIEWS)[]>} */
 const BY_ROLE = {
-	admin: ['map', 'people', 'evals', 'planter', 'acts', 'media', 'budget', 'report', 'sync'],
-	region_leader: ['map', 'people', 'evals', 'acts', 'budget', 'media'],
-	evaluator: ['map', 'people', 'evals'],
+	admin: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'budget', 'report', 'sync'],
+	region_leader: ['map', 'people', 'evals', 'archive', 'acts', 'budget', 'media'],
+	evaluator: ['map', 'people', 'evals', 'archive'],
 	member: ['map', 'acts', 'media'],
 	planter: ['planter']
 };
@@ -29,7 +30,7 @@ const BY_ROLE = {
 /** Menú: 5 grupos con sub-pestañas (PRODUCT.md §5) */
 export const GROUPS = [
 	{ id: 'red', label: 'Red', views: ['map'] },
-	{ id: 'pipe', label: 'Pipeline', views: ['people', 'evals', 'planter'] },
+	{ id: 'pipe', label: 'Pipeline', views: ['people', 'evals', 'planter', 'archive'] },
 	{ id: 'acts', label: 'Actividades', views: ['acts'] },
 	{ id: 'media', label: 'Medios', views: ['media'] },
 	{ id: 'admin', label: 'Gestión', views: ['budget', 'report', 'sync'] }

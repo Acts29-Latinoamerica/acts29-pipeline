@@ -22,12 +22,39 @@ PRODUCT.md §11 y §17b. La app y la pestaña **Latam** del «Global Pipeline Da
 - **Filas nuevas en el Sheet:** no se crean solas; la pantalla ofrece **Crear en la app**. Las personas del pipeline de la app que no están en el Sheet aparecen con **Agregar al Sheet** (se escriben en la primera fila libre debajo de la tabla, en inglés como el resto).
 - **Qué nunca hace:** borrar filas o celdas del Sheet, escribir sobre una fila ocupada o pisar un dato cuando los dos lados cambiaron.
 
+## Quién va al Dashboard y quién sale (decidido el 27 nov 2026)
+
+Cada ficha tiene un campo **Pipeline Dashboard** (se cambia en la ficha, solo admin):
+
+| Opción | Para quién | Qué hace la sincronización |
+|---|---|---|
+| **Va al Dashboard** | Se prepara para plantar | La compara con el Sheet; si falta, «Agregar al Sheet» |
+| **Todavía no** | Prospecto con pocos datos o sin el formulario inicial. **Es lo que tienen las fichas nuevas.** | La muestra en «Esperando para el Sheet» hasta que alguien la pase |
+| **Anciano de su iglesia** | Evaluado para seguir en su iglesia, no va a plantar | No la cruza nunca con el Sheet |
+
+Si alguien marcado «Todavía no» aparece en el Sheet, pasa solo a «Va al Dashboard» (el Sheet es la fuente oficial).
+
+**Salidas del pipeline** (en la ficha, «Registrar salida del pipeline», con motivo, fecha y nota):
+
+| Motivo | Dónde queda |
+|---|---|
+| Abandonó el pipeline · Transición / ex pastor · En pausa · No recomendado | Fuera del mapa y del pipeline, en **Pipeline › Archivo**. Se puede volver desde la ficha |
+| Pasó a miembro de iglesia establecida | Sigue en el mapa con su iglesia (tiene que estar vinculada a ella) |
+
+La ficha nunca se borra. Las salidas se entienden en los dos sentidos:
+
+- **Salió en la app y sigue en el Sheet** → «Para sacar del Sheet», con el botón **Quitar del Sheet** (pide confirmación y borra esa fila). También aparecen ahí los ancianos que figuran en el Sheet.
+- **Otro administrador borró la fila a mano** → se respeta: la persona sale del pipeline y pasa al Archivo, y la pantalla pregunta el motivo («Quitadas del Sheet por otra persona»). «Fue un error» la vuelve al pipeline y la agrega de nuevo al Sheet.
+- **Freno de seguridad:** si de una corrida a otra desaparecen más de 5 filas, no se saca a nadie y avisa (puede ser un error al editar el Sheet).
+
 ## Dónde está el código
 
 | Archivo | Qué hace |
 |---|---|
 | `supabase/migrations/20261127180000_sincronizacion_sheet.sql` | Tablas (`sheet_links`, `sheet_conflicts`, `sheet_pending`, `sheet_ignored`, `sheet_sync_runs`) y las dos funciones con las que la app lee y guarda (`sheet_sync_state`, `sheet_sync_apply`). Solo admin o el token del reloj. |
 | `supabase/migrations/20261127180100_sheet_reloj_semanal.sql` | El reloj de los lunes y el token (se genera dentro de Supabase, en Vault). |
+| `supabase/migrations/20261128120000_dashboard_y_salidas.sql` | Campo `dashboard`, fecha y nota de salida, `registrar_salida()` y las listas nuevas. |
+| `src/routes/archivo/` | La pestaña Archivo. El control de Dashboard y salida está en `src/lib/components/Ficha.svelte`. |
 | `src/lib/server/sheet/` | `google.js` (conexión con la cuenta de servicio, sin librerías), `campos.js` (columnas y reglas de cada campo), `plan.js` (la decisión), `sync.js` (lo orquesta). |
 | `src/routes/sincronizacion/` | La pantalla. |
 | `src/routes/api/sheet/semanal/` | Lo que llama el reloj. |
@@ -55,4 +82,4 @@ Sin conectarse a nada: Postgres en memoria (PGlite, instalado aparte) con las mi
 $env:PGLITE = "<carpeta con @electric-sql/pglite instalado>"; node scripts/probar-sincronizacion.mjs
 ```
 
-Cubre: emparejar por email y por nombre, conflicto al arrancar, cada caso de la tabla de arriba, nota de evaluación, crear, agregar al Sheet, vincular, ignorar, reactivar un archivado, «dejar así», corrida sin cambios, permisos, error de Google y la firma de la llave.
+Cubre (29 pruebas): quién va al Dashboard y las salidas en los dos sentidos, emparejar por email y por nombre, conflicto al arrancar, cada caso de la tabla de arriba, nota de evaluación, crear, agregar al Sheet, vincular, ignorar, reactivar un archivado, «dejar así», corrida sin cambios, permisos, error de Google y la firma de la llave.

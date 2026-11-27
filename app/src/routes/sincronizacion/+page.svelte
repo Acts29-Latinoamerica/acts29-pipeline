@@ -1,6 +1,7 @@
 ﻿<script>
 	import { enhance } from '$app/forms';
 	import { openFicha } from '#lib/ui.svelte.js';
+	import { ST } from '#lib/catalog.js';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -18,6 +19,10 @@
 	const ultima = $derived(data.runs.find((r) => r.origin !== 'accion'));
 	const filas = $derived(data.pending.filter((x) => x.kind === 'nueva' || x.kind === 'dudosa'));
 	const faltan = $derived(data.pending.filter((x) => x.kind === 'falta'));
+	const espera = $derived(data.pending.filter((x) => x.kind === 'espera'));
+	const sacar = $derived(data.pending.filter((x) => x.kind === 'sacar'));
+	const quitadas = $derived(data.pending.filter((x) => x.kind === 'quitada'));
+	const etapa = (/** @type {string | null | undefined} */ s) => (s ? ST[s]?.name ?? s : 'sin etapa');
 	const avisos = $derived(data.pending.filter((x) => x.kind === 'aviso'));
 </script>
 
@@ -98,20 +103,78 @@
 			</article>
 		{:else}<p class="vacio">Todas las filas del Sheet tienen su ficha.</p>{/each}
 
-		<h2 class="tit">En el pipeline de la app pero no en el Sheet <span>{faltan.length}</span></h2>
+		{#if quitadas.length}
+			<h2 class="tit">Quitadas del Sheet por otra persona <span>{quitadas.length}</span></h2>
+			<p class="p-sub">Alguien borró su fila en el Sheet. La app lo respetó: salieron del pipeline y están en el Archivo. Confirmá por qué salieron.</p>
+			{#each quitadas as x (x.id)}
+				<article class="caja fila">
+					<div>
+						<button type="button" class="link" onclick={() => x.person && openFicha(x.person.id)}><b>{nombre(x.person)}</b></button>
+						<small>{x.person?.city}, {x.person?.country}{x.data.etapa ? ` · estaba en ${etapa(x.data.etapa)}` : ''}{x.data.fila ? ` · fila ${x.data.fila}` : ''}</small>
+					</div>
+					<form method="POST" action="?/pendiente" use:enhance={enviar(`p${x.id}`)}>
+						<input type="hidden" name="id" value={x.id} />
+						<button class="btn alt" name="accion" value="m_abandono" disabled={!!ocupado}>Abandonó</button>
+						<button class="btn alt" name="accion" value="m_transicion" disabled={!!ocupado}>Transición / ex pastor</button>
+						<button class="btn alt" name="accion" value="m_establecida" disabled={!!ocupado}>Pasó a iglesia establecida</button>
+						<button class="btn alt" name="accion" value="m_pausa" disabled={!!ocupado}>En pausa</button>
+						<button class="btn alt" name="accion" value="m_no_recomendado" disabled={!!ocupado}>No recomendado</button>
+						<button class="link chico" name="accion" value="m_error" disabled={!!ocupado}>Fue un error: vuelve al pipeline y al Sheet</button>
+					</form>
+				</article>
+			{/each}
+		{/if}
+
+		<h2 class="tit">Para sacar del Sheet <span>{sacar.length}</span></h2>
+		<p class="p-sub">Están en el Sheet pero ya no les corresponde: son ancianos de su iglesia o salieron del pipeline.</p>
+		{#each sacar as x (x.id)}
+			<article class="caja fila">
+				<div>
+					<button type="button" class="link" onclick={() => x.person && openFicha(x.person.id)}><b>{nombre(x.person)}</b></button>
+					<small>{x.data.motivo} Fila {x.data.fila}.</small>
+				</div>
+				<form method="POST" action="?/pendiente" use:enhance={enviar(`p${x.id}`)}>
+					<input type="hidden" name="id" value={x.id} />
+					<button class="btn" name="accion" value="quitar" disabled={!!ocupado}
+						onclick={(e) => { if (!confirm(`¿Borrar la fila ${x.data.fila} (${nombre(x.person)}) del Pipeline Dashboard? En la app la ficha queda.`)) e.preventDefault(); }}>Quitar del Sheet</button>
+					{#if x.data.accion === 'volver'}<button class="btn alt" name="accion" value="volver" disabled={!!ocupado}>Volvió al pipeline</button>{/if}
+					{#if x.data.accion === 'si'}<button class="btn alt" name="accion" value="si" disabled={!!ocupado}>Sí va al Dashboard</button>{/if}
+					<button class="link chico" name="accion" value="ignorar" disabled={!!ocupado}>No sincronizar esta fila</button>
+				</form>
+			</article>
+		{:else}<p class="vacio">Nadie para sacar.</p>{/each}
+
+		<h2 class="tit">Van al Dashboard pero no están en el Sheet <span>{faltan.length}</span></h2>
 		{#each faltan as x (x.id)}
 			<article class="caja fila">
 				<div>
 					<button type="button" class="link" onclick={() => x.person && openFicha(x.person.id)}><b>{nombre(x.person)}</b></button>
-					<small>{x.person?.city}, {x.person?.country}</small>
+					<small>{x.person?.city}, {x.person?.country} · {etapa(x.person?.stage)}</small>
 				</div>
 				<form method="POST" action="?/pendiente" use:enhance={enviar(`p${x.id}`)}>
 					<input type="hidden" name="id" value={x.id} />
 					<button class="btn" name="accion" value="agregar" disabled={!!ocupado}>Agregar al Sheet</button>
-					<button class="link chico" name="accion" value="ignorar" disabled={!!ocupado}>No sincronizar</button>
+					<button class="btn alt" name="accion" value="todavia" disabled={!!ocupado}>Todavía no</button>
+					<button class="btn alt" name="accion" value="anciano" disabled={!!ocupado}>Es anciano de su iglesia</button>
 				</form>
 			</article>
-		{:else}<p class="vacio">Todas las personas del pipeline están en el Sheet.</p>{/each}
+		{:else}<p class="vacio">Todos los que van al Dashboard están en el Sheet.</p>{/each}
+
+		<h2 class="tit">Esperando para el Sheet <span>{espera.length}</span></h2>
+		<p class="p-sub">En el pipeline, pero marcados «todavía no» (por ejemplo, faltan datos o el formulario inicial). Pasalos cuando estén listos.</p>
+		{#each espera as x (x.id)}
+			<article class="caja fila">
+				<div>
+					<button type="button" class="link" onclick={() => x.person && openFicha(x.person.id)}><b>{nombre(x.person)}</b></button>
+					<small>{x.person?.city}, {x.person?.country} · {etapa(x.person?.stage)}</small>
+				</div>
+				<form method="POST" action="?/pendiente" use:enhance={enviar(`p${x.id}`)}>
+					<input type="hidden" name="id" value={x.id} />
+					<button class="btn" name="accion" value="agregar" disabled={!!ocupado}>Agregar al Sheet</button>
+					<button class="btn alt" name="accion" value="anciano" disabled={!!ocupado}>Es anciano de su iglesia</button>
+				</form>
+			</article>
+		{:else}<p class="vacio">Nadie esperando.</p>{/each}
 
 		{#if avisos.length}
 			<h2 class="tit">Avisos <span>{avisos.length}</span></h2>

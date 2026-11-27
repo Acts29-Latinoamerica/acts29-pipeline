@@ -486,6 +486,9 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
   - Lee y escribe con una **cuenta de servicio** (usuario robot de Google) del proyecto de Google Cloud de Acts 29. Su llave es un secreto de Cloudflare: nunca llega al navegador ni a GitHub.
   - Si cambió **solo un lado**, el otro se actualiza solo (en la app queda en el historial). Si cambiaron **los dos**, es un conflicto.
   - Las filas nuevas del Sheet y las personas que faltan en él no se crean solas: la pantalla ofrece crearlas o agregarlas con un botón.
+  - **Quién va al Dashboard** (campo de la ficha): «Va al Dashboard» (se prepara para plantar), «Todavía no» (prospecto con pocos datos; las fichas nuevas arrancan así) o «Anciano de su iglesia» (evaluado para seguir en su iglesia: nunca va al Sheet).
+  - **Salidas:** abandonó, transición / ex pastor, en pausa o no recomendado → salen del mapa y del pipeline y quedan en **Pipeline › Archivo**, con motivo, fecha y nota. Si pasó a iglesia establecida, sigue en el mapa con su iglesia. Las fichas no se borran; Notion queda de respaldo.
+  - Quien sale en la app aparece en «Para sacar del Sheet» (botón con confirmación). Si otro administrador borra la fila a mano en el Sheet, se respeta: sale del pipeline y la app pide el motivo.
 - **Notion:** guarda la información extra que el Sheet no tiene. Se sincroniza en los dos sentidos.
 - **Portal de Acts 29** (`portal-admin.acts29.com`, con login de Microsoft de Acts 29):
   - **Plan A, a futuro y opcional:** sincronizar con su API, con un acceso oficial para la app que coordina Alex Urrea. Usa una clave propia de la app, no el usuario de nadie.
@@ -678,7 +681,9 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Paso 2 terminado (27 nov 2026): datos reales cargados en la app (200 personas, 52 iglesias, 3 evaluaciones presenciales), con las decisiones de Facundo sobre el ensayo (`app/importar/`). Antes se corrigieron el Sheet y Notion. Se borraron los datos y las cuentas de prueba.
 - [x] Pendientes de datos de la carga: el email y la ciudad que faltaban, corregidos en la app, el Sheet y Notion (27 nov 2026).
 - [x] Sincronización con el Pipeline Dashboard construida (27 nov 2026): en los dos sentidos, los lunes y con un botón, con los conflictos en *Gestión › Sincronización* (§11, `app/SINCRONIZACION-SHEET.md`). Probada con datos inventados (19 pruebas).
-- [ ] Poner en marcha la sincronización: crear la cuenta de servicio en Google Cloud, cargar su llave y el token del reloj en Cloudflare, compartir el Sheet con el robot como editor, aplicar las dos migraciones y publicar. La primera corrida muestra como conflictos las diferencias que ya había.
+- [x] Sincronización puesta en marcha (27 nov 2026): cuenta de servicio `pipeline-sheet`, secretos en Cloudflare, Sheet compartido como editor, migraciones aplicadas y app publicada.
+- [ ] Quién va al Dashboard, salidas y pestaña Archivo (27 nov 2026): construido y probado con datos inventados; falta aplicar la migración `20261128120000_dashboard_y_salidas.sql` y publicar.
+- [ ] Clasificar a quienes quedan en «Esperando para el Sheet»: agregarlos al Sheet o marcarlos como ancianos de su iglesia.
 - [ ] (A futuro) Sincronización con Notion en los dos sentidos (§11): todavía no está hecha.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.

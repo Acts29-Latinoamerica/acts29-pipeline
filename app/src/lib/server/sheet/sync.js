@@ -8,7 +8,7 @@ import { partirNombre, norm } from './texto.js';
 
 /**
  * @typedef {(fn: string, args: Record<string, unknown>) => Promise<any>} Rpc
- * @typedef {{ leer: () => Promise<string[][]>, escribir: (c: { fila: number, columna: number, valor: string }[]) => Promise<void> }} Sheets
+ * @typedef {{ leer: () => Promise<string[][]>, escribir: (c: { fila: number, columna: number, valor: string }[]) => Promise<void>, borrarFila?: (fila: number) => Promise<void> }} Sheets
  * @typedef {{ rpc: Rpc, sheets: Sheets, token?: string | null, incluirEjemplo?: boolean }} Ctx
  */
 
@@ -17,12 +17,12 @@ const estadoDe = async (ctx) => /** @type {import('./plan.js').Estado} */ (await
 /** @param {Ctx} ctx @param {Record<string, unknown>} plan @param {'boton'|'semanal'|'accion'} origen */
 const aplicar = (ctx, plan, origen) => ctx.rpc('sheet_sync_apply', { p_plan: plan, p_origin: origen, p_token: ctx.token ?? null });
 
-/** Sincronización completa. @param {Ctx} ctx @param {'boton'|'semanal'} origen */
-export async function sincronizar(ctx, origen) {
+/** Sincronización completa. @param {Ctx} ctx @param {'boton'|'semanal'} origen @param {string} [hoy] AAAA-MM-DD */
+export async function sincronizar(ctx, origen, hoy) {
 	try {
 		const [estado, valores] = await Promise.all([estadoDe(ctx), ctx.sheets.leer()]);
 		const tabla = leerTabla(valores);
-		const { plan, escrituras } = planificar({ tabla, estado, incluirEjemplo: ctx.incluirEjemplo });
+		const { plan, escrituras } = planificar({ tabla, estado, incluirEjemplo: ctx.incluirEjemplo, hoy });
 		// Primero el Sheet: si falla, no se guarda nada y la próxima corrida lo intenta de nuevo.
 		await ctx.sheets.escribir(escrituras);
 		plan.summary.celdas_escritas = escrituras.length;
@@ -81,19 +81,63 @@ export async function resolverConflicto(ctx, id, eleccion) {
 	return aplicar(ctx, plan, 'accion');
 }
 
+/** Agrega a una persona al final de la tabla del Sheet y devuelve el vínculo nuevo. */
+async function agregarFila(/** @type {Ctx} */ ctx, /** @type {import('./campos.js').PersonaApp} */ p, /** @type {string} */ hoy) {
+	const tabla = leerTabla(await ctx.sheets.leer());
+	const a = canonApp(p);
+	const nombre = `${p.first_name} ${p.last_name}`.trim();
+	if (tabla.filas.some((f) => (a.email && f.emails.includes(a.email)) || norm(f.nombre) === norm(nombre)))
+		throw new Error('Ya hay una fila con ese email o nombre en el Sheet. Sincronizá de nuevo para que se unan.');
+	const fila = tabla.ultimaFila + 1;
+	const ocupada = (tabla.valores[fila - 1] ?? []).some((c) => String(c ?? '').trim());
+	if (ocupada) throw new Error(`La fila ${fila} del Sheet no está vacía; no escribo encima. Revisá el final de la tabla.`);
+	const celdas = filaNueva(p, tabla, hoy);
+	await ctx.sheets.escribir(celdas.map((c) => ({ fila, columna: c.columna, valor: c.valor })));
+	return { person_id: p.id, sheet_key: claveFila(a.email ? [a.email] : [], nombre), sheet_row: fila, linked_by: 'agregada_sheet', base_app: a, base_sheet: a };
+}
+
+/** Motivos para confirmar por qué alguien salió del Sheet (lista «quitada»). */
+const MOTIVO = { m_abandono: 'abandono', m_transicion: 'transicion', m_establecida: 'establecida', m_pausa: 'pausa', m_no_recomendado: 'no_recomendado' };
+
 /**
- * Acciones sobre la lista de pendientes.
- * @param {Ctx} ctx @param {number} id @param {'crear'|'vincular'|'agregar'|'ignorar'} accion @param {string} hoy AAAA-MM-DD
+ * Acciones sobre las listas de pendientes.
+ *   nueva/dudosa: crear · vincular · ignorar
+ *   falta/espera: agregar · todavia · anciano
+ *   sacar: quitar · si · volver · ignorar
+ *   quitada: m_abandono · m_transicion · m_establecida · m_pausa · m_no_recomendado · m_error
+ * @param {Ctx} ctx @param {number} id @param {string} accion @param {string} hoy AAAA-MM-DD
  */
 export async function accionPendiente(ctx, id, accion, hoy) {
 	const estado = await estadoDe(ctx);
 	const x = (estado.pending ?? []).find((y) => y.id === id);
 	if (!x) throw new Error('Ese pendiente ya no está. Puede que otra persona lo haya resuelto.');
+	const p = x.person_id ? estado.people.find((y) => y.id === x.person_id) : undefined;
+	if (x.person_id && !p) throw new Error('No encuentro la ficha.');
+	const persona = /** @type {import('./campos.js').PersonaApp} */ (p);
 	/** @type {Record<string, any>} */
 	const plan = { pending_delete: [id], summary: { pendiente: id, accion } };
 
 	if (accion === 'ignorar') {
 		plan.ignore = [x.sheet_key ?? `persona:${x.person_id}`];
+	} else if (accion === 'todavia' || accion === 'anciano' || accion === 'si') {
+		plan.updates = [{ person_id: persona.id, patch: { dashboard: accion } }];
+	} else if (accion === 'quitar') {
+		const v = estado.links.find((l) => l.person_id === persona.id);
+		if (!v) throw new Error('No encuentro su fila del Sheet. Sincronizá de nuevo.');
+		// se busca por la clave (su email o su nombre), recién leída: nunca por un número de fila viejo
+		const { fila } = await filaActual(ctx, v.sheet_key);
+		await /** @type {Required<Sheets>} */ (ctx.sheets).borrarFila(fila.fila);
+		plan.unlinks = [persona.id];
+		plan.events = [{ person_id: persona.id, kind: 'stage', summary: `Se quitó del Pipeline Dashboard (Sheet), fila ${fila.fila}.` }];
+	} else if (accion === 'volver') {
+		await ctx.rpc('registrar_salida', { p_person: persona.id, p_motivo: 'volver', p_fecha: hoy, p_nota: 'sigue en el Pipeline Dashboard', p_etapa: x.data?.etapa || null });
+		plan.updates = [{ person_id: persona.id, patch: { dashboard: 'si' } }];
+	} else if (accion in MOTIVO) {
+		await ctx.rpc('registrar_salida', { p_person: persona.id, p_motivo: MOTIVO[/** @type {keyof typeof MOTIVO} */ (accion)], p_fecha: persona.left_on ?? hoy, p_nota: null, p_etapa: null });
+	} else if (accion === 'm_error') {
+		// fue un error: vuelve al pipeline con su etapa y se lo agrega de nuevo al Sheet
+		await ctx.rpc('registrar_salida', { p_person: persona.id, p_motivo: 'volver', p_fecha: hoy, p_nota: 'se había quitado del Sheet por error', p_etapa: x.data?.etapa || null });
+		plan.links = [await agregarFila(ctx, { ...persona, pipeline_status: 'active', stage: x.data?.etapa || persona.stage || 'rec' }, hoy)];
 	} else if (accion === 'crear') {
 		const d = x.data;
 		if (!d.region_id) throw new Error('La fila no tiene un país de la red: completalo en el Sheet y sincronizá de nuevo.');
@@ -109,19 +153,8 @@ export async function accionPendiente(ctx, id, accion, hoy) {
 		// sin bases: la próxima sincronización compara de cero y muestra lo que no coincida
 		plan.links = [{ person_id: x.candidate_id, sheet_key: x.sheet_key, linked_by: 'manual', base_sheet: {}, base_app: {} }];
 	} else if (accion === 'agregar') {
-		const p = estado.people.find((y) => y.id === x.person_id);
-		if (!p) throw new Error('No encuentro la ficha.');
-		const tabla = leerTabla(await ctx.sheets.leer());
-		const a = canonApp(p);
-		const nombre = `${p.first_name} ${p.last_name}`.trim();
-		if (tabla.filas.some((f) => (a.email && f.emails.includes(a.email)) || norm(f.nombre) === norm(nombre)))
-			throw new Error('Ya hay una fila con ese email o nombre en el Sheet. Sincronizá de nuevo para que se unan.');
-		const fila = tabla.ultimaFila + 1;
-		const ocupada = (tabla.valores[fila - 1] ?? []).some((c) => String(c ?? '').trim());
-		if (ocupada) throw new Error(`La fila ${fila} del Sheet no está vacía; no escribo encima. Revisá el final de la tabla.`);
-		const celdas = filaNueva(p, tabla, hoy);
-		await ctx.sheets.escribir(celdas.map((c) => ({ fila, columna: c.columna, valor: c.valor })));
-		plan.links = [{ person_id: p.id, sheet_key: claveFila(a.email ? [a.email] : [], nombre), sheet_row: fila, linked_by: 'agregada_sheet', base_app: a, base_sheet: a }];
-	}
+		plan.links = [await agregarFila(ctx, persona, hoy)];
+		plan.updates = [{ person_id: persona.id, patch: { dashboard: 'si' } }];
+	} else throw new Error('Acción inválida.');
 	return aplicar(ctx, plan, 'accion');
 }

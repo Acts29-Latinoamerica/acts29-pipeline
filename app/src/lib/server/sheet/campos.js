@@ -98,7 +98,8 @@ export function leerTabla(valores) {
 /**
  * @typedef {{ id: number, first_name: string, last_name: string, email: string | null, country: string, region_id: string,
  *   city: string, stage: string | null, assessment_step: number | null, pipeline_status: string, church_id: number | null,
- *   church_name: string | null, church: string | null, is_example?: boolean }} PersonaApp
+ *   church_name: string | null, church: string | null, is_example?: boolean,
+ *   dashboard?: 'si' | 'todavia' | 'anciano', left_on?: string | null, left_note?: string | null }} PersonaApp
  */
 
 /** Lo que dice la app, en el mismo formato que el Sheet. @param {PersonaApp} p @returns {Record<Campo, string>} */

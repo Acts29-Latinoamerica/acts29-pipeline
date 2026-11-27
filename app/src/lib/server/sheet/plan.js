@@ -22,6 +22,23 @@ import { norm, lev } from './texto.js';
  */
 
 const nombreApp = (/** @type {PersonaApp} */ p) => `${p.first_name} ${p.last_name}`.trim();
+
+/** Nota con la que queda alguien cuya fila borró otra persona en el Sheet, hasta que se confirme el motivo. */
+export const MARCADOR_QUITADA = 'Su fila se quitó del Pipeline Dashboard; falta confirmar el motivo.';
+/** Si de una corrida a otra desaparecen más filas que esto, no se saca a nadie (puede ser un error al editar el Sheet). */
+export const LIMITE_QUITADAS = 5;
+
+/** ¿Le corresponde estar en el Pipeline Dashboard? En el pipeline, activo y marcado «sí». @param {PersonaApp} p */
+export const debeEstar = (p) => p.pipeline_status === 'active' && !!p.stage && p.dashboard === 'si';
+
+const ESTADO = { paused: 'en pausa', not_recommended: 'no recomendado', former_member: 'transición / ex pastor', archived: 'abandonó el pipeline' };
+/** Por qué alguien que está en el Sheet no debería estar. @param {PersonaApp} p */
+function motivoSacar(p) {
+	if (p.pipeline_status !== 'active') return `Salió del pipeline: ${ESTADO[/** @type {keyof typeof ESTADO} */ (p.pipeline_status)] ?? p.pipeline_status}${p.left_on ? ` (${p.left_on})` : ''}.`;
+	if (!p.stage) return 'Pasó a miembro de iglesia establecida.';
+	if (p.dashboard === 'anciano') return 'Está marcado como anciano de su iglesia: no va al Dashboard.';
+	return 'No está marcado para el Dashboard.';
+}
 const tokens = (/** @type {string} */ s) => norm(s).split(' ').filter(Boolean);
 
 /** ¿Se parecen los nombres? (mismo criterio que la importación) @param {string} a @param {string} b */
@@ -34,9 +51,9 @@ function parecido(a, b) {
 }
 
 /**
- * @param {{ tabla: Tabla, estado: Estado, incluirEjemplo?: boolean }} x
+ * @param {{ tabla: Tabla, estado: Estado, incluirEjemplo?: boolean, hoy?: string }} x
  */
-export function planificar({ tabla, estado, incluirEjemplo = false }) {
+export function planificar({ tabla, estado, incluirEjemplo = false, hoy = new Date().toISOString().slice(0, 10) }) {
 	const gente = estado.people.filter((p) => incluirEjemplo || !p.is_example);
 	const porId = new Map(gente.map((p) => [p.id, p]));
 	const ignorado = new Set(estado.ignored);
@@ -49,10 +66,11 @@ export function planificar({ tabla, estado, incluirEjemplo = false }) {
 		/** @type {{ person_id: number, patch: Record<string, unknown> }[]} */ updates: [],
 		/** @type {{ person_id: number, kind: string, summary: string }[]} */ events: [],
 		/** @type {Partial<Vinculo>[]} */ links: [],
+		/** @type {number[]} */ unlinks: [],
 		/** @type {{ person_id: number, field: string, app_value: string, sheet_value: string, reason: string }[]} */ conflicts_open: [],
 		/** @type {{ id: number, status: string }[]} */ conflicts_close: [],
 		/** @type {{ kind: string, sheet_key?: string, person_id?: number, candidate_id?: number, data: Record<string, unknown> }[]} */ pending: [],
-		summary: { filas: tabla.filas.length, vinculadas: 0, actualizadas: 0, celdas_escritas: 0, conflictos: 0, nuevas: 0, faltan: 0, avisos: 0 }
+		summary: { filas: tabla.filas.length, vinculadas: 0, actualizadas: 0, celdas_escritas: 0, conflictos: 0, nuevas: 0, faltan: 0, sacar: 0, quitadas: 0, avisos: 0 }
 	};
 	/** @type {{ fila: number, columna: number, valor: string, person_id: number, campo: string }[]} */
 	const escrituras = [];
@@ -98,14 +116,24 @@ export function planificar({ tabla, estado, incluirEjemplo = false }) {
 
 	// ---------- 2. Comparar campo por campo ----------
 	for (const [pid, f] of filaDe) {
-		const p = /** @type {PersonaApp} */ (porId.get(pid));
+		let p = /** @type {PersonaApp} */ (porId.get(pid));
 		const v = vinculoDe.get(pid);
+		/** @type {Record<string, unknown>} */ const patch = {};
+		const unir = v && v.sheet_key === f.clave ? {} : { linked_by: comoSeUnio.get(pid) || 'manual' };
+		// Está en el Sheet y en la app figuraba «todavía no»: el Sheet manda, pasa a «sí».
+		if (p.pipeline_status === 'active' && p.stage && p.dashboard === 'todavia') { patch.dashboard = 'si'; p = { ...p, dashboard: 'si' }; }
+		// Está en el Sheet pero no le corresponde (anciano, salió del pipeline, iglesia establecida): no se compara; se ofrece sacarlo.
+		if (!debeEstar(p)) {
+			plan.pending.push({ kind: 'sacar', sheet_key: f.clave, person_id: pid, data: { fila: f.fila, motivo: motivoSacar(p), etapa: f.canon.etapa,
+				accion: p.pipeline_status !== 'active' ? 'volver' : p.stage ? 'si' : null } });
+			plan.links.push({ person_id: pid, sheet_key: f.clave, sheet_row: f.fila, ...unir });
+			continue;
+		}
 		const bS = v?.base_sheet ?? {};
 		const bA = v?.base_app ?? {};
 		const A = canonApp(p);
 		/** @type {Record<string, string>} */ const nS = {};
 		/** @type {Record<string, string>} */ const nA = {};
-		/** @type {Record<string, unknown>} */ const patch = {};
 		const conflicto = (/** @type {string} */ campo, /** @type {string} */ motivo) =>
 			plan.conflicts_open.push({ person_id: pid, field: campo, app_value: A[/** @type {keyof typeof A} */ (campo)], sheet_value: f.canon[/** @type {keyof typeof f.canon} */ (campo)], reason: motivo });
 
@@ -150,21 +178,53 @@ export function planificar({ tabla, estado, incluirEjemplo = false }) {
 		if (ev && 'evaluacion' in bS && bS.evaluacion !== ev)
 			plan.events.push({ person_id: pid, kind: 'note', summary: `Evaluación presencial: ${ev} (según el Pipeline Dashboard).` });
 
-		plan.links.push({ person_id: pid, sheet_key: f.clave, sheet_row: f.fila, base_sheet: nS, base_app: nA, ...(v && v.sheet_key === f.clave ? {} : { linked_by: comoSeUnio.get(pid) || 'manual' }) });
+		plan.links.push({ person_id: pid, sheet_key: f.clave, sheet_row: f.fila, base_sheet: nS, base_app: nA, ...unir });
 	}
 
-	// ---------- 3. Lo que falta del otro lado ----------
+	// ---------- 3. Filas que desaparecieron del Sheet ----------
+	// Si otro administrador borró la fila a mano, se respeta: la persona sale del pipeline
+	// (pasa al Archivo) y la pantalla pide confirmar el motivo. Si desaparecen demasiadas de
+	// golpe, no se saca a nadie: puede ser un error al editar el Sheet.
+	/** @type {PersonaApp[]} */
+	const quitadas = [];
 	for (const p of gente) {
-		if (filaDe.has(p.id) || ignorado.has(`persona:${p.id}`)) continue;
 		const v = vinculoDe.get(p.id);
-		if (v) plan.pending.push({ kind: 'aviso', person_id: p.id, data: { texto: `Ya no la encuentro en el Sheet (estaba en la fila ${v.sheet_row ?? '?'}). ¿La borraron o le cambiaron el email?` } });
-		else if (p.pipeline_status === 'active' && p.stage) plan.pending.push({ kind: 'falta', person_id: p.id, data: {} });
+		if (!v || filaDe.has(p.id)) continue;
+		if (debeEstar(p)) quitadas.push(p);
+		else plan.unlinks.push(p.id); // ya no le correspondía estar: se olvida la fila sin más
+	}
+	/** @type {Set<number>} */
+	const recienArchivadas = new Set();
+	if (quitadas.length > LIMITE_QUITADAS) {
+		plan.pending.push({ kind: 'aviso', data: { texto: `Desaparecieron ${quitadas.length} filas del Sheet de una vez. Por las dudas no saqué a nadie del pipeline: revisá el Sheet. Si de verdad salieron, registrá la salida en cada ficha.` } });
+	} else {
+		for (const p of quitadas) {
+			plan.updates.push({ person_id: p.id, patch: { pipeline_status: 'archived', left_on: hoy, left_note: MARCADOR_QUITADA } });
+			plan.events.push({ person_id: p.id, kind: 'stage', summary: 'Su fila se quitó del Pipeline Dashboard: sale del pipeline y pasa al Archivo hasta confirmar el motivo.' });
+			plan.unlinks.push(p.id);
+			recienArchivadas.add(p.id);
+			plan.summary.actualizadas++;
+		}
+	}
+
+	// ---------- 4. Listas para decidir ----------
+	for (const p of gente) {
+		const v = vinculoDe.get(p.id);
+		if (recienArchivadas.has(p.id) || (p.pipeline_status !== 'active' && p.left_note === MARCADOR_QUITADA)) {
+			plan.pending.push({ kind: 'quitada', person_id: p.id, data: { etapa: p.stage, fila: v?.sheet_row ?? null } });
+			continue;
+		}
+		if (filaDe.has(p.id) || v) continue;
+		if (debeEstar(p)) plan.pending.push({ kind: 'falta', person_id: p.id, data: {} });
+		else if (p.pipeline_status === 'active' && p.stage && p.dashboard === 'todavia') plan.pending.push({ kind: 'espera', person_id: p.id, data: {} });
 	}
 
 	plan.summary.vinculadas = filaDe.size;
 	plan.summary.conflictos = plan.conflicts_open.length;
 	plan.summary.nuevas = plan.pending.filter((x) => x.kind === 'nueva' || x.kind === 'dudosa').length;
 	plan.summary.faltan = plan.pending.filter((x) => x.kind === 'falta').length;
+	plan.summary.sacar = plan.pending.filter((x) => x.kind === 'sacar').length;
+	plan.summary.quitadas = recienArchivadas.size;
 	plan.summary.avisos = plan.pending.filter((x) => x.kind === 'aviso').length;
 	return { plan, escrituras };
 }

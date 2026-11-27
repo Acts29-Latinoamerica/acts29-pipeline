@@ -97,6 +97,39 @@
 
 	function soon() { toast('Esta acción llega en una próxima entrega.'); }
 
+	// ---------- Pipeline Dashboard y salidas (solo admin; la base lo vuelve a revisar) ----------
+	const DASH = { si: 'Va al Pipeline Dashboard', todavia: 'Todavía no está en el Pipeline Dashboard', anciano: 'Anciano de su iglesia · no va al Dashboard' };
+	const DASH_CORTO = { si: 'Va al Dashboard', todavia: 'Todavía no', anciano: 'Anciano de su iglesia' };
+	const SALIDA = { paused: 'en pausa', not_recommended: 'no recomendado', former_member: 'transición / ex pastor', archived: 'abandonó el pipeline' };
+	const MOTIVOS = { abandono: 'Abandonó el pipeline', transicion: 'Transición / ex pastor', establecida: 'Pasó a miembro de iglesia establecida', pausa: 'En pausa', no_recomendado: 'No recomendado' };
+	let guardando = $state(false);
+	let salidaAbierta = $state(false);
+	let motivo = $state('abandono');
+	let fechaSalida = $state(new Date().toISOString().slice(0, 10));
+	let nota = $state('');
+	let etapaVuelta = $state('rec');
+	$effect(() => { if (p) { etapaVuelta = p.stage ?? 'rec'; motivo = p.stage ? 'abandono' : 'transicion'; } });
+
+	/** @param {string} v */
+	async function setDashboard(v) {
+		guardando = true;
+		const { error } = await sb().from('people').update({ dashboard: v }).eq('id', p.id);
+		guardando = false;
+		if (error) { toast('No se pudo guardar: ' + error.message); return; }
+		p = { ...p, dashboard: v };
+		toast(v === 'si' ? 'Va al Dashboard: en la próxima sincronización aparece para agregar al Sheet.' : 'Guardado.');
+	}
+	/** @param {string} m */
+	async function salida(m) {
+		guardando = true;
+		const { error } = await sb().rpc('registrar_salida', { p_person: p.id, p_motivo: m, p_fecha: m === 'volver' ? new Date().toISOString().slice(0, 10) : fechaSalida, p_nota: m === 'volver' ? null : nota.trim() || null, p_etapa: m === 'volver' ? etapaVuelta : null });
+		guardando = false;
+		if (error) { toast(error.message); return; }
+		salidaAbierta = false; nota = '';
+		toast(m === 'volver' ? 'Volvió al pipeline.' : m === 'establecida' ? 'Pasó a miembro de iglesia establecida.' : 'Salida guardada. Queda en el Archivo.');
+		await load(p.id);
+	}
+
 	function downloadSummary() {
 		if (!p || !priv) return;
 		/** @type {import('#lib/pdf.js').Block[]} */
@@ -222,6 +255,43 @@
 					{:else}<p class="empty-note">Sin movimientos registrados.</p>{/if}
 				</div>
 
+				<div class="box"><h5>Pipeline Dashboard y salida</h5>
+					{#if p.pipeline_status !== 'active'}
+						<p class="dash-st out">Fuera del pipeline · {SALIDA[/** @type {keyof typeof SALIDA} */ (p.pipeline_status)] ?? p.pipeline_status}{p.left_on ? ` · desde el ${fmt.format(/** @type {Date} */ (D(p.left_on)))}` : ''}</p>
+						{#if p.left_note}<p class="empty-note">{p.left_note}</p>{/if}
+						{#if caps.admin}
+							<div class="dash-row">
+								<select class="field" aria-label="Etapa al volver" bind:value={etapaVuelta}>{#each STAGES as x (x.id)}<option value={x.id}>{x.name}</option>{/each}</select>
+								<button class="btn ghost" disabled={guardando} onclick={() => salida('volver')}>Volver al pipeline</button>
+							</div>
+						{/if}
+					{:else if !p.stage}
+						<p class="dash-st">Miembro de iglesia establecida · no va al Dashboard</p>
+					{:else}
+						<p class="dash-st">{DASH[/** @type {keyof typeof DASH} */ (p.dashboard)] ?? '—'}</p>
+						{#if caps.admin}
+							<div class="dash-row" role="group" aria-label="¿Va al Pipeline Dashboard?">
+								{#each Object.entries(DASH_CORTO) as [k, t] (k)}<button type="button" class="chip-t dash-op" aria-pressed={p.dashboard === k} disabled={guardando} onclick={() => setDashboard(k)}>{t}</button>{/each}
+							</div>
+						{/if}
+					{/if}
+					{#if caps.admin && p.pipeline_status === 'active'}
+						{#if !salidaAbierta}
+							<button class="btn ghost" style="margin-top:12px" onclick={() => (salidaAbierta = true)}>Registrar salida del pipeline</button>
+						{:else}
+							<div class="dash-form">
+								<label>Motivo<select class="field" bind:value={motivo}>
+									{#if p.stage}{#each Object.entries(MOTIVOS) as [k, t] (k)}<option value={k}>{t}</option>{/each}{:else}<option value="transicion">{MOTIVOS.transicion}</option>{/if}
+								</select></label>
+								<label>Fecha<input class="field" type="date" bind:value={fechaSalida} /></label>
+								<label>Nota (opcional)<input class="field" type="text" placeholder="Ej.: renunció en octubre" bind:value={nota} /></label>
+								<p class="empty-note">La ficha no se borra: sale del pipeline y queda en Pipeline › Archivo (si pasó a iglesia establecida, sigue en el mapa con su iglesia). Si está en el Sheet, aparece en Sincronización › «Para sacar del Sheet».</p>
+								<div class="dash-row"><button class="btn" disabled={guardando} onclick={() => salida(motivo)}>Guardar salida</button><button class="btn ghost" onclick={() => (salidaAbierta = false)}>Cancelar</button></div>
+							</div>
+						{/if}
+					{/if}
+				</div>
+
 				{#if caps.admin}
 					<div class="box"><h5>Acciones</h5><div style="display:flex;gap:8px;flex-wrap:wrap">
 						{#each ['Escribirle', 'Email tipo', 'Agendar llamada', 'Mover de etapa'] as a}<button class="btn ghost" aria-disabled="true" onclick={soon}>{a}</button>{/each}
@@ -263,4 +333,11 @@
 	.lnk b { color: var(--gold-2); font-weight: 700; }
 	.peers button.av { cursor: pointer; }
 	.ficha-loading { position: relative; }
+	.dash-st { font-size: 14px; font-weight: 700; color: var(--gold-2); }
+	.dash-st.out { color: var(--muted); }
+	.dash-op[aria-pressed='true'] { background: var(--gold); color: var(--deep); border-color: var(--gold); }
+	.dash-op:not([aria-pressed='true']) { opacity: .8; }
+	.dash-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+	.dash-form { display: grid; gap: 10px; margin-top: 12px; }
+	.dash-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 </style>

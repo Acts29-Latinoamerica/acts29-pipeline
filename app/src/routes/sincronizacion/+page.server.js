@@ -30,13 +30,28 @@ export async function load({ locals, parent }) {
 /** @param {unknown} e */
 const mensaje = (e) => (e instanceof Error ? e.message : String(e));
 const hoy = () => new Date().toISOString().slice(0, 10);
+const SALIO = 'Listo: motivo guardado. Queda en el Archivo.';
+const LISTO = {
+	crear: 'Listo: persona creada en la app.',
+	vincular: 'Listo: quedaron unidas. La próxima sincronización compara sus datos.',
+	agregar: 'Listo: persona agregada al final del Sheet.',
+	ignorar: 'Listo: no se vuelve a mostrar.',
+	todavia: 'Listo: queda esperando para el Sheet.',
+	anciano: 'Listo: marcado como anciano de su iglesia; no va al Dashboard.',
+	si: 'Listo: va al Dashboard.',
+	quitar: 'Listo: fila borrada del Sheet. La ficha sigue en la app.',
+	volver: 'Listo: volvió al pipeline y sigue en el Dashboard.',
+	m_abandono: SALIO, m_transicion: SALIO, m_pausa: SALIO, m_no_recomendado: SALIO,
+	m_establecida: 'Listo: pasó a miembro de iglesia establecida.',
+	m_error: 'Listo: volvió al pipeline y se agregó de nuevo al Sheet.'
+};
 
 /** @type {import('./$types').Actions} */
 export const actions = {
 	sincronizar: async ({ locals }) => {
 		try {
-			const r = await sincronizar(contexto(locals.supabase), 'boton');
-			return { ok: `Listo: ${r.vinculadas} personas comparadas, ${r.actualizadas} actualizadas en la app, ${r.celdas_escritas} celdas escritas en el Sheet, ${r.conflictos} conflictos.` };
+			const r = await sincronizar(contexto(locals.supabase), 'boton', hoy());
+			return { ok: `Listo: ${r.vinculadas} personas comparadas, ${r.actualizadas} actualizadas en la app, ${r.celdas_escritas} celdas escritas en el Sheet, ${r.conflictos} conflictos${r.sacar ? `, ${r.sacar} para sacar del Sheet` : ''}${r.quitadas ? `, ${r.quitadas} quitadas del Sheet por otra persona` : ''}.` };
 		} catch (e) { return fail(400, { error: mensaje(e) }); }
 	},
 	resolver: async ({ locals, request }) => {
@@ -51,10 +66,10 @@ export const actions = {
 	pendiente: async ({ locals, request }) => {
 		const f = await request.formData();
 		const accion = String(f.get('accion'));
-		if (!['crear', 'vincular', 'agregar', 'ignorar'].includes(accion)) return fail(400, { error: 'Acción inválida.' });
+		if (!(accion in LISTO)) return fail(400, { error: 'Acción inválida.' });
 		try {
-			await accionPendiente(contexto(locals.supabase), Number(f.get('id')), /** @type {any} */ (accion), hoy());
-			return { ok: { crear: 'Listo: persona creada en la app.', vincular: 'Listo: quedaron unidas. La próxima sincronización compara sus datos.', agregar: 'Listo: persona agregada al final del Sheet.', ignorar: 'Listo: no se vuelve a mostrar.' }[accion] };
+			await accionPendiente(contexto(locals.supabase), Number(f.get('id')), accion, hoy());
+			return { ok: LISTO[/** @type {keyof typeof LISTO} */ (accion)] };
 		} catch (e) { return fail(400, { error: mensaje(e) }); }
 	}
 };
