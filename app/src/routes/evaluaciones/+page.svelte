@@ -80,7 +80,7 @@
 
 <svelte:head><title>Evaluaciones presenciales · Pipeline A29</title></svelte:head>
 
-<section class="view active">
+<section class="view active ev-view">
 	<div class="ev">
 		<div class="ev-list">
 			<div class="eyebrow">Assessment</div>
@@ -279,6 +279,9 @@
 {/snippet}
 
 <style>
+	/* En escritorio la lista y el detalle se desplazan cada uno por su lado: para eso la vista
+	   tiene que ocupar todo el alto de <main> (sin esto, el detalle se corta abajo y no baja). */
+	.ev-view { height: 100%; }
 	.ev-card { color: inherit; text-decoration: none; }
 	.ev-aviso { margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; background: rgba(115, 201, 160, .12); color: var(--ok); }
 	.ev-aviso.mal { background: rgba(240, 122, 107, .12); color: var(--danger); }
