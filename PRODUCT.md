@@ -688,6 +688,8 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Quién va al Dashboard, salidas y pestaña Archivo (27 nov 2026): publicado. Primera corrida: 138 personas unidas a su fila, 0 conflictos.
 - [ ] Clasificar a quienes quedan en «Esperando para el Sheet»: agregarlos al Sheet o marcarlos como ancianos de su iglesia.
 - [x] Sincronización con Notion (§11) en marcha (27 nov 2026): conexión «Pipeline A29», `NOTION_TOKEN` en Cloudflare, migración aplicada y publicada. Primera sincronización: 200 fichas unidas, 97 páginas de Notion actualizadas (Status y datos del Sheet), 0 conflictos; la corrida siguiente ya no escribió nada.
+- [x] Portada con solo el Pipeline Dashboard Latam (ancianos aparte, «todavía no» fuera) y filtro por Dashboard en Personas (27 nov 2026).
+- [x] Fichas editables (27 nov 2026, solo admin): marcar hecho y cargar la próxima acción (texto, responsable, fecha), mover de etapa (y paso de Assessment) y editar datos; todo queda en el historial y llega al Sheet y a Notion en la próxima sincronización.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.
