@@ -19,5 +19,17 @@ export const variables = defineEnvVars({
 	GEOAPIFY_API_KEY: {
 		schema: optional,
 		description: 'Clave de Geoapify para el buscador de direcciones (solo servidor)'
+	},
+	GOOGLE_SERVICE_ACCOUNT_KEY: {
+		schema: optional,
+		description: 'Llave (JSON completo) de la cuenta de servicio de Acts 29 que lee y escribe el Pipeline Dashboard (solo servidor, secreto)'
+	},
+	PIPELINE_SHEET_ID: {
+		schema: (v) => optional(v) ?? '1or4jNNbrj7lQoE9eQCxHcwPF2Jr6Li4cevXJlx_VMmU',
+		description: 'ID del Google Sheet «Global Pipeline Dashboard» (pestaña Latam)'
+	},
+	SHEET_SYNC_TOKEN: {
+		schema: optional,
+		description: 'Token con el que el reloj semanal de Supabase llama a /api/sheet/semanal (el mismo que está en Vault; secreto)'
 	}
 });

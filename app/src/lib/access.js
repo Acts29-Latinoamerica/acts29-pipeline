@@ -13,12 +13,13 @@ export const VIEWS = {
 	media: { href: '/medios', label: 'Medios y marca' },
 	budget: { href: '/presupuesto', label: 'Presupuesto' },
 	report: { href: '/reporte', label: 'Reporte anual' },
+	sync: { href: '/sincronizacion', label: 'Sincronización' },
 	profile: { href: '/perfil', label: 'Mi perfil' }
 };
 
 /** @type {Record<Role, (keyof typeof VIEWS)[]>} */
 const BY_ROLE = {
-	admin: ['map', 'people', 'evals', 'planter', 'acts', 'media', 'budget', 'report'],
+	admin: ['map', 'people', 'evals', 'planter', 'acts', 'media', 'budget', 'report', 'sync'],
 	region_leader: ['map', 'people', 'evals', 'acts', 'budget', 'media'],
 	evaluator: ['map', 'people', 'evals'],
 	member: ['map', 'acts', 'media'],
@@ -31,7 +32,7 @@ export const GROUPS = [
 	{ id: 'pipe', label: 'Pipeline', views: ['people', 'evals', 'planter'] },
 	{ id: 'acts', label: 'Actividades', views: ['acts'] },
 	{ id: 'media', label: 'Medios', views: ['media'] },
-	{ id: 'admin', label: 'Gestión', views: ['budget', 'report'] }
+	{ id: 'admin', label: 'Gestión', views: ['budget', 'report', 'sync'] }
 ];
 
 /**

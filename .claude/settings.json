@@ -26,7 +26,9 @@
                                     "PowerShell(git push:*)",
                                     "PowerShell(git reset:*)",
                                     "PowerShell(rm:*)",
-                                    "PowerShell(Remove-Item:*)"
+                                    "PowerShell(Remove-Item:*)",
+                                    "mcp__supabase__apply_migration",
+                                    "mcp__supabase__execute_sql"
                                 ],
                         "deny":  [
                                      "Read(./.env)",
