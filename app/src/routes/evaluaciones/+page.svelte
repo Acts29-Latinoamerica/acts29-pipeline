@@ -39,7 +39,8 @@
 	const dias = $derived(ev ? Math.max(0, Math.round((new Date(ev.start_date + 'T12:00:00Z').getTime() - new Date(hoy + 'T12:00:00Z').getTime()) / 864e5)) : 0);
 	const yaPaso = $derived(!!ev && ev.start_date <= hoy);
 	const enLista = $derived(new Set((ev?.applicants ?? []).map((/** @type {any} */ a) => a.person_id)));
-	const sumables = $derived(data.candidatos.filter((p) => !enLista.has(p.id)));
+	// para una próxima: quienes están en Assessment; para una realizada, también Cohort 1 y 2 (ya pudieron avanzar)
+	const sumables = $derived(data.candidatos.filter((p) => !enLista.has(p.id) && (ev?.status === 'done' || p.stage === 'ass')));
 
 	let modo = $state(/** @type {''|'editar'|'nueva'|'logistica'} */ (''));
 	/** @type {{ n: string, estado: string, detalle: string }[]} */
@@ -195,8 +196,8 @@
 							<form class="sumar" method="POST" action="?/aplicante" use:enhance={enviar}>
 								<input type="hidden" name="id" value={ev.id} />
 								<select class="field" name="person" required aria-label="Aplicante para agregar">
-									<option value="">Agregar aplicante en Assessment…</option>
-									{#each sumables as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · paso {p.assessment_step ?? 1}{p.assessment_step === 3 ? ' (pronto)' : ''}</option>{/each}
+									<option value="">{ev.status === 'done' ? 'Agregar quién participó…' : 'Agregar aplicante en Assessment…'}</option>
+									{#each sumables as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · {p.stage === 'ass' ? `paso ${p.assessment_step ?? 1}${p.assessment_step === 3 ? ' (pronto)' : ''}` : ST[p.stage]?.name}</option>{/each}
 								</select>
 								<button class="btn ghost" disabled={ocupado}>Agregar</button>
 							</form>
@@ -245,7 +246,8 @@
 
 {#snippet tarjeta(/** @type {any} */ e)}
 	{@const [t, c] = ESTADO[/** @type {keyof typeof ESTADO} */ (e.status)]}
-	<a class="ev-card" href="?id={e.id}" data-sveltekit-noscroll aria-current={e.id === data.elegida}>
+	<a class="ev-card" href="?id={e.id}" data-sveltekit-noscroll aria-current={e.id === data.elegida}
+		onclick={() => { if (innerWidth <= 900) setTimeout(() => document.querySelector('.ev-detail')?.scrollIntoView({ behavior: 'smooth' }), 350); }}>
 		<div class="t">{e.city}, {e.country}</div>
 		<div class="m"><span class="pillst {c}">{t}</span>{rangeTxt(e.start_date, e.end_date)} · {e.applicants.length} aplicantes · {e.evaluators.length} evaluadores</div>
 	</a>

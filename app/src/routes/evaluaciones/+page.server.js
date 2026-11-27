@@ -18,7 +18,8 @@ export async function load({ locals, parent, url }) {
 	/** @type {any[]} */
 	const pedidos = [ids.length ? db.from('person_forms').select('person_id, form, status').in('person_id', ids) : Promise.resolve({ data: [] })];
 	if (caps.admin) {
-		pedidos.push(db.from('people').select('id, first_name, last_name, city, country, region_id, assessment_step, dashboard').eq('stage', 'ass').eq('pipeline_status', 'active').order('assessment_step', { ascending: false }));
+		pedidos.push(db.from('people').select('id, first_name, last_name, city, country, region_id, stage, assessment_step, dashboard').in('stage', ['ass', 'c1', 'c2']).eq('pipeline_status', 'active')
+			.order('stage').order('assessment_step', { ascending: false }).order('last_name'));
 		pedidos.push(db.from('profiles').select('email'));
 	}
 	const [forms, cand, perfiles] = /** @type {any[]} */ (await Promise.all(pedidos));
