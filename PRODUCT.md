@@ -489,7 +489,10 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
   - **Quién va al Dashboard** (campo de la ficha): «Va al Dashboard» (se prepara para plantar), «Todavía no» (prospecto con pocos datos; las fichas nuevas arrancan así) o «Anciano de su iglesia» (evaluado para seguir en su iglesia: nunca va al Sheet).
   - **Salidas:** abandonó, transición / ex pastor, en pausa o no recomendado → salen del mapa y del pipeline y quedan en **Pipeline › Archivo**, con motivo, fecha y nota. Si pasó a iglesia establecida, sigue en el mapa con su iglesia. Las fichas no se borran; Notion queda de respaldo.
   - Quien sale en la app aparece en «Para sacar del Sheet» (botón con confirmación). Si otro administrador borra la fila a mano en el Sheet, se respeta: sale del pipeline y la app pide el motivo.
-- **Notion:** guarda la información extra que el Sheet no tiene. Se sincroniza en los dos sentidos.
+- **Notion:** guarda la información extra que el Sheet no tiene. Se sincroniza en los dos sentidos (diseño del 27 nov 2026, detalle en `app/SINCRONIZACION-SHEET.md`):
+  - Notion manda en los datos extra (nombre, WhatsApp, nacimiento, dirección, esposa, redes, coach, próxima acción, formularios); la app, en etapa, país, ciudad, email, iglesia y Status, que se escriben en Notion como respaldo.
+  - Las fichas nuevas de Notion se crean solas en la app como «todavía no»; si se parecen a alguien, se pregunta. Si alguien marca en Notion Transición, Archivado o Ancianos, la app pregunta antes de aplicarlo.
+  - Corre junto con el Sheet: los lunes y con el mismo botón.
 - **Portal de Acts 29** (`portal-admin.acts29.com`, con login de Microsoft de Acts 29):
   - **Plan A, a futuro y opcional:** sincronizar con su API, con un acceso oficial para la app que coordina Alex Urrea. Usa una clave propia de la app, no el usuario de nadie.
   - **Plan B, el de partida:** Facundo pasa los datos entre el portal y la app, a mano o con ayuda de OpenBot o BrokBot entrando al portal con el navegador.
@@ -684,7 +687,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Sincronización puesta en marcha (27 nov 2026): cuenta de servicio `pipeline-sheet`, secretos en Cloudflare, Sheet compartido como editor, migraciones aplicadas y app publicada.
 - [x] Quién va al Dashboard, salidas y pestaña Archivo (27 nov 2026): publicado. Primera corrida: 138 personas unidas a su fila, 0 conflictos.
 - [ ] Clasificar a quienes quedan en «Esperando para el Sheet»: agregarlos al Sheet o marcarlos como ancianos de su iglesia.
-- [ ] (A futuro) Sincronización con Notion en los dos sentidos (§11): todavía no está hecha.
+- [ ] Sincronización con Notion (§11): construida y probada con datos inventados (20 pruebas). Falta aplicar la migración `20261128140000_sincronizacion_notion.sql`, crear la conexión de Notion y cargar `NOTION_TOKEN`, y publicar.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.
 - [x] Subdominio configurado (27 nov 2026): la app está en https://app.acts29latinos.com, con certificado, ingreso con Google y buscador de direcciones probados. La dirección `pages.dev` sigue andando.

@@ -28,6 +28,14 @@ export const variables = defineEnvVars({
 		schema: (v) => optional(v) ?? '1or4jNNbrj7lQoE9eQCxHcwPF2Jr6Li4cevXJlx_VMmU',
 		description: 'ID del Google Sheet «Global Pipeline Dashboard» (pestaña Latam)'
 	},
+	NOTION_TOKEN: {
+		schema: optional,
+		description: 'Clave de la conexión de Notion «Pipeline A29» con acceso a la base Partners, Candidates & Aplicants (solo servidor, secreto)'
+	},
+	NOTION_DATA_SOURCE_ID: {
+		schema: (v) => optional(v) ?? '1ad1a53e-22ab-81aa-bb74-000b97a9dc65',
+		description: 'ID de la fuente de datos de Notion «Partners, Candidates & Aplicants»'
+	},
 	SHEET_SYNC_TOKEN: {
 		schema: optional,
 		description: 'Token con el que el reloj semanal de Supabase llama a /api/sheet/semanal (el mismo que está en Vault; secreto)'

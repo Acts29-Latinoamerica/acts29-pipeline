@@ -47,6 +47,23 @@ La ficha nunca se borra. Las salidas se entienden en los dos sentidos:
 - **Otro administrador borró la fila a mano** → se respeta: la persona sale del pipeline y pasa al Archivo, y la pantalla pregunta el motivo («Quitadas del Sheet por otra persona»). «Fue un error» la vuelve al pipeline y la agrega de nuevo al Sheet.
 - **Freno de seguridad:** si de una corrida a otra desaparecen más de 5 filas, no se saca a nadie y avisa (puede ser un error al editar el Sheet).
 
+## Notion (base «Partners, Candidates & Aplicants»)
+
+Corre junto con el Sheet (mismo botón, mismo lunes), después del Sheet.
+
+| Campos | Quién manda | Cómo |
+|---|---|---|
+| Nombre, WhatsApp, fecha de nacimiento, dirección personal, esposa y su teléfono, redes, coach, próxima acción y su fecha, formularios | **Notion** | Van y vienen: si cambió un lado, se copia al otro; si cambiaron los dos, conflicto «Notion». La primera vez, las diferencias se aceptan (vienen de la importación) |
+| Email, país, región, ciudad, iglesia y **Status** | **La app** (el Sheet en los primeros cinco) | Solo de la app a Notion; lo que se cambie ahí se corrige en la siguiente corrida. Nunca se borra un dato con un vacío |
+
+- **Status** que escribe la app: Reclutamiento → Prospecto · Entrenamiento y Assessment → Aplicante · Assessment paso 3 → Por evaluar · Cohort 1 → Candidato · Cohort 2 y establecidas → Miembro · anciano de su iglesia → Ancianos · transición → Transición · abandonó, en pausa, no recomendado → Archivado.
+- Si alguien pone a mano en Notion **Transición, Archivado o Ancianos**, la app pregunta («Notion: cambios de Status») antes de registrar la salida o marcarlo como anciano.
+- **Fichas nuevas en Notion** → se crean solas en la app como «todavía no» (no tocan el Sheet). Si el nombre se parece a alguien, o la página es de antes de la importación (28 nov 2026), se pregunta («Notion: fichas para revisar»). Sin país ni región de la red, avisa. Canadá y Brasil se ignoran.
+- **Fichas de la app sin página** → se crea la página en Notion (Notion queda de respaldo).
+- Notion cambia de a una página: **como mucho 25 por corrida**; el resto queda para la siguiente (la pantalla avisa «quedan N cambios para Notion»).
+
+Puesta en marcha: crear en Notion una **conexión interna** («Pipeline A29», en *Configuración › Conexiones › Desarrollar o administrar integraciones*), darle acceso a la base «Partners, Candidates & Aplicants» (en la base: *⋯ › Conexiones › agregar*), y cargar su clave en Cloudflare como **Secreto** `NOTION_TOKEN`. Migración: `20261128140000_sincronizacion_notion.sql`. Prueba: `scripts/probar-notion.mjs` (20 pruebas, datos inventados).
+
 ## Dónde está el código
 
 | Archivo | Qué hace |

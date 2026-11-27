@@ -23,7 +23,9 @@
 	const sacar = $derived(data.pending.filter((x) => x.kind === 'sacar'));
 	const quitadas = $derived(data.pending.filter((x) => x.kind === 'quitada'));
 	const etapa = (/** @type {string | null | undefined} */ s) => (s ? ST[s]?.name ?? s : 'sin etapa');
-	const avisos = $derived(data.pending.filter((x) => x.kind === 'aviso'));
+	const avisos = $derived([...data.pending.filter((x) => x.kind === 'aviso'), ...data.notionPending.filter((x) => x.kind === 'aviso').map((x) => ({ ...x, id: `n${x.id}` }))]);
+	const nDudosas = $derived(data.notionPending.filter((x) => x.kind === 'dudosa' || x.kind === 'vieja'));
+	const nStatus = $derived(data.notionPending.filter((x) => x.kind === 'status'));
 </script>
 
 <svelte:head><title>Sincronización · Pipeline A29</title></svelte:head>
@@ -34,7 +36,7 @@
 			<div>
 				<div class="eyebrow">Gestión</div>
 				<h1 class="bebas">Sincronización</h1>
-				<p class="p-sub">La app y el Pipeline Dashboard (Google Sheet, pestaña Latam) se mantienen iguales en etapa, país, ciudad, email e iglesia. Corre sola los lunes a las 6:00 y cuando apretás el botón.</p>
+				<p class="p-sub">La app, el Pipeline Dashboard (Google Sheet, pestaña Latam) y Notion se mantienen al día. El Sheet manda en etapa, país, ciudad, email e iglesia; Notion, en los datos extra. Corre sola los lunes a las 6:00 y cuando apretás el botón.</p>
 			</div>
 			<form class="pv-tools" method="POST" action="?/sincronizar" use:enhance={enviar('todo')}>
 				<button class="btn" disabled={!data.robot || !!ocupado}>{ocupado === 'todo' ? 'Sincronizando…' : 'Sincronizar ahora'}</button>
@@ -60,7 +62,8 @@
 					<small>{ORIGEN[/** @type {keyof typeof ORIGEN} */ (ultima.origin)]}{#if ultima.error} — {ultima.error}{/if}</small>
 				{:else}<b>Nunca</b>{/if}
 			</div>
-			<div><span class="eyebrow">Personas unidas a su fila</span><b>{data.vinculadas}</b></div>
+			<div><span class="eyebrow">Unidas a su fila del Sheet</span><b>{data.vinculadas}</b></div>
+			<div><span class="eyebrow">Unidas a su ficha de Notion</span><b>{data.notion ? data.vinculadasNotion : 'sin conectar'}</b></div>
 			<div><span class="eyebrow">Para elegir</span><b>{data.conflicts.length}</b></div>
 		</div>
 
@@ -70,15 +73,16 @@
 			<article class="caja conf">
 				<div class="cab">
 					<button type="button" class="link" onclick={() => k.person && openFicha(k.person.id)}>{nombre(k.person)}</button>
-					<span class="chip">{k.campo}</span>
+					<span class="chip">{k.source === 'notion' ? 'Notion' : 'Sheet'} · {k.campo}</span>
 				</div>
 				{#if k.reason}<p class="p-sub">{k.reason}</p>{/if}
 				<form method="POST" action="?/resolver" use:enhance={enviar(`k${k.id}`)}>
 					<input type="hidden" name="id" value={k.id} />
+					<input type="hidden" name="source" value={k.source} />
 					<div class="dos">
 						<div class="lado"><span class="eyebrow">En la app</span><b>{k.app}</b>
 							<button class="btn alt" name="eleccion" value="app" disabled={!!ocupado}>Quedarme con este</button></div>
-						<div class="lado"><span class="eyebrow">En el Sheet</span><b>{k.sheet}</b>
+						<div class="lado"><span class="eyebrow">{k.source === 'notion' ? 'En Notion' : 'En el Sheet'}</span><b>{k.sheet}</b>
 							<button class="btn alt" name="eleccion" value="sheet" disabled={!!ocupado}>Quedarme con este</button></div>
 					</div>
 					<button class="link chico" name="eleccion" value="dismissed" disabled={!!ocupado}>Dejar cada lado como está</button>
@@ -176,6 +180,57 @@
 			</article>
 		{:else}<p class="vacio">Nadie esperando.</p>{/each}
 
+		{#if data.notion}
+			{#if nStatus.length}
+				<h2 class="tit">Notion: cambios de Status <span>{nStatus.length}</span></h2>
+				<p class="p-sub">Alguien cambió a mano el Status en Notion. ¿Se registra en la app?</p>
+				{#each nStatus as x (x.id)}
+					<article class="caja fila">
+						<div>
+							<button type="button" class="link" onclick={() => x.person && openFicha(x.person.id)}><b>{nombre(x.person)}</b></button>
+							<small>En Notion pasó de «{x.data.antes || '—'}» a <b>«{x.data.status}»</b>. En la app corresponde «{x.data.app}».</small>
+						</div>
+						<form method="POST" action="?/notion" use:enhance={enviar(`n${x.id}`)}>
+							<input type="hidden" name="id" value={x.id} />
+							{#if x.data.status === 'Transición'}<button class="btn" name="accion" value="s_transicion" disabled={!!ocupado}>Registrar salida: transición</button>
+							{:else if x.data.status === 'Ancianos'}<button class="btn" name="accion" value="anciano" disabled={!!ocupado}>Es anciano de su iglesia</button>
+							{:else}
+								<button class="btn" name="accion" value="s_abandono" disabled={!!ocupado}>Abandonó</button>
+								<button class="btn alt" name="accion" value="s_pausa" disabled={!!ocupado}>En pausa</button>
+								<button class="btn alt" name="accion" value="s_no_recomendado" disabled={!!ocupado}>No recomendado</button>
+							{/if}
+							<button class="link chico" name="accion" value="mantener" disabled={!!ocupado}>No, dejar como en la app</button>
+						</form>
+					</article>
+				{/each}
+			{/if}
+
+			{#if nDudosas.length}
+				<h2 class="tit">Notion: fichas para revisar <span>{nDudosas.length}</span></h2>
+				<p class="p-sub">Fichas de Notion que no se crearon solas: o se parecen a alguien de la app, o son de antes de la importación (que las dejó afuera a propósito).</p>
+				{#each nDudosas as x (x.id)}
+					<article class="caja fila">
+						<div>
+							<b>{x.data.nombre}</b>
+							<small>{[x.data.email, [x.data.ciudad, x.data.pais].filter(Boolean).join(', '), x.data.status].filter(Boolean).join(' · ')}{x.data.creada ? ` · creada el ${x.data.creada}` : ''}</small>
+							{#if x.kind === 'dudosa' && x.candidate}<p class="p-sub">¿Es <button type="button" class="link" onclick={() => openFicha(x.candidate.id)}>{nombre(x.candidate)}</button> ({x.candidate.city}, {x.candidate.country})? El nombre se parece.</p>{/if}
+						</div>
+						<form method="POST" action="?/notion" use:enhance={enviar(`n${x.id}`)}>
+							<input type="hidden" name="id" value={x.id} />
+							{#if x.kind === 'dudosa'}<button class="btn" name="accion" value="vincular" disabled={!!ocupado}>Es la misma persona</button>{/if}
+							<button class="btn {x.kind === 'dudosa' ? 'alt' : ''}" name="accion" value="crear" disabled={!!ocupado}>Crear en la app</button>
+							<button class="link chico" name="accion" value="ignorar" disabled={!!ocupado}>Dejar afuera</button>
+						</form>
+					</article>
+				{/each}
+			{/if}
+		{:else}
+			<div class="caja">
+				<h2>Falta conectar Notion</h2>
+				<p>Cuando la clave de la conexión de Notion esté cargada en Cloudflare como <code>NOTION_TOKEN</code>, este mismo botón sincroniza también la base «Partners, Candidates &amp; Aplicants».</p>
+			</div>
+		{/if}
+
 		{#if avisos.length}
 			<h2 class="tit">Avisos <span>{avisos.length}</span></h2>
 			<p class="p-sub">Se corrigen en el Sheet o en la ficha; desaparecen solos en la próxima sincronización.</p>
@@ -228,7 +283,7 @@
 	.avisos b { color: var(--ink); }
 	code { font-size: 12px; overflow-wrap: anywhere; }
 	@media (min-width: 720px) {
-		.estado { grid-template-columns: 2fr 1fr 1fr; }
+		.estado { grid-template-columns: 2fr 1fr 1fr 1fr; }
 		.dos { grid-template-columns: 1fr 1fr; }
 		.fila { flex-direction: row; justify-content: space-between; align-items: center; }
 	}
