@@ -6,6 +6,7 @@
 	import { sb } from '#lib/supabase-browser.js';
 	import { downloadPDF } from '#lib/pdf.js';
 	import { armarPaquete, PROGRAMA, LUGAR } from '#lib/paquete.js';
+	import { PLANTILLAS, firma, sugerida, primerNombre, linkGmail } from '#lib/emails.js';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -43,7 +44,7 @@
 	// para una próxima: quienes están en Assessment; para una realizada, también Cohort 1 y 2 (ya pudieron avanzar)
 	const sumables = $derived(data.candidatos.filter((p) => !enLista.has(p.id) && (ev?.status === 'done' || p.stage === 'ass')));
 
-	let modo = $state(/** @type {''|'editar'|'nueva'|'logistica'} */ (''));
+	let modo = $state(/** @type {''|'editar'|'nueva'|'logistica'|'email'} */ (''));
 	/** @type {{ n: string, estado: string, detalle: string }[]} */
 	let logi = $state([]);
 	$effect(() => { if (modo === 'logistica' && ev) logi = ev.logistica.map((/** @type {any} */ x) => ({ ...x })); });
@@ -55,6 +56,37 @@
 	let recAbierta = $state(/** @type {number | null} */ (null));
 	let recElegida = $state('recommended');
 	const accesoEv = (/** @type {any} */ v) => !!v.user_id || (!!v.email && data.conAcceso.includes(v.email.toLowerCase()));
+
+	// ---------- Emails tipo (§9): abren «Redactar» de Gmail, una ventana por persona; nunca se envía solo ----------
+	let tplId = $state('inv2');
+	let asunto = $state('');
+	let cuerpo = $state('');
+	let abiertos = $state(/** @type {string[]} */ ([]));
+	const tpl = $derived(PLANTILLAS.find((t) => t.id === tplId) ?? PLANTILLAS[0]);
+	const enviados = $derived(/** @type {Record<string, string>} */ (ev?.seguimiento?.emails ?? {}));
+	const sug = $derived(ev ? sugerida(hitos.map(([d]) => d), enviados, hoy) : 'inv2');
+	/** @param {string} id */
+	function cargar(id) {
+		const t = PLANTILLAS.find((x) => x.id === id) ?? PLANTILLAS[0];
+		tplId = t.id; asunto = t.subj(ev); cuerpo = t.body(ev) + firma(data.yo); abiertos = [];
+	}
+	function abrirEmails() { cargar(sug); modo = 'email'; }
+	const evActivos = $derived((ev?.evaluators ?? []).filter((/** @type {any} */ v) => v.status !== 'declined'));
+	/** @type {{ key: string, name: string, first: string, to: string[], cc: string[] }[]} */
+	const dest = $derived(!ev ? [] : tpl.to === 'ev'
+		? evActivos.map((/** @type {any} */ v) => ({ key: 'v' + v.id, name: v.name, first: primerNombre(v.name), to: v.email ? [v.email] : [], cc: [] }))
+		: ev.applicants.map((/** @type {any} */ a) => ({
+			key: 'p' + a.person_id, name: `${a.person.first_name} ${a.person.last_name}`, first: primerNombre(a.person.first_name),
+			to: a.person.email ? [a.person.email] : [],
+			// el reporte va con copia a la esposa y a los evaluadores (plantilla de Notion «Email - Reporte»)
+			cc: tpl.id === 'rep' ? [a.person.spouse_email, ...evActivos.map((/** @type {any} */ v) => v.email)].filter(Boolean) : []
+		})));
+	/** @param {{ first: string, to: string[], cc: string[] }} d */
+	const linkDe = (d) => linkGmail({ cuenta: data.cuenta, to: d.to, cc: d.cc, asunto: asunto.replaceAll('{nombre}', d.first), cuerpo: cuerpo.replaceAll('{nombre}', d.first) });
+	async function copiar() {
+		try { await navigator.clipboard.writeText(`${asunto}\n\n${cuerpo}`); toast('Texto copiado.'); }
+		catch { toast('No se pudo copiar: selecciona el texto y cópialo a mano.'); }
+	}
 
 	let armando = $state(false);
 	/**
@@ -133,7 +165,7 @@
 						{#if data.admin}
 							<button class="btn ghost" onclick={() => (modo = 'editar')}>Editar datos</button>
 							{#if ev.status !== 'done'}<button class="btn ghost" onclick={() => (modo = modo === 'logistica' ? '' : 'logistica')}>Editar logística</button>{/if}
-							<button class="btn ghost" disabled title="Llega en la próxima entrega">Emails tipo (próximamente)</button>
+							{#if ev.status !== 'cancelled'}<button class="btn ghost" onclick={() => (modo === 'email' ? (modo = '') : abrirEmails())} aria-expanded={modo === 'email'}>Emails tipo</button>{/if}
 						{/if}
 					</div>
 				{/if}
@@ -153,6 +185,36 @@
 						<button type="button" class="link" onclick={() => logi.push({ n: '', estado: 'pendiente', detalle: '' })}>＋ Agregar otra necesidad (por ejemplo, visas)</button>
 						<div class="fila"><button class="btn" disabled={ocupado}>Guardar logística</button><button type="button" class="btn ghost" onclick={() => (modo = '')}>Cancelar</button></div>
 					</form>
+				{/if}
+
+				{#if modo === 'email'}
+					<div class="box ev-form">
+						<h5>Emails tipo</h5>
+						<div class="tpls" role="group" aria-label="Plantilla">
+							{#each PLANTILLAS as t (t.id)}
+								<button type="button" class="tpl" aria-pressed={t.id === tplId} onclick={() => cargar(t.id)}>{t.name}{enviados[t.id] ? ' ✓' : ''}{t.id === sug ? ' · sugerida' : ''}</button>
+							{/each}
+						</div>
+						{#if enviados[tplId]}<p class="empty-note">Ya la marcaste como enviada el {f(enviados[tplId])}.</p>{/if}
+						<label>Asunto<input class="field" bind:value={asunto} /></label>
+						<label>Mensaje · <span class="nota">{'{nombre}'} se reemplaza por el nombre de cada persona</span><textarea class="field" rows="16" bind:value={cuerpo}></textarea></label>
+						{#if tpl.adjunto}<p class="adj"><b>Adjunto:</b> {tpl.adjunto}</p>{/if}
+						<div>
+							<div class="lbl">Para · {tpl.to === 'ev' ? 'evaluadores' : 'aplicantes'}</div>
+							{#each dest as d (d.key)}
+								<div class="dest">
+									<span><b>{d.name}</b><small>{d.to[0] ?? 'Sin email: complétalo en la ficha o escríbelo en Gmail'}{d.cc.length ? ` · con copia a ${d.cc.join(', ')}` : ''}</small></span>
+									<a class="btn ghost" href={linkDe(d)} target="_blank" rel="noopener noreferrer" onclick={() => { if (!abiertos.includes(d.key)) abiertos.push(d.key); }}>{abiertos.includes(d.key) ? 'Abierto ✓' : 'Abrir en Gmail'}</a>
+								</div>
+							{:else}<p class="empty-note">Todavía no hay {tpl.to === 'ev' ? 'evaluadores' : 'aplicantes'} en esta evaluación.</p>{/each}
+						</div>
+						<p class="empty-note">Nada se envía solo: cada botón abre la ventana «Redactar» de Gmail{data.cuenta ? ` en ${data.cuenta}` : ''}, con todo completo. Ahí revisas, adjuntas lo que haga falta y envías (o lo guardas como borrador). Al terminar, márcalo como enviado: se tilda «{tpl.check}» en el checklist.</p>
+						<div class="fila">
+							<form method="POST" action="?/email" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="tpl" value={tplId} /><button class="btn" disabled={ocupado}>Marcar como enviado</button></form>
+							<button type="button" class="btn ghost" onclick={copiar}>Copiar texto</button>
+							<button type="button" class="btn ghost" onclick={() => (modo = '')}>Cerrar</button>
+						</div>
+					</div>
 				{/if}
 
 				<div class="ev-grid">
@@ -305,5 +367,17 @@
 	.link.chico { font-size: 12.5px; color: var(--muted); }
 	.span2 { grid-column: 1 / -1; }
 	.checks form { display: contents; }
+	.tpls { display: flex; flex-wrap: wrap; gap: 6px; }
+	.tpl { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--muted); min-height: 36px; }
+	.tpl[aria-pressed='true'] { background: var(--gold); color: var(--deep); border-color: var(--gold); }
+	.nota { color: var(--dim); }
+	.lbl { font-size: 12px; color: var(--muted); }
+	.adj { font-size: 13px; color: var(--gold-2); }
+	.dest { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; }
+	.dest span { flex: 1; min-width: 0; }
+	.dest b { display: block; font-size: 13.5px; }
+	.dest small { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+	.dest .btn { flex: none; text-decoration: none; }
+	.fila form { display: contents; }
 	@media (min-width: 640px) { .dos { grid-template-columns: 1fr 1fr; } .logi-fila { grid-template-columns: 1.2fr .8fr 1.6fr auto; align-items: center; } }
 </style>

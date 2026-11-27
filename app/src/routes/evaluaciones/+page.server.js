@@ -1,14 +1,15 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
 import { COUNTRY_REGION } from '#lib/catalog.js';
+import { PLANTILLAS } from '#lib/emails.js';
 
 const EV_COLS = 'id, city, country, region_id, start_date, end_date, status, venue_type, venue_name, venue_address, notes, checklist, logistica, seguimiento,'
-	+ ' applicants:assessment_event_applicants(person_id, recommendation, person:people(id, first_name, last_name, city, country, stage, assessment_step, pipeline_status, recommendation_conditions)),'
+	+ ' applicants:assessment_event_applicants(person_id, recommendation, person:people(id, first_name, last_name, city, country, stage, assessment_step, pipeline_status, recommendation_conditions, email, spouse_email)),'
 	+ ' evaluators:assessment_event_evaluators(id, name, email, user_id, status)';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent, url }) {
-	const { caps } = await requireView(parent, 'evals');
+	const { caps, user } = await requireView(parent, 'evals');
 	const db = locals.supabase;
 	const { data: eventos } = await db.from('assessment_events').select(EV_COLS).order('start_date', { ascending: false });
 	const lista = /** @type {any[]} */ (eventos ?? []);
@@ -21,8 +22,10 @@ export async function load({ locals, parent, url }) {
 		pedidos.push(db.from('people').select('id, first_name, last_name, city, country, region_id, stage, assessment_step, dashboard').in('stage', ['ass', 'c1', 'c2']).eq('pipeline_status', 'active')
 			.order('stage').order('assessment_step', { ascending: false }).order('last_name'));
 		pedidos.push(db.from('profiles').select('email'));
+		// firma de los emails tipo: el nombre y el cargo que la persona puso en «Mi cuenta»
+		pedidos.push(db.from('profiles').select('full_name, title').eq('id', user?.id ?? '').maybeSingle());
 	}
-	const [forms, cand, perfiles] = /** @type {any[]} */ (await Promise.all(pedidos));
+	const [forms, cand, perfiles, yo] = /** @type {any[]} */ (await Promise.all(pedidos));
 	candidatos = cand?.data ?? [];
 	conAcceso = (perfiles?.data ?? []).map((/** @type {any} */ p) => String(p.email ?? '').toLowerCase()).filter(Boolean);
 	/** @type {Record<number, { aprobados: number, total: number }>} */
@@ -35,7 +38,10 @@ export async function load({ locals, parent, url }) {
 	const hoy = new Date().toISOString().slice(0, 10);
 	const proximas = lista.filter((e) => e.status !== 'done' && e.status !== 'cancelled').sort((a, b) => a.start_date.localeCompare(b.start_date));
 	const elegida = lista.find((e) => e.id === pedido) ?? proximas[0] ?? lista[0] ?? null;
-	return { eventos: lista, elegida: elegida?.id ?? null, formularios, candidatos, conAcceso, hoy, admin: caps.admin, seesPrivate: caps.seesPrivate };
+	return {
+		eventos: lista, elegida: elegida?.id ?? null, formularios, candidatos, conAcceso, hoy, admin: caps.admin, seesPrivate: caps.seesPrivate,
+		yo: { name: yo?.data?.full_name ?? null, title: yo?.data?.title ?? null }, cuenta: user?.email ?? ''
+	};
 }
 
 const txt = (/** @type {FormDataEntryValue | null} */ v, max = 200) => String(v ?? '').trim().slice(0, max) || null;
@@ -103,6 +109,19 @@ export const actions = {
 		const k = String(f.get('k'));
 		if (!['informes', 'comunicadas', 'reporte', 'formulario'].includes(k)) return fail(400, { error: 'Dato inválido.' });
 		return error(await locals.supabase.from('assessment_events').update({ seguimiento: { ...e.seguimiento, [k]: f.get('v') === 'true' } }).eq('id', e.id)) ?? { ok: '' };
+	},
+	// §9: después de abrir los emails en Gmail, el coordinador marca la plantilla como enviada:
+	// queda la fecha y se tilda el ítem del checklist que corresponde.
+	email: async ({ locals, request }) => {
+		const f = await request.formData();
+		const e = await evento(locals, num(f.get('id')));
+		if (!e) return fail(404, { error: 'No encuentro la evaluación.' });
+		const t = PLANTILLAS.find((x) => x.id === String(f.get('tpl')));
+		if (!t) return fail(400, { error: 'Plantilla inválida.' });
+		const hoy = new Date().toISOString().slice(0, 10);
+		const seguimiento = { ...e.seguimiento, emails: { ...(e.seguimiento?.emails ?? {}), [t.id]: hoy }, ...(t.id === 'rep' ? { reporte: true } : {}) };
+		const checklist = e.checklist.map((/** @type {any} */ c) => (c.t === t.check ? { ...c, hecho: true } : c));
+		return error(await locals.supabase.from('assessment_events').update({ seguimiento, checklist }).eq('id', e.id)) ?? { ok: `«${t.name}» quedó marcado como enviado.` };
 	},
 	aplicante: async ({ locals, request }) => {
 		const f = await request.formData();
