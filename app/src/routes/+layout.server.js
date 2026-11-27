@@ -14,7 +14,8 @@ export async function load({ locals }) {
 	]);
 	const r = /** @type {import('#lib/access.js').UserRole[]} */ (roles ?? []);
 	const views = allowedViews(r, !!mine?.church_id);
-	const name = mine ? `${mine.first_name} ${mine.last_name}` : profile?.full_name || user.email || '';
+	// el nombre que la persona eligió en «Mi cuenta» manda; si no, el de su ficha o el email
+	const name = profile?.full_name || (mine ? `${mine.first_name} ${mine.last_name}` : '') || user.email || '';
 	return {
 		user: { id: user.id, email: user.email ?? '' },
 		roles: r,

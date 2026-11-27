@@ -71,13 +71,14 @@
 		{/if}
 		<span class="spacer"></span>
 		<div class="me-wrap">
-			<button type="button" class="me" aria-haspopup="menu" aria-expanded={menuOpen} aria-current={current === 'profile' ? 'page' : undefined} title={data.me?.name} onclick={() => (menuOpen = !menuOpen)}>{initials}</button>
+			<button type="button" class="me" aria-haspopup="menu" aria-expanded={menuOpen} aria-current={current === 'profile' ? 'page' : undefined} title={data.me?.name} onclick={() => (menuOpen = !menuOpen)}>{#if data.me?.avatar}<img class="me-foto" src={data.me.avatar} alt="" referrerpolicy="no-referrer" />{:else}{initials}{/if}</button>
 			<div class="me-menu" role="menu" hidden={!menuOpen}>
 				<div class="who">
 					<b>{data.me?.name}</b><small>{data.user?.email}</small>
 					<div class="rl">{#each data.roles as r}<span class="chip">{ROLE_LBL[r.role]}{r.region_id ? ' · ' + RG[r.region_id]?.name : ''}</span>{/each}</div>
 				</div>
-				{#if data.views.includes('profile')}<a role="menuitem" href="/perfil">Mi perfil</a>{/if}
+				<a role="menuitem" href="/cuenta" onclick={() => (menuOpen = false)}>Mi cuenta</a>
+				{#if data.views.includes('profile')}<a role="menuitem" href="/perfil">Mi perfil en la red</a>{/if}
 				{#if data.caps?.team}<a role="menuitem" href="/ayuda" onclick={() => (menuOpen = false)}>Cómo usar la app</a>{/if}
 				<form method="POST" action="/auth/salir"><button role="menuitem" type="submit">Salir</button></form>
 			</div>

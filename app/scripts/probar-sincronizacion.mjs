@@ -33,7 +33,7 @@ await db.exec(`
   create table vault.decrypted_secrets (name text, decrypted_secret text);
   insert into vault.decrypted_secrets values ('sheet_sync_token', '${TOKEN}');`);
 // todas las migraciones salvo la del reloj (pg_cron y pg_net no existen en PGlite)
-for (const f of readdirSync(MIG).filter((x) => x.endsWith('.sql') && !x.includes('reloj')).sort())
+for (const f of readdirSync(MIG).filter((x) => x.endsWith('.sql') && !x.includes('reloj') && !x.includes('mi_cuenta')).sort())
 	await db.exec(readFileSync(new URL(f, MIG), 'utf8'));
 await db.exec(`
   insert into auth.users (id, email) values ('${ADMIN}', 'admin@ejemplo.test');

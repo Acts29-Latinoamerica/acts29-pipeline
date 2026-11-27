@@ -29,7 +29,7 @@ await db.exec(`
   create schema vault;
   create table vault.decrypted_secrets (name text, decrypted_secret text);
   insert into vault.decrypted_secrets values ('sheet_sync_token', '${TOKEN}');`);
-const migraciones = readdirSync(MIG).filter((x) => x.endsWith('.sql') && !x.includes('reloj')).sort();
+const migraciones = readdirSync(MIG).filter((x) => x.endsWith('.sql') && !x.includes('reloj') && !x.includes('mi_cuenta')).sort();
 const antesDeNotion = migraciones.filter((x) => !x.includes('notion'));
 for (const f of antesDeNotion) await db.exec(readFileSync(new URL(f, MIG), 'utf8'));
 await db.exec(`insert into auth.users (id, email) values ('${ADMIN}', 'admin@ejemplo.test'); insert into public.user_roles (user_id, role) values ('${ADMIN}', 'admin');`);

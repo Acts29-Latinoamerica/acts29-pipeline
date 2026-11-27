@@ -18,7 +18,7 @@ await db.exec(`
   create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('prueba.uid', true), '')::uuid $$;
   create schema vault; create table vault.decrypted_secrets (name text, decrypted_secret text);`);
-for (const f of readdirSync(MIG).filter((x) => x.endsWith('.sql') && !x.includes('reloj')).sort()) await db.exec(readFileSync(new URL(f, MIG), 'utf8'));
+for (const f of readdirSync(MIG).filter((x) => x.endsWith('.sql') && !x.includes('reloj') && !x.includes('mi_cuenta')).sort()) await db.exec(readFileSync(new URL(f, MIG), 'utf8'));
 await db.exec(`insert into auth.users (id, email) values ('${ADMIN}', 'admin@ejemplo.test'); insert into public.user_roles (user_id, role) values ('${ADMIN}', 'admin');
   insert into public.people (first_name, last_name, region_id, country, city, email, stage, next_action, action_owner, due_date, is_example)
   values ('Ana', 'Ejemplo', 'cs', 'Uruguay', 'Montevideo', 'ana@ejemplo.test', 'rec', 'Llamarla (ejemplo)', 'coordinator', '2026-11-20', true);`);
