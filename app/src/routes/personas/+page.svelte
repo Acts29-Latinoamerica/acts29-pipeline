@@ -9,12 +9,15 @@
 
 	let q = $state('');
 	let region = $state('all');
+	let dash = $state('all');
+	$effect(() => { dash = data.dashboard; }); // el filtro puede venir en el enlace (?dashboard=anciano)
+	const DASH = { si: '', anciano: 'Anciano · no va al Dashboard', todavia: 'Todavía no está en el Dashboard' };
 	let layout = $state(/** @type {'list'|'board'} */ ('list'));
 	let stages = $state(new Set(STAGE_ORDER));
 	let sort = $state(/** @type {'name'|'region'|'stage'|'due'} */ ('due'));
 
 	const base = $derived(data.people.map((p) => ({ ...p, name: shortName(p) }))
-		.filter((p) => (region === 'all' || p.region_id === region) && (!q || norm(`${p.first_name} ${p.last_name} ${p.city} ${p.country}`).includes(norm(q)))));
+		.filter((p) => (region === 'all' || p.region_id === region) && (dash === 'all' || p.dashboard === dash) && (!q || norm(`${p.first_name} ${p.last_name} ${p.city} ${p.country}`).includes(norm(q)))));
 	const sorters = {
 		name: (/** @type {any} */ a, /** @type {any} */ b) => a.name.localeCompare(b.name),
 		region: (/** @type {any} */ a, /** @type {any} */ b) => RG[a.region_id].name.localeCompare(RG[b.region_id].name),
@@ -44,6 +47,12 @@
 					<option value="all">Todas las regiones</option>
 					{#each REGIONS as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
 				</select>
+				<select class="field" aria-label="Pipeline Dashboard" bind:value={dash}>
+					<option value="all">Todos ({data.people.length})</option>
+					<option value="si">Van al Dashboard ({data.people.filter((p) => p.dashboard === 'si').length})</option>
+					<option value="anciano">Ancianos de su iglesia ({data.people.filter((p) => p.dashboard === 'anciano').length})</option>
+					<option value="todavia">Todavía no en el Dashboard ({data.people.filter((p) => p.dashboard === 'todavia').length})</option>
+				</select>
 				<div class="seg" role="group" aria-label="Formato">
 					<button type="button" aria-pressed={layout === 'list'} onclick={() => (layout = 'list')}>Lista</button>
 					<button type="button" aria-pressed={layout === 'board'} onclick={() => (layout = 'board')}>Tablero</button>
@@ -70,7 +79,7 @@
 						{@const o = OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)] ?? { t: '—' }}
 						{@const due = dueChip(p.due_date)}
 						<tr tabindex="0" style="animation-delay:{Math.min(i, 20) * 20}ms" onclick={() => openFicha(p.id)} onkeydown={(e) => { if (e.key === 'Enter') openFicha(p.id); }}>
-							<td><span class="who"><span class="av" style="background:{s.hex}"><span style="color:var(--deep)">{initials(p)}</span></span><span>{p.name}<small>{p.city}, {p.country}</small></span></span></td>
+							<td><span class="who"><span class="av" style="background:{s.hex}"><span style="color:var(--deep)">{initials(p)}</span></span><span>{p.name}<small>{p.city}, {p.country}{#if DASH[/** @type {keyof typeof DASH} */ (p.dashboard)]}<span class="dash-tag">{DASH[/** @type {keyof typeof DASH} */ (p.dashboard)]}</span>{/if}</small></span></span></td>
 							<td><span class="rg"><i style="background:{RG[p.region_id].color}"></i>{RG[p.region_id].name}</span></td>
 							<td><span class="st"><i style="background:{s.hex}"></i><span>{s.name}{#if p.stage === 'ass' && p.assessment_step}<small>{ASS_STEPS[p.assessment_step - 1]}</small>{/if}</span></span></td>
 							<td>{p.next_action ?? '—'}</td>
@@ -94,3 +103,7 @@
 		{/if}
 	</div>
 </section>
+
+<style>
+	.dash-tag { display: block; margin-top: 3px; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: var(--gold-2); }
+</style>

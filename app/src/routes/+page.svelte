@@ -144,7 +144,7 @@
 
 		<div class="kpis">
 			{#if mode === 'pipeline'}
-				<div class="kpi"><div class="n" use:countUp={visible.length}>0</div><div class="l">En el pipeline</div></div>
+				<div class="kpi"><div class="n" use:countUp={visible.length}>0</div><div class="l">Pipeline Dashboard Latam</div></div>
 				{#if caps.admin}
 					<div class="kpi gold"><div class="n" use:countUp={visible.filter((p) => p.action_owner === 'coordinator').length}>0</div><div class="l">Te toca a ti</div></div>
 				{:else}
@@ -152,6 +152,13 @@
 				{/if}
 				<div class="kpi alert"><div class="n" use:countUp={visible.filter((p) => (daysTo(p.due_date) ?? 0) < 0).length}>0</div><div class="l">Pasos vencidos</div></div>
 				<div class="kpi"><div class="n" use:countUp={visible.filter((p) => p.stage === 'ass' && p.assessment_step === 3).length}>0</div><div class="l">Prontos para evaluación</div></div>
+				{#if data.ancianos}
+					<a class="kpi wide conf anc" href="/personas?dashboard=anciano" style="color:inherit;text-decoration:none">
+						<div class="n" use:countUp={data.ancianos}>0</div>
+						<div class="l">Ancianos en el pipeline<small>Evaluados para seguir en su iglesia · no van al Dashboard</small></div>
+						<span class="arrow" aria-hidden="true">→</span>
+					</a>
+				{/if}
 				{#if data.nextEval}
 					<a class="kpi wide conf" href="/evaluaciones" style="color:inherit;text-decoration:none">
 						<span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E2C185" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></span>
@@ -281,3 +288,9 @@
 {#if editing}
 	<AddressEditor church={editing} onclose={() => (editing = null)} onsaved={onSaved} />
 {/if}
+
+<style>
+	.anc .n { font-size: 38px; min-width: 1.2ch; }
+	.anc .l { margin: 0; }
+	.anc small { display: block; font-weight: 500; font-size: 11px; color: var(--dim); margin-top: 2px; }
+</style>

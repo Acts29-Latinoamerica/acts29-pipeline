@@ -1,7 +1,7 @@
 // Lecturas compartidas del mapa y de Personas. Todo pasa por RLS:
 // cada cuenta recibe solo lo que su rol permite.
 
-const PERSON_COLS = 'id, first_name, last_name, region_id, country, city, church_id, church_name, stage, assessment_step, next_action, action_owner, due_date';
+const PERSON_COLS = 'id, first_name, last_name, region_id, country, city, church_id, church_name, stage, assessment_step, next_action, action_owner, due_date, dashboard';
 
 /** @param {import('@supabase/supabase-js').SupabaseClient} sb @param {{ team: boolean }} caps */
 export async function loadPeople(sb, caps) {
