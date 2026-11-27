@@ -7,6 +7,7 @@
 	import { STAGES, MEMBER_TYPES, REGIONS, RG, cityLL } from '#lib/catalog.js';
 	import { daysTo, dueChip, fmtLong, initials, rangeTxt, shortName } from '#lib/format.js';
 	import { countUp } from '#lib/actions.js';
+	import { alertasDe, PLAZOS } from '#lib/alertas.js';
 	import { openFicha } from '#lib/ui.svelte.js';
 
 	/** @type {{ data: import('./$types').PageData }} */
@@ -30,6 +31,10 @@
 
 	const people = $derived(data.people);
 	const visible = $derived(people.filter((p) => active.has(p.stage)));
+	const hoyAlertas = new Date();
+	const alertasVisibles = $derived(visible.map((p) => alertasDe(p, hoyAlertas)));
+	/** Cuántas personas visibles tienen alguna alerta de estos tipos. @param {...string} tipos */
+	const conAlerta = (...tipos) => alertasVisibles.filter((a) => a.some((x) => tipos.includes(x.tipo))).length;
 
 	/** @param {string} rid */
 	function counts(rid) {
@@ -150,7 +155,9 @@
 				{:else}
 					<div class="kpi gold"><div class="n" use:countUp={visible.filter((p) => p.stage === 'ass').length}>0</div><div class="l">En Assessment</div></div>
 				{/if}
-				<div class="kpi alert"><div class="n" use:countUp={visible.filter((p) => (daysTo(p.due_date) ?? 0) < 0).length}>0</div><div class="l">Pasos vencidos</div></div>
+				<a class="kpi alert ka" href="/personas?dashboard=si&alerta=vencida"><div class="n" use:countUp={conAlerta('vencida')}>0</div><div class="l">Pasos vencidos</div></a>
+				<a class="kpi alert ka" href="/personas?dashboard=si&alerta=trabado"><div class="n" use:countUp={conAlerta('etapa', 'pipeline')}>0</div><div class="l">Trabados en su etapa</div></a>
+				<a class="kpi ka" href="/personas?dashboard=si&alerta=contacto"><div class="n" use:countUp={conAlerta('contacto')}>0</div><div class="l">Sin contacto hace +{PLAZOS.contacto} días</div></a>
 				<div class="kpi"><div class="n" use:countUp={visible.filter((p) => p.stage === 'ass' && p.assessment_step === 3).length}>0</div><div class="l">Prontos para evaluación</div></div>
 				{#if data.ancianos}
 					<a class="kpi wide conf anc" href="/personas?dashboard=anciano" style="color:inherit;text-decoration:none">
@@ -292,5 +299,7 @@
 <style>
 	.anc .n { font-size: 38px; min-width: 1.2ch; }
 	.anc .l { margin: 0; }
+	.ka { color: inherit; text-decoration: none; transition: border-color .25s; }
+	.ka:hover { border-color: var(--line-2); }
 	.anc small { display: block; font-weight: 500; font-size: 11px; color: var(--dim); margin-top: 2px; }
 </style>

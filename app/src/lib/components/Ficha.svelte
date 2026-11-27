@@ -7,6 +7,7 @@
 	import { downloadPDF } from '#lib/pdf.js';
 	import FichaAcciones from './FichaAcciones.svelte';
 	import { invalidateAll } from '$app/navigation';
+	import { alertasDe, TIPOS } from '#lib/alertas.js';
 
 	/** @type {{ id: number, caps: { seesPrivate: boolean, admin: boolean, team: boolean } }} */
 	let { id, caps } = $props();
@@ -76,6 +77,7 @@
 	}
 
 	const s = $derived(p?.stage ? ST[p.stage] : null);
+	const alertas = $derived(p ? alertasDe(p) : []);
 	const idx = $derived(p?.stage ? STAGES.findIndex((x) => x.id === p.stage) : -1);
 	const o = $derived(p ? OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)] : null);
 	const due = $derived(dueChip(p?.due_date));
@@ -188,6 +190,9 @@
 					{#if o}<span class="chip {'cls' in o ? o.cls : ''}">{o.t}</span>{/if}<span class="chip {due.cls}">{due.text}</span>
 					{#if caps.admin}<button class="btn" onclick={() => (modo = 'accion')}>{p.next_action ? 'Marcar hecho' : 'Cargar próxima acción'}</button>{/if}
 				</div>
+				{#if alertas.length}
+					<ul class="f-alertas" aria-label="Alertas">{#each alertas as a (a.tipo)}<li><b>{TIPOS[a.tipo]}.</b> {a.texto}</li>{/each}</ul>
+				{/if}
 			{/if}
 
 			<div class="f-grid">
@@ -339,6 +344,8 @@
 	.lnk b { color: var(--gold-2); font-weight: 700; }
 	.peers button.av { cursor: pointer; }
 	.ficha-loading { position: relative; }
+	.f-alertas { list-style: none; margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(240, 122, 107, .35); background: rgba(240, 122, 107, .08); display: grid; gap: 4px; font-size: 13px; }
+	.f-alertas b { color: var(--danger); }
 	.dash-st { font-size: 14px; font-weight: 700; color: var(--gold-2); }
 	.dash-st.out { color: var(--muted); }
 	.dash-op[aria-pressed='true'] { background: var(--gold); color: var(--deep); border-color: var(--gold); }
