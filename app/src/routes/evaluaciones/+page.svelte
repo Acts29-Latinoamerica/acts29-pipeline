@@ -1,17 +1,18 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { ST, COUNTRY_REGION, ASS_STEPS } from '#lib/catalog.js';
-	import { rangeTxt, initials, shortName } from '#lib/format.js';
-	import { openFicha } from '#lib/ui.svelte.js';
+	import { rangeTxt, initials, shortName, today } from '#lib/format.js';
+	import { openFicha, toast } from '#lib/ui.svelte.js';
+	import { sb } from '#lib/supabase-browser.js';
+	import { downloadPDF } from '#lib/pdf.js';
+	import { armarPaquete, PROGRAMA, LUGAR } from '#lib/paquete.js';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
 
 	const ESTADO = { draft: ['Borrador', 'draft'], planned: ['Planificada', 'plan'], done: ['Realizada', 'done'], cancelled: ['Cancelada', ''] };
-	const LUGAR = { church: 'Iglesia', hotel: 'Hotel', rented: 'Local alquilado', retreat_center: 'Centro de retiros o campamento', other: 'Otro' };
 	const REC = { recommended: 'Recomendado', recommended_with_conditions: 'Recomendado con condiciones', not_recommended: 'No recomendado' };
 	const LOG_EST = { pendiente: 'Pendiente', proceso: 'En proceso', resuelto: 'Resuelto' };
-	const PROGRAMA = [['Presentación estratégica', '15′ + 10′'], ['Predicación', '20′ + 10′'], ['Café con esposas', '—'], ['Entrevista · parte 1', '60′'], ['Caso pastoral', '40′'], ['Entrevista · parte 2', '60′']];
 
 	const hoy = $derived(data.hoy);
 	const ev = $derived(data.eventos.find((e) => e.id === data.elegida) ?? null);
@@ -54,6 +55,27 @@
 	let recAbierta = $state(/** @type {number | null} */ (null));
 	let recElegida = $state('recommended');
 	const accesoEv = (/** @type {any} */ v) => !!v.user_id || (!!v.email && data.conAcceso.includes(v.email.toLowerCase()));
+
+	let armando = $state(false);
+	/**
+	 * §9: paquete para evaluadores (PDF). Se arma en el navegador con los datos «solo equipo»
+	 * de cada aplicante; no pasa por ningún servicio externo. Mismo armado que la maqueta aprobada.
+	 * @param {any} e
+	 */
+	async function descargarPaquete(e) {
+		if (!e.applicants.length) { toast('Agrega aplicantes antes de descargar el paquete.'); return; }
+		armando = true;
+		const ids = e.applicants.map((/** @type {any} */ a) => a.person_id);
+		const [pr, pv] = await Promise.all([
+			sb().from('people').select('id, first_name, last_name, city, country, birth_date, spouse_name, church_name, is_example').in('id', ids),
+			sb().from('person_private').select('person_id, bio_summary, form_highlights, strengths, growth_areas, questions_eval').in('person_id', ids)
+		]);
+		armando = false;
+		if (pr.error || pv.error) { toast('No se pudo armar el paquete: ' + (pr.error ?? pv.error)?.message); return; }
+		const k = armarPaquete(e, pr.data ?? [], pv.data ?? [], today());
+		downloadPDF(k.file, k.title, k.sub, k.blocks, undefined, k.footer);
+		toast('Se descargó el paquete para evaluadores en PDF.');
+	}
 </script>
 
 <svelte:head><title>Evaluaciones presenciales · Pipeline A29</title></svelte:head>
@@ -105,11 +127,14 @@
 					{#if !yaPaso && ev.status !== 'cancelled'}<div class="count"><b>{dias}</b><span>días para la evaluación</span></div>{/if}
 				</div>
 
-				{#if data.admin}
+				{#if data.admin || data.seesPrivate}
 					<div class="ev-actions">
-						<button class="btn ghost" onclick={() => (modo = 'editar')}>Editar datos</button>
-						{#if ev.status !== 'done'}<button class="btn ghost" onclick={() => (modo = modo === 'logistica' ? '' : 'logistica')}>Editar logística</button>{/if}
-						<button class="btn ghost" disabled title="Llega en la próxima entrega">Paquete PDF y emails tipo (próximamente)</button>
+						{#if data.seesPrivate && ev.status !== 'cancelled'}<button class="btn" onclick={() => descargarPaquete(ev)} disabled={armando}>{armando ? 'Armando el paquete…' : 'Descargar paquete para evaluadores (PDF)'}</button>{/if}
+						{#if data.admin}
+							<button class="btn ghost" onclick={() => (modo = 'editar')}>Editar datos</button>
+							{#if ev.status !== 'done'}<button class="btn ghost" onclick={() => (modo = modo === 'logistica' ? '' : 'logistica')}>Editar logística</button>{/if}
+							<button class="btn ghost" disabled title="Llega en la próxima entrega">Emails tipo (próximamente)</button>
+						{/if}
 					</div>
 				{/if}
 
