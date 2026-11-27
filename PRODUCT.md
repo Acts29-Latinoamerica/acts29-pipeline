@@ -671,7 +671,9 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Paso 1 terminado (26 nov 2026): app publicada en https://pipeline-a29.pages.dev con datos de ejemplo; código en el repositorio privado Acts29-Latinoamerica/acts29-pipeline.
 - [x] Dar acceso de lectura al Pipeline Dashboard (Sheet) con la cuenta de Google de Acts 29. (americalatina@acts29.com ya lo lee; pestaña Latam.)
 - [x] Paso 2 terminado (27 nov 2026): datos reales cargados en la app (200 personas, 52 iglesias, 3 evaluaciones presenciales), con las decisiones de Facundo sobre el ensayo (`app/importar/`). Antes se corrigieron el Sheet y Notion. Se borraron los datos y las cuentas de prueba.
-- [ ] Pendientes de datos (detalle en el informe confidencial `app/importar/ensayo.local.md`): un email distinto entre el Sheet y Notion (la app usa el del Sheet) y una ficha sin ciudad. Las 46 iglesias sin dirección y las 6 con dirección escrita se ubican con el buscador.
-- [ ] Decidir la dirección web: gratuita (`pages.dev`) o dominio propio.
+- [x] Pendientes de datos de la carga: el email y la ciudad que faltaban, corregidos en la app, el Sheet y Notion (27 nov 2026).
+- [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
+- [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.
+- [x] Subdominio configurado (27 nov 2026): la app está en https://app.acts29latinos.com, con certificado, ingreso con Google y buscador de direcciones probados. La dirección `pages.dev` sigue andando.
 - [ ] Pedir a Meta el permiso para publicar (Instagram y Facebook), en paralelo con los pasos 1 y 2.
-- [ ] Confirmar en los términos de Geoapify que se pueden guardar las coordenadas (sección 5).
+- [x] Confirmar en los términos de Geoapify que se pueden guardar las coordenadas (sección 5). Se puede, sin límite y también en el plan gratis, con dos condiciones: mantener la atribución a OpenStreetMap (ya está en el buscador) y, en el plan gratis, poner un enlace «Powered by Geoapify» en la app (falta).

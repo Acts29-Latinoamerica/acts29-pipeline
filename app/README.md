@@ -4,13 +4,16 @@ La app real (SvelteKit + Supabase + Cloudflare Pages). La maqueta aprobada sigue
 
 ## Dónde vive
 
-- **App publicada:** https://pipeline-a29.pages.dev (Cloudflare Pages, cuenta americalatina@acts29.com). Se vuelve a publicar sola con cada cambio que llega a `main` en GitHub.
+- **App publicada:** https://app.acts29latinos.com (Cloudflare Pages, cuenta americalatina@acts29.com). Se vuelve a publicar sola con cada cambio que llega a `main` en GitHub.
+  - La dirección de Cloudflare, https://pipeline-a29.pages.dev, sigue andando.
+  - El subdominio sale de un registro CNAME `app` → `pipeline-a29.pages.dev` en el DNS de Squarespace del dominio acts29latinos.com, que administra la cuenta info@acts29latinos.com.
+  - Las dos claves de Geoapify aceptan las dos direcciones y `localhost:5173`.
   - Compila con `npx vite build` desde la carpeta `app`, con `NODE_VERSION=22`.
   - Las variables públicas de Supabase están en `wrangler.jsonc`. La clave de Geoapify va como secreto en Cloudflare (Settings → Variables and Secrets).
 - **Código:** https://github.com/Acts29-Latinoamerica/acts29-pipeline (privado).
 - **Base de datos:** Supabase `pipeline-acts29` (São Paulo).
 - **Ingreso con Google:** Google Cloud, proyecto `pipeline-a29-latinoamerica`. Está en «modo prueba»: solo entran los usuarios de prueba de *Audience*.
-- **Supabase → Authentication → URL Configuration:** Site URL `https://pipeline-a29.pages.dev`; Redirect URLs para la app publicada y para `localhost:5173`.
+- **Supabase → Authentication → URL Configuration:** Site URL `https://app.acts29latinos.com`; Redirect URLs para las dos direcciones publicadas y para `localhost:5173`.
 
 ## Arrancar en la computadora
 
