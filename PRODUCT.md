@@ -667,7 +667,8 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [ ] Definir si los evaluadores o los plantadores ven la sección Actividades.
 - [x] Paso 0: crear la organización de GitHub (`Acts29-Latinoamerica`), el proyecto de Supabase (`pipeline-acts29`, São Paulo) y las cuentas de Cloudflare y Geoapify (proyecto «Pipeline»), todas a nombre de Acts 29 (17b). La API key de Geoapify la guarda Facundo y va en el archivo privado `.env`.
 - [x] Plugin de Supabase instalado solo en este proyecto: las guías en `.claude/skills/` y la conexión en `.mcp.json`, limitada al proyecto `pipeline-acts29`. Falta que Facundo lo autorice entrando a Supabase en una sesión nueva.
-- [ ] Al publicar la app: limitar la API key de Geoapify a la dirección web de la app, para que no la puedan usar desde otros sitios.
+- [x] Al publicar la app: limitar la API key de Geoapify a la dirección web de la app, para que no la puedan usar desde otros sitios. (Hecho el 26 nov 2026: las dos claves solo aceptan pipeline-a29.pages.dev y localhost:5173.)
+- [x] Paso 1 terminado (26 nov 2026): app publicada en https://pipeline-a29.pages.dev con datos de ejemplo; código en el repositorio privado Acts29-Latinoamerica/acts29-pipeline.
 - [ ] Dar acceso de lectura al Pipeline Dashboard (Sheet) con la cuenta de Google de Acts 29.
 - [ ] Decidir la dirección web: gratuita (`pages.dev`) o dominio propio.
 - [ ] Pedir a Meta el permiso para publicar (Instagram y Facebook), en paralelo con los pasos 1 y 2.
