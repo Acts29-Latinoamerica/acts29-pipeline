@@ -682,7 +682,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Pendientes de datos de la carga: el email y la ciudad que faltaban, corregidos en la app, el Sheet y Notion (27 nov 2026).
 - [x] Sincronización con el Pipeline Dashboard construida (27 nov 2026): en los dos sentidos, los lunes y con un botón, con los conflictos en *Gestión › Sincronización* (§11, `app/SINCRONIZACION-SHEET.md`). Probada con datos inventados (19 pruebas).
 - [x] Sincronización puesta en marcha (27 nov 2026): cuenta de servicio `pipeline-sheet`, secretos en Cloudflare, Sheet compartido como editor, migraciones aplicadas y app publicada.
-- [ ] Quién va al Dashboard, salidas y pestaña Archivo (27 nov 2026): construido y probado con datos inventados; falta aplicar la migración `20261128120000_dashboard_y_salidas.sql` y publicar.
+- [x] Quién va al Dashboard, salidas y pestaña Archivo (27 nov 2026): publicado. Primera corrida: 138 personas unidas a su fila, 0 conflictos.
 - [ ] Clasificar a quienes quedan en «Esperando para el Sheet»: agregarlos al Sheet o marcarlos como ancianos de su iglesia.
 - [ ] (A futuro) Sincronización con Notion en los dos sentidos (§11): todavía no está hecha.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
