@@ -1,0 +1,21 @@
+<script>
+	import { ST, ASS_STEPS, OWNER } from '#lib/catalog.js';
+	import { dueChip, initials, shortName } from '#lib/format.js';
+	import { openFicha } from '#lib/ui.svelte.js';
+
+	/** @type {{ p: any, i?: number }} */
+	let { p, i = 0 } = $props();
+	const s = $derived(ST[p.stage]);
+	const o = $derived(OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)] ?? { t: 'Sin responsable' });
+	const due = $derived(dueChip(p.due_date));
+</script>
+
+<button type="button" class="card" style="animation-delay:{Math.min(i, 12) * 45}ms" onclick={() => openFicha(p.id)}>
+	<span class="av" style="background:{s.hex};color:{s.hex}"><span style="color:var(--deep)">{initials(p)}</span></span>
+	<span>
+		<span class="c-name">{shortName(p)}</span>
+		<span class="c-meta" style="display:block">{p.city}, {p.country}{p.stage === 'ass' && p.assessment_step ? ' · ' + ASS_STEPS[p.assessment_step - 1] : ''}</span>
+		{#if p.next_action}<span class="c-next" style="display:block">→ {p.next_action}</span>{/if}
+	</span>
+	<span class="c-side"><span class="chip {'cls' in o ? o.cls : ''}">{o.t}</span><span class="chip {due.cls}">{due.text}</span></span>
+</button>

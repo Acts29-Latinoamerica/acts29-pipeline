@@ -1,0 +1,266 @@
+<script>
+	import { onMount, tick } from 'svelte';
+	import { sb } from '#lib/supabase-browser.js';
+	import { STAGES, ST, RG, ASS_STEPS, OWNER, FORM_LBL, FORM_CLS } from '#lib/catalog.js';
+	import { D, dueChip, fmt, fmtYear, initials, shortName, today, rangeTxt, daysTo } from '#lib/format.js';
+	import { closeFicha, openFicha, toast } from '#lib/ui.svelte.js';
+	import { downloadPDF } from '#lib/pdf.js';
+
+	/** @type {{ id: number, caps: { seesPrivate: boolean, admin: boolean, team: boolean } }} */
+	let { id, caps } = $props();
+
+	/** @type {any} */ let p = $state(null);
+	/** @type {any} */ let priv = $state(null);
+	/** @type {any[]} */ let forms = $state([]);
+	/** @type {any[]} */ let events = $state([]);
+	/** @type {any[]} */ let co = $state([]);
+	/** @type {any[]} */ let peers = $state([]);
+	/** @type {any} */ let evalInfo = $state(null);
+	let err = $state('');
+	let qtab = $state('call');
+	let open = $state(false);
+
+	/** @type {HTMLElement | undefined} */ let card = $state();
+	/** @type {Element | null} */ let lastFocus = null;
+
+	const REC = { recommended: 'Recomendado', recommended_with_conditions: 'Recomendado con condiciones', not_recommended: 'No recomendado' };
+	const ASS_TYPE = { planter: 'Plantador', existing_church: 'Iglesia existente', cross_cultural: 'Plantador transcultural', established_church: 'Iglesia establecida' };
+	const QTABS = [{ id: 'call', name: 'Próxima llamada', k: 'questions_call' }, { id: 'forms', name: 'Formularios de aclaración', k: 'questions_forms' }, { id: 'eval', name: 'Evaluación presencial', k: 'questions_eval' }];
+
+	async function load(/** @type {number} */ pid) {
+		p = null; priv = null; err = '';
+		const c = sb();
+		const { data, error } = await c.from('people')
+			.select('*, church:churches(id, name, kind, address_text, address_lat, phone, website, social, launch_date, member_since), cohort:cohorts(name, year, mentor_name)')
+			.eq('id', pid).maybeSingle();
+		if (error || !data) { err = 'No encontramos esta ficha o no tienes acceso a ella.'; return; }
+		p = data;
+		const [f, e, pr, cp, pe, ev] = await Promise.all([
+			c.from('person_forms').select('form, status').eq('person_id', pid),
+			c.from('person_events').select('occurred_on, kind, summary').eq('person_id', pid).order('occurred_on', { ascending: false }).limit(12),
+			caps.seesPrivate ? c.from('person_private').select('*').eq('person_id', pid).maybeSingle() : Promise.resolve({ data: null }),
+			data.church_id ? c.from('people').select('id, first_name, last_name').eq('church_id', data.church_id).neq('id', pid).not('stage', 'is', null) : Promise.resolve({ data: [] }),
+			data.cohort_id ? c.from('people').select('id, first_name, last_name, stage').eq('cohort_id', data.cohort_id).neq('id', pid).limit(5) : Promise.resolve({ data: [] }),
+			c.from('assessment_event_applicants').select('recommendation, event:assessment_events(city, country, start_date, end_date, status)').eq('person_id', pid)
+		]);
+		forms = f.data ?? []; events = e.data ?? []; priv = pr.data; co = cp.data ?? []; peers = pe.data ?? [];
+		const evs = (ev.data ?? []).filter((x) => x.event).sort((a, b) => /** @type {any} */ (b.event).start_date.localeCompare(/** @type {any} */ (a.event).start_date));
+		evalInfo = evs[0] ?? null;
+	}
+
+	onMount(() => {
+		lastFocus = document.activeElement;
+		requestAnimationFrame(() => (open = true));
+		const esc = (/** @type {KeyboardEvent} */ e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
+		addEventListener('keydown', esc, true);
+		return () => removeEventListener('keydown', esc, true);
+	});
+	$effect(() => { load(id).then(() => tick()).then(() => /** @type {HTMLElement | null | undefined} */ (card?.querySelector('.close'))?.focus({ preventScroll: true })); });
+
+	function close() {
+		open = false;
+		setTimeout(() => { closeFicha(); /** @type {HTMLElement | null} */ (lastFocus)?.focus?.({ preventScroll: true }); }, 250);
+	}
+
+	// Focus dentro de la ficha mientras está abierta
+	/** @param {KeyboardEvent} e */
+	function trap(e) {
+		if (e.key !== 'Tab' || !card) return;
+		const f = [...card.querySelectorAll('button, a[href], [tabindex="0"]')].filter((x) => !(/** @type {HTMLElement} */ (x).hidden));
+		if (!f.length) return;
+		const first = /** @type {HTMLElement} */ (f[0]), last = /** @type {HTMLElement} */ (f.at(-1));
+		if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+		else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+	}
+
+	const s = $derived(p?.stage ? ST[p.stage] : null);
+	const idx = $derived(p?.stage ? STAGES.findIndex((x) => x.id === p.stage) : -1);
+	const o = $derived(p ? OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)] : null);
+	const due = $derived(dueChip(p?.due_date));
+	const age = $derived(p?.birth_date ? Math.floor((today().getTime() - /** @type {Date} */ (D(p.birth_date)).getTime()) / (365.25 * 864e5)) : null);
+	const launch = $derived(p?.church?.launch_date ?? null);
+	const hasForms = $derived(forms.some((f) => f.status === 'approved'));
+	const lastContact = $derived(p?.last_contact_on ? -(/** @type {number} */ (daysTo(p.last_contact_on))) : null);
+
+	/** @param {string | null} d */
+	function anniv(d) {
+		const x = D(d); const t = today();
+		if (!x || x > t) return '—';
+		const next = new Date(x); next.setUTCFullYear(t.getUTCFullYear());
+		if (next < t) next.setUTCFullYear(t.getUTCFullYear() + 1);
+		const yrs = next.getUTCFullYear() - x.getUTCFullYear();
+		return `${yrs} ${yrs === 1 ? 'año' : 'años'} el ${fmt.format(next)}`;
+	}
+	/** @param {Record<string,string>} o */
+	const links = (o) => Object.entries(o ?? {}).filter(([, v]) => v);
+	const NET = { instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', youtube: 'YouTube', web: 'Web', tiktok: 'TikTok', x: 'X' };
+
+	function soon() { toast('Esta acción llega en una próxima entrega.'); }
+
+	function downloadSummary() {
+		if (!p || !priv) return;
+		/** @type {import('#lib/pdf.js').Block[]} */
+		const B = [{ t: 'meta', s: `${p.city}, ${p.country} · ${s?.name ?? 'Fuera del pipeline'} · generado el ${fmtYear.format(today())}` }];
+		if (priv.bio_summary) B.push({ t: 'h2', s: 'Resumen biográfico' }, { t: 'p', s: priv.bio_summary });
+		const list = (/** @type {string} */ h, /** @type {string[]} */ a) => { if (a?.length) B.push({ t: 'h2', s: h }, ...a.map((x) => /** @type {const} */ ({ t: 'li', s: x }))); };
+		list('Lo más relevante de sus formularios', priv.form_highlights);
+		list('Fortalezas', priv.strengths);
+		list('Áreas de crecimiento', priv.growth_areas);
+		for (const q of QTABS) if (priv[q.k]?.length) B.push({ t: 'h2', s: 'Preguntas · ' + q.name }, ...priv[q.k].map((/** @type {string} */ x, /** @type {number} */ i) => /** @type {const} */ ({ t: 'ol', s: x, n: i + 1 })));
+		const name = `${p.first_name} ${p.last_name}`;
+		downloadPDF(`resumen-${name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-')}.pdf`, name, 'Resumen confidencial · solo equipo', B,
+			undefined, `Confidencial · uso interno de Acts 29 América Latina${p.is_example ? ' · datos de ejemplo' : ''}`);
+		toast('Se descargó el resumen en PDF.');
+	}
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div id="ficha" class:open aria-hidden="false" onclick={(e) => { if (e.target === e.currentTarget) close(); }} onkeydown={trap}>
+	<div class="f-card" role="dialog" aria-modal="true" aria-labelledby="f-name" bind:this={card}>
+		{#if err}
+			<div class="ficha-loading"><p>{err}</p><button class="btn ghost close" style="margin-top:16px" onclick={close}>Cerrar</button></div>
+		{:else if !p}
+			<div class="ficha-loading" role="status">Cargando la ficha…<button class="close" aria-label="Cerrar ficha" onclick={close} style="position:absolute;top:14px;right:14px"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+		{:else}
+			<div class="f-hero">
+				<span class="av" style="background:{s?.hex ?? '#BD9555'}"><span style="color:var(--deep)">{initials(p)}</span></span>
+				<div>
+					<div class="eyebrow">{RG[p.region_id]?.name} · {s?.name ?? (p.church?.kind ? 'Pastor de iglesia miembro' : 'Fuera del pipeline')}</div>
+					<h2 class="bebas" id="f-name">{p.first_name} {p.last_name}</h2>
+					<div class="meta">{p.city}, {p.country}{age ? ` · ${age} años` : ''}{p.spouse_name ? ` · esposa: ${p.spouse_name}` : ''}</div>
+					{#if p.is_example}<span class="tag">Ficha de ejemplo · datos inventados</span>{/if}
+				</div>
+				<button class="close" aria-label="Cerrar ficha" onclick={close}><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+			</div>
+
+			{#if s}
+				<div class="track">
+					<ol>
+						<span class="fill" style="width:{idx * 20}%"></span>
+						{#each STAGES as x, i (x.id)}
+							<li class={i < idx ? 'done' : i === idx ? 'now' : ''} style="--c:{x.hex}" aria-current={i === idx ? 'step' : undefined}>
+								<span class="node">{#if i < idx}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#001a29" stroke-width="3.2" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>{/if}</span>
+								<span>{x.name}</span>
+							</li>
+						{/each}
+					</ol>
+				</div>
+				<div class="next">
+					<div><div class="lbl">Próxima acción</div><div class="act">{p.next_action ?? 'Sin próxima acción'}</div></div>
+					<span class="spacer"></span>
+					{#if o}<span class="chip {'cls' in o ? o.cls : ''}">{o.t}</span>{/if}<span class="chip {due.cls}">{due.text}</span>
+					{#if caps.admin}<button class="btn" aria-disabled="true" onclick={soon}>Marcar hecho</button>{/if}
+				</div>
+			{/if}
+
+			<div class="f-grid">
+				<div class="box"><h5>Contacto</h5><dl>
+					<dt>Email</dt><dd>{p.email ?? '—'}</dd>
+					<dt>WhatsApp</dt><dd>{p.whatsapp ?? '—'}</dd>
+					<dt>Nacimiento</dt><dd>{p.birth_date ? fmtYear.format(/** @type {Date} */ (D(p.birth_date))) : '—'}</dd>
+					{#if lastContact !== null}<dt>Último contacto</dt><dd>{lastContact === 0 ? 'hoy' : `hace ${lastContact} días`}</dd>{/if}
+				</dl></div>
+
+				<div class="box"><h5>Familia</h5><dl>
+					<dt>Esposa</dt><dd>{p.spouse_name ?? '—'}</dd>
+					{#if p.spouse_email}<dt>Email</dt><dd>{p.spouse_email}</dd>{/if}
+					{#if p.spouse_phone}<dt>Teléfono</dt><dd>{p.spouse_phone}</dd>{/if}
+					<dt>Hijos</dt><dd>{p.children?.length ? '' : '—'}</dd>
+				</dl>
+					{#if p.children?.length}<div class="kids" style="margin-top:8px">{#each p.children as k}<span>{k.name} · {k.age} {k.age === 1 ? 'año' : 'años'}</span>{/each}</div>{/if}
+				</div>
+
+				<div class="box"><h5>Iglesia y plantación</h5><dl>
+					<dt>Iglesia</dt><dd>{p.church?.name ?? p.church_name ?? '—'}</dd>
+					{#if co.length}<dt>Planta con</dt><dd>{#each co as x (x.id)}<button type="button" class="chip fp" onclick={() => openFicha(x.id)}>{shortName(x)}</button> {/each}</dd>{/if}
+					{#if p.sending_church}<dt>Envía</dt><dd>{p.sending_church}</dd>{/if}
+					<dt>Lanzamiento</dt><dd>{launch ? fmtYear.format(/** @type {Date} */ (D(launch))) + (/** @type {Date} */ (D(launch)) < today() ? '' : ' (previsto)') : 'Sin fecha'}</dd>
+					<dt>Aniversario</dt><dd>{anniv(launch)}</dd>
+					<dt>Dirección</dt><dd>
+						{#if !p.church?.address_text}<span style="color:var(--muted)">Sin lugar de reunión todavía</span>
+						{:else if p.church.address_lat != null}{p.church.address_text} <span style="color:var(--ok)">✓ en el mapa</span>
+						{:else}{p.church.address_text} <span style="color:var(--gold-2)">⚠ sin ubicar</span>{/if}
+					</dd>
+					{#if p.church?.kind === 'plantation'}<dt>En la red</dt><dd style="color:var(--gold-2)">Plantación · miembro de pacto</dd>
+					{:else if p.church?.kind === 'established'}<dt>En la red</dt><dd style="color:var(--gold-2)">Establecida · miembro de pacto</dd>{/if}
+				</dl></div>
+
+				<div class="box"><h5>Redes</h5>
+					<div class="links-lbl">Personales</div>
+					<div class="links">{#each links(p.social) as [k, v]}<span class="lnk" title="Enlace de ejemplo">{NET[/** @type {keyof typeof NET} */ (k)] ?? k} <b>{v}</b></span>{:else}<span class="empty-note">Sin redes cargadas</span>{/each}</div>
+					<div class="links-lbl">De la iglesia</div>
+					<div class="links">{#each [...links(p.church?.social), ...(p.church?.website ? [['web', p.church.website]] : [])] as [k, v]}<span class="lnk">{NET[/** @type {keyof typeof NET} */ (k)] ?? k} <b>{v}</b></span>{:else}<span class="empty-note">Sin redes cargadas</span>{/each}</div>
+				</div>
+
+				{#if s}
+					<div class="box"><h5>Proceso</h5>
+						{#if p.stage === 'ent'}
+							<dl><dt>Programas</dt><dd>{p.programs?.join(', ') || '—'}</dd><dt>Mentor</dt><dd>{p.mentor_name ?? 'Sin asignar'}</dd></dl>
+						{:else if p.stage === 'rec'}
+							<dl><dt>Origen</dt><dd>{p.origin ?? '—'}</dd>{#if p.stage_since}<dt>En la etapa</dt><dd>{-(/** @type {number} */ (daysTo(p.stage_since)))} días</dd>{/if}</dl>
+						{:else}
+							<div class="forms">{#each forms as f (f.form)}<span class="chip {FORM_CLS[/** @type {keyof typeof FORM_CLS} */ (f.status)]}">{f.form} · {FORM_LBL[/** @type {keyof typeof FORM_LBL} */ (f.status)]}</span>{/each}</div>
+							<dl style="margin-top:12px">
+								{#if p.stage === 'ass'}<dt>Paso</dt><dd>{p.assessment_step} de 3 · {ASS_STEPS[(p.assessment_step ?? 1) - 1]}</dd>{/if}
+								{#if p.assessment_type}<dt>Tipo</dt><dd>{ASS_TYPE[/** @type {keyof typeof ASS_TYPE} */ (p.assessment_type)]}</dd>{/if}
+								<dt>Evaluación presencial</dt><dd>{evalInfo ? `${evalInfo.event.city} · ${rangeTxt(evalInfo.event.start_date, evalInfo.event.end_date)}${evalInfo.event.status === 'done' ? '' : ' (propuesta)'}` : 'Sin asignar'}</dd>
+								{#if p.recommendation}<dt>Recomendación</dt><dd style="color:{p.recommendation === 'not_recommended' ? 'var(--danger)' : 'var(--ok)'}">{REC[/** @type {keyof typeof REC} */ (p.recommendation)]}</dd>{/if}
+							</dl>
+							{#if p.stage === 'c1' && p.recommendation_conditions}<p class="g-note" style="margin-top:12px">Condiciones: {p.recommendation_conditions}</p>{/if}
+							{#if p.stage === 'c2'}<p class="g-note" style="margin-top:12px">Plantación en Cohort 2: sigue trabajando para ser autosustentable, autogobernada y autorreplicante.</p>{/if}
+						{/if}
+					</div>
+
+					<div class="box"><h5>Mentor y cohort</h5>
+						<dl><dt>Mentor</dt><dd>{p.mentor_name ?? 'Sin asignar'}</dd><dt>Grupo</dt><dd>{p.cohort ? `${p.cohort.name}` : '—'}</dd></dl>
+						{#if peers.length}<div class="peers">{#each peers as q (q.id)}<button type="button" class="av" title={shortName(q)} aria-label="Ficha de {shortName(q)}" style="background:{ST[q.stage]?.hex ?? '#BD9555'}" onclick={() => openFicha(q.id)}><span style="color:var(--deep)">{initials(q)}</span></button>{/each}</div>{/if}
+					</div>
+				{/if}
+
+				<div class="box"><h5>Historial</h5>
+					{#if events.length}<ul class="tl">{#each events as ev}<li>{ev.summary}<small>{fmt.format(/** @type {Date} */ (D(ev.occurred_on)))}</small></li>{/each}</ul>
+					{:else}<p class="empty-note">Sin movimientos registrados.</p>{/if}
+				</div>
+
+				{#if caps.admin}
+					<div class="box"><h5>Acciones</h5><div style="display:flex;gap:8px;flex-wrap:wrap">
+						{#each ['Escribirle', 'Email tipo', 'Agendar llamada', 'Mover de etapa'] as a}<button class="btn ghost" aria-disabled="true" onclick={soon}>{a}</button>{/each}
+					</div><p class="empty-note" style="margin-top:10px">Llegan en las próximas entregas.</p></div>
+				{/if}
+
+				{#if caps.seesPrivate && priv}
+					<section class="team span2" aria-label="Solo equipo">
+						<div class="t-head"><h5><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>Solo equipo</h5><small>El plantador nunca ve esta sección.</small>{#if priv.ai_prepared}<span class="ai">Preparado con IA · revisar antes de usar</span>{/if}</div>
+						<div class="team-grid">
+							<div><h6>Resumen biográfico</h6>{#if priv.bio_summary}<p>{priv.bio_summary}</p>{:else}<p class="empty">Todavía sin resumen.</p>{/if}</div>
+							<div><h6>Lo más relevante de sus formularios</h6>{#if priv.form_highlights?.length}<ul>{#each priv.form_highlights as h}<li>{h}</li>{/each}</ul>{:else}<p class="empty">{hasForms ? 'Sin resumen todavía.' : 'Todavía no tiene formularios aprobados.'}</p>{/if}</div>
+							<div><h6>Fortalezas</h6>{#if priv.strengths?.length}<ul class="plus">{#each priv.strengths as h}<li>{h}</li>{/each}</ul>{:else}<p class="empty">Se completa con los formularios.</p>{/if}</div>
+							<div><h6>Áreas de crecimiento</h6>{#if priv.growth_areas?.length}<ul class="minus">{#each priv.growth_areas as h}<li>{h}</li>{/each}</ul>{:else}<p class="empty">Se completa con los formularios.</p>{/if}</div>
+						</div>
+						<div class="qs"><h6>Preguntas sugeridas</h6>
+							<div class="tabs" role="tablist">{#each QTABS as t (t.id)}<button role="tab" aria-selected={qtab === t.id} onclick={() => (qtab = t.id)}>{t.name}</button>{/each}</div>
+							{#key qtab}<ol class="qlist">{#each priv[QTABS.find((t) => t.id === qtab)?.k ?? 'questions_call'] ?? [] as q, i}<li style="animation-delay:{i * 60}ms">{q}</li>{:else}<li class="empty">Sin preguntas todavía.</li>{/each}</ol>{/key}
+						</div>
+						<div class="docs"><h6>Documentos</h6>
+							<p class="empty" style="font-size:12.5px;color:var(--muted);font-style:italic">Todavía no hay documentos. Subir los PDF del portal y los informes de evaluación llega en una próxima entrega.</p>
+						</div>
+						<div class="t-actions">
+							{#if priv.red_flags?.length || priv.internal_notes}
+								<div class="locked"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>
+									<span>{#if priv.red_flags?.length}<b>Red flags:</b> {priv.red_flags.join(' · ')}{/if}{#if priv.internal_notes}{priv.red_flags?.length ? ' — ' : ''}{priv.internal_notes}{/if}</span></div>
+							{:else}<div class="locked" style="border-color:var(--line)">Sin notas internas</div>{/if}
+							<button class="btn" onclick={downloadSummary}>Descargar resumen (PDF)</button>
+						</div>
+					</section>
+				{/if}
+			</div>
+		{/if}
+	</div>
+</div>
+
+<style>
+	.lnk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); }
+	.lnk b { color: var(--gold-2); font-weight: 700; }
+	.peers button.av { cursor: pointer; }
+	.ficha-loading { position: relative; }
+</style>

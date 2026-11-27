@@ -1,0 +1,67 @@
+/* Ajustes propios de la app (lo que la maqueta no tenía) */
+
+/* ---------- Ingreso ---------- */
+.auth{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;height:auto}
+.auth-card{width:min(440px,100%);padding:32px 28px 26px;border-radius:24px;background:linear-gradient(170deg,#063651,#00263B 55%);border:1px solid var(--line-2);box-shadow:0 40px 90px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px;animation:rise .6s var(--ease) both}
+.auth-logo{height:46px;width:auto;align-self:flex-start;margin-bottom:6px}
+.auth-card h1{font-size:46px;line-height:1}
+.auth-sub{font-size:14px;color:var(--muted);line-height:1.5}
+.auth-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;font-size:15px;background:var(--ink);color:var(--navy)}
+.auth-google:hover{background:#fff}
+.auth-or{display:flex;align-items:center;gap:12px;color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.14em}
+.auth-or::before,.auth-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.auth-email{display:flex;flex-direction:column;gap:8px}
+.auth-email label{font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.auth-email input,.auth-dev input,.auth-dev select{background:rgba(0,26,41,.55);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;color-scheme:dark}
+.auth-email .btn{min-height:46px}
+.auth-msg{font-size:13.5px;color:var(--danger);background:rgba(240,122,107,.1);border:1px solid rgba(240,122,107,.35);padding:10px 12px;border-radius:12px}
+.auth-sent{font-size:14px;line-height:1.55;padding:14px 16px;border-radius:14px;background:rgba(115,201,160,.12);border:1px solid rgba(115,201,160,.4)}
+.auth-sent b:first-child{display:block;color:var(--ok);margin-bottom:4px}
+.auth-foot{font-size:11.5px;color:var(--dim);line-height:1.5;margin-top:6px}
+.auth-dev{font-size:12.5px;color:var(--muted);border:1px dashed var(--line-2);border-radius:12px;padding:10px 12px}
+.auth-dev summary{cursor:pointer;font-weight:600;color:var(--gold-2);min-height:28px}
+.auth-dev form{display:flex;flex-direction:column;gap:8px;margin:10px 0 6px}
+.btn:disabled{opacity:.6;cursor:progress;transform:none}
+
+/* ---------- Encabezado de la app ---------- */
+header .logo-link{display:flex;align-items:center}
+.me-wrap{position:relative}
+.me-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:240px;padding:8px;border-radius:16px;background:#0a2c41;border:1px solid var(--line-2);box-shadow:0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}
+.me-menu[hidden]{display:none}
+.me-menu .who{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.me-menu .who b{display:block;font-size:14px}
+.me-menu .who small{display:block;font-size:12px;color:var(--muted);margin-top:2px;word-break:break-all}
+.me-menu .who .rl{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.me-menu a,.me-menu button{display:flex;align-items:center;min-height:42px;padding:0 10px;border-radius:10px;font-size:13.5px;font-weight:600;color:var(--ink);text-decoration:none;text-align:left;width:100%}
+.me-menu a:hover,.me-menu button:hover{background:rgba(240,240,232,.07)}
+.nav a{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap;text-decoration:none;transition:background .25s,color .25s}
+.nav a:hover{color:var(--ink)}
+.nav a[aria-current="page"]{background:rgba(240,240,232,.1);color:var(--ink);box-shadow:inset 0 -2px 0 var(--gold)}
+.subnav a{padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.subnav a[aria-current="page"]{background:var(--gold);color:var(--deep);border-color:var(--gold)}
+@media (max-width:900px){
+  .nav a{flex:1;flex-direction:column;gap:3px;padding:6px 2px;font-size:11px;border-radius:12px;min-width:0}
+  .nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .nav a[aria-current="page"]{background:none;box-shadow:none;color:var(--gold-2)}
+  .subnav a{min-height:40px}
+  .demo{display:inline-block!important;font-size:10px;padding:4px 7px;letter-spacing:.08em;margin-left:auto}
+}
+@media (max-width:380px){.demo{display:none!important}}
+
+/* ---------- Estados ---------- */
+.state-page{min-height:calc(100vh - var(--hh,68px));display:grid;place-items:center;padding:32px 16px}
+.state-card{width:min(560px,100%);padding:28px;border-radius:22px;border:1px solid var(--line-2);background:linear-gradient(170deg,rgba(6,54,81,.9),rgba(0,38,59,.9));display:flex;flex-direction:column;gap:12px}
+.state-card h1{font-size:44px;line-height:1}
+.state-card p{font-size:14px;line-height:1.6;color:var(--muted)}
+.state-card p b{color:var(--ink)}
+.state-card ol{padding-left:20px;font-size:14px;line-height:1.7}
+.state-card code{font-size:13px;background:rgba(240,240,232,.08);padding:2px 6px;border-radius:6px}
+.soon-tag{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-2);border:1px dashed var(--line-2);padding:5px 9px;border-radius:6px}
+
+/* ---------- Mapa ---------- */
+.map-load-err{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.region path{fill:var(--rc)}
+.card{color:inherit;font:inherit;width:100%}
+.ficha-loading{padding:60px 30px;text-align:center;color:var(--muted);font-size:14px}
+.btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.empty-note{font-size:12.5px;color:var(--muted);font-style:italic}
