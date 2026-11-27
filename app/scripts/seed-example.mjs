@@ -129,37 +129,79 @@ for (const p of people.filter((x) => x.stage === 'c2')) {
 	p.church = plantByKey.get(key).id;
 }
 
-sql.push(`insert into public.churches (id, name, kind, region_id, country, city, address_text, address_lat, address_lng, member_since, launch_date, website, social, is_example) overriding system value values\n` +
-	churches.map((c) => `(${c.id}, ${q(c.name)}, ${q(c.kind)}, ${q(c.region)}, ${q(c.country)}, ${q(c.city)}, ${q(c.addr)}, ${c.lat ?? 'null'}, ${c.lng ?? 'null'}, ${c.since}, ${q(c.launch)}, ${q(slug(c.name).slice(0, 14) + '.ejemplo.org')}, ${json({ instagram: '@' + slug(c.name).slice(0, 18), facebook: 'página de ejemplo', youtube: 'canal de ejemplo' })}, true)`).join(',\n') + ';');
+// Versión compacta: lo que se puede derivar (redes, emails, formularios, «Solo equipo», historial)
+// se arma dentro de la base con SQL, así el archivo pesa poco.
+sql.push(`insert into public.churches (id, name, kind, region_id, country, city, address_text, address_lat, address_lng, member_since, launch_date, is_example) overriding system value values\n` +
+	churches.map((c) => `(${c.id},${q(c.name)},${q(c.kind)},${q(c.region)},${q(c.country)},${q(c.city)},${q(c.addr)},${c.lat?.toFixed(4) ?? 'null'},${c.lng?.toFixed(4) ?? 'null'},${c.since},${q(c.launch)},true)`).join(',\n') + ';');
 
-const email = (first, last) => `${slug(first)}.${slug(last.split(' ')[0])}@ejemplo.org`;
-sql.push(`insert into public.people (id, first_name, last_name, region_id, country, city, church_id, church_name, stage, assessment_step, stage_since, next_action, action_owner, due_date, last_contact_on, origin, programs, assessment_type, recommendation, recommendation_conditions, mentor_name, cohort_id, sending_church, birth_date, email, whatsapp, social, spouse_name, spouse_email, spouse_phone, children, is_example) overriding system value values\n` +
-	people.map((p) => `(${p.id}, ${q(p.first)}, ${q(p.last)}, ${q(p.region)}, ${q(p.country)}, ${q(p.city)}, ${p.church ?? 'null'}, ${q(p.churchName)}, ${q(p.stage)}, ${p.step ?? 'null'}, ${q(day(-int(20, 160)))}, ${q(p.action)}, ${q(p.owner)}, ${q(p.due)}, ${q(p.lastContact)}, ${q(p.origin)}, ${arr(p.programs)}, ${p.stage === 'ass' || p.stage === 'c1' || p.stage === 'c2' ? "'planter'" : 'null'}, ${p.stage === 'c1' || p.stage === 'c2' ? "'recommended_with_conditions'" : 'null'}, ${p.stage === 'c1' ? q('Plan de financiamiento a 2 años; lecturas teológicas asignadas; equipo de liderazgo inicial.') : 'null'}, ${p.stage === 'ent' || p.stage === 'c1' || p.stage === 'c2' ? q(p.mentor) : 'null'}, ${p.stage === 'c1' || p.stage === 'c2' ? cohortId[p.region] : 'null'}, ${q(p.sending)}, ${q(p.birth)}, ${q(email(p.first, p.last))}, '+000 0000 0000', ${json({ instagram: '@' + slug(p.first + p.last.split(' ')[0]), facebook: p.first + ' ' + p.last.split(' ')[0], linkedin: 'perfil' })}, ${q(p.wife)}, ${q(slug(p.wife) + '@ejemplo.org')}, '+000 0000 0000', ${json(p.kids)}, true)`).join(',\n') + ';');
-sql.push(`insert into public.people (id, first_name, last_name, region_id, country, city, church_id, spouse_name, email, is_example) overriding system value values\n` +
-	pastors.map((p) => `(${p.id}, ${q(p.first)}, ${q(p.last)}, ${q(p.region)}, ${q(p.country)}, ${q(p.city)}, ${p.church}, ${q(p.wife)}, ${q(email(p.first, p.last))}, true)`).join(',\n') + ';');
+sql.push(`insert into public.people (id, first_name, last_name, region_id, country, city, church_id, church_name, stage, assessment_step, stage_since, next_action, action_owner, due_date, last_contact_on, origin, programs, mentor_name, sending_church, birth_date, spouse_name, children, is_example) overriding system value values\n` +
+	people.map((p) => `(${p.id},${q(p.first)},${q(p.last)},${q(p.region)},${q(p.country)},${q(p.city)},${p.church ?? 'null'},${q(p.churchName)},${q(p.stage)},${p.step ?? 'null'},${q(day(-int(20, 160)))},${q(p.action)},${q(p.owner)},${q(p.due)},${q(p.lastContact)},${q(p.origin)},${arr(p.programs)},${q(p.mentor)},${q(p.sending)},${q(p.birth)},${q(p.wife)},${json(p.kids.map((k) => ({ name: k.name, age: k.age })))},true)`).join(',\n') + ';');
+sql.push(`insert into public.people (id, first_name, last_name, region_id, country, city, church_id, spouse_name, is_example) overriding system value values\n` +
+	pastors.map((p) => `(${p.id},${q(p.first)},${q(p.last)},${q(p.region)},${q(p.country)},${q(p.city)},${p.church},${q(p.wife)},true)`).join(',\n') + ';');
 
-// Formularios
-sql.push(`insert into public.person_forms (person_id, form, status) values\n` +
-	people.flatMap((p) => p.forms.map((f) => `(${p.id}, ${q(f.f)}, ${q(f.s)})`)).join(',\n') + ';');
+const SLUG = (x) => `regexp_replace(lower(translate(${x}, 'áéíóúñüÁÉÍÓÚÑÜ', 'aeiounuAEIOUNU')), '[^a-z0-9]+', '', 'g')`;
+const L = (a) => `array[${a.map(q).join(',')}]`;
+const PICK = (a, n, salt) => `array(select x from unnest(${L(a)}) x order by md5(x || p.id || '${salt}') limit ${n})`;
+sql.push(`-- Datos derivados (todos inventados)
+update public.churches c set website = left(${SLUG('c.name')}, 14) || '.ejemplo.org',
+  social = jsonb_build_object('instagram', '@' || left(${SLUG('c.name')}, 18), 'facebook', 'página de ejemplo', 'youtube', 'canal de ejemplo')
+where c.is_example;
+update public.people p set
+  email = ${SLUG('p.first_name')} || '.' || ${SLUG("split_part(p.last_name, ' ', 1)")} || '@ejemplo.org',
+  whatsapp = '+000 0000 0000'
+where p.is_example;
+update public.people p set
+  social = jsonb_build_object('instagram', '@' || ${SLUG("p.first_name || split_part(p.last_name, ' ', 1)")}, 'facebook', p.first_name || ' ' || split_part(p.last_name, ' ', 1), 'linkedin', 'perfil'),
+  spouse_email = ${SLUG('p.spouse_name')} || '@ejemplo.org', spouse_phone = '+000 0000 0000',
+  assessment_type = case when p.stage in ('ass','c1','c2') then 'planter'::public.assessment_type end,
+  recommendation = case when p.stage in ('c1','c2') then 'recommended_with_conditions'::public.recommendation end,
+  recommendation_conditions = case when p.stage = 'c1' then 'Plan de financiamiento a 2 años; lecturas teológicas asignadas; equipo de liderazgo inicial.' end,
+  mentor_name = case when p.stage in ('ent','c1','c2') then p.mentor_name end,
+  cohort_id = case when p.stage in ('c1','c2') then (select id from public.cohorts k where k.region_id = p.region_id and k.is_example limit 1) end
+where p.is_example and p.stage is not null;`);
 
-// «Solo equipo»
-const ORIGIN_TXT = { 'Conferencia A29': 'a través de una conferencia de la red', 'Iglesia A29 que envía': 'por medio de su iglesia que envía, que es parte de la red', 'Sitio web': 'por el sitio web', 'Redes sociales': 'por las redes sociales', 'Recomendación de un pastor': 'por recomendación de un pastor' };
-const bio = (p) => `${p.first} tiene ${p.age} años y sirve hace ${p.years} años en ${p.sending}. Está casado con ${p.wife}${p.kids.length ? ` y tienen ${p.kids.length === 1 ? 'un hijo' : p.kids.length + ' hijos'}` : ''}. Siente el llamado a plantar en ${p.city} y llegó a Acts 29 ${ORIGIN_TXT[p.origin]}.`;
-sql.push(`insert into public.person_private (person_id, bio_summary, form_highlights, strengths, growth_areas, questions_call, questions_forms, questions_eval, red_flags, internal_notes, ai_prepared) values\n` +
-	people.map((p) => `(${p.id}, ${q(bio(p))}, ${arr(p.hasForms ? p.highlights : [])}, ${arr(p.hasForms ? p.strengths : [])}, ${arr(p.hasForms ? p.growth : [])}, ${arr(p.qs.call)}, ${arr(p.qs.forms)}, ${arr(p.qs.eval)}, ${arr(p.flag ? ['Plan financiero con una sola fuente de apoyo (ejemplo)'] : [])}, ${p.flag ? q('Nota interna de ejemplo: conversar con su iglesia que envía sobre el sostenimiento.') : 'null'}, true)`).join(',\n') + ';');
+// Formularios: estado según la etapa y el paso
+sql.push(`insert into public.person_forms (person_id, form, status)
+select p.id, f.form, (case
+  when p.stage in ('rec','ent') then 'pending'
+  when p.stage in ('c1','c2') then 'approved'
+  when p.assessment_step = 1 then 'pending'
+  when p.assessment_step = 3 then 'approved'
+  when f.n <= 1 + (p.id % 2) then 'approved'
+  when (p.id + f.n) % 2 = 0 then 'following' else 'pending' end)::public.form_status
+from public.people p cross join (values ('A29 Values',1),('Usted y Acts 29',2),('Antecedentes',3),('Plantación',4)) f(form, n)
+where p.is_example and p.stage is not null;`);
+
+// «Solo equipo» (preparado con IA, de ejemplo)
+const ORIGIN_SQL = `case p.origin when 'Conferencia A29' then 'a través de una conferencia de la red' when 'Iglesia A29 que envía' then 'por medio de su iglesia que envía, que es parte de la red' when 'Sitio web' then 'por el sitio web' when 'Redes sociales' then 'por las redes sociales' else 'por recomendación de un pastor' end`;
+sql.push(`insert into public.person_private (person_id, bio_summary, form_highlights, strengths, growth_areas, questions_call, questions_forms, questions_eval, red_flags, internal_notes, ai_prepared)
+select p.id,
+  format('%s tiene %s años y sirve hace %s años en %s. Está casado con %s%s. Siente el llamado a plantar en %s y llegó a Acts 29 %s.',
+    p.first_name, extract(year from age(date '2026-11-26', p.birth_date))::int, 3 + p.id % 13, p.sending_church, p.spouse_name,
+    case jsonb_array_length(p.children) when 0 then '' when 1 then ' y tienen un hijo' else ' y tienen ' || jsonb_array_length(p.children) || ' hijos' end,
+    p.city, ${ORIGIN_SQL}),
+  case when f.ok then ${PICK(HIGHLIGHTS, 3, 'h')} else '{}' end,
+  case when f.ok then ${PICK(STRENGTHS, 3, 's')} else '{}' end,
+  case when f.ok then ${PICK(GROWTH, 2, 'g')} else '{}' end,
+  ${PICK(Q_CALL, 3, 'c')}, ${PICK(Q_FORMS, 3, 'f')}, ${PICK(Q_EVAL, 3, 'e')},
+  case when p.stage = 'ass' and p.id % 3 = 0 then array['Plan financiero con una sola fuente de apoyo (ejemplo)'] else '{}' end,
+  case when p.stage = 'ass' and p.id % 3 = 0 then 'Nota interna de ejemplo: conversar con su iglesia que envía sobre el sostenimiento.' end,
+  true
+from public.people p
+cross join lateral (select exists (select 1 from public.person_forms x where x.person_id = p.id and x.status = 'approved') ok) f
+where p.is_example and p.stage is not null;`);
 
 // Historial
-const STAGE_NAME = { rec: 'Reclutamiento', ent: 'Entrenamiento', ass: 'Assessment', c1: 'Condiciones · Cohort 1', c2: 'Cohort 2' };
-const ev = [];
-for (const p of people) {
-	const lc = Math.round((new Date(p.lastContact) - TODAY) / 864e5);
-	ev.push([p.id, day(lc), 'meeting', 'Reunión por Zoom con Facundo']);
-	ev.push([p.id, day(lc - int(4, 12)), p.stage === 'ass' ? 'document' : 'message', p.stage === 'ass' ? 'Subió documento: carta de recomendación' : 'Mensaje enviado desde la app']);
-	ev.push([p.id, day(lc - int(20, 40)), 'stage', `Pasó a ${STAGE_NAME[p.stage]}`]);
-	ev.push([p.id, day(lc - int(60, 120)), 'email', 'Email «Solicitud inicial» enviado']);
-	ev.push([p.id, day(lc - int(130, 200)), 'contact', `Primer contacto · origen: ${p.origin}`]);
-}
-sql.push(`insert into public.person_events (person_id, occurred_on, kind, summary) values\n` + ev.map((e) => `(${e.map(q).join(', ')})`).join(',\n') + ';');
+sql.push(`insert into public.person_events (person_id, occurred_on, kind, summary)
+select p.id, p.last_contact_on - e.back::int, e.kind, e.txt
+from public.people p cross join lateral (values
+  (0, 'meeting', 'Reunión por Zoom con Facundo'),
+  (4 + p.id % 9, case when p.stage = 'ass' then 'document' else 'message' end, case when p.stage = 'ass' then 'Subió documento: carta de recomendación' else 'Mensaje enviado desde la app' end),
+  (20 + p.id % 21, 'stage', 'Pasó a ' || (select s.name from public.stages s where s.id = p.stage)),
+  (60 + p.id % 61, 'email', 'Email «Solicitud inicial» enviado'),
+  (130 + p.id % 71, 'contact', 'Primer contacto · origen: ' || p.origin)
+) e(back, kind, txt)
+where p.is_example and p.stage is not null;`);
 
 // Evaluaciones presenciales
 const ready = people.filter((p) => p.stage === 'ass' && p.step === 3);

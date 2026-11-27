@@ -61,6 +61,7 @@ header .logo-link{display:flex;align-items:center}
 /* ---------- Mapa ---------- */
 .map-load-err{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .region path{fill:var(--rc)}
+#map .labels,#map .labels *{pointer-events:none} /* los nombres no tapan el clic de la región */
 .card{color:inherit;font:inherit;width:100%}
 .ficha-loading{padding:60px 30px;text-align:center;color:var(--muted);font-size:14px}
 .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}

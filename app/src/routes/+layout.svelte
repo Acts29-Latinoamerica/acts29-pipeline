@@ -30,7 +30,7 @@
 	/** @param {{ id: string, views: string[] }} g */
 	const groupHref = (g) => VIEWS[/** @type {keyof typeof VIEWS} */ (lastIn[g.id] && g.views.includes(lastIn[g.id]) ? lastIn[g.id] : g.views[0])].href;
 
-	const initials = $derived((data.me?.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((/** @type {string} */ w) => w[0]).join('').toUpperCase());
+	const initials = $derived((data.me?.name || '?').replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((/** @type {string} */ w) => w[0]).join('').toUpperCase());
 	let menuOpen = $state(false);
 
 	/** @type {HTMLElement | undefined} */
