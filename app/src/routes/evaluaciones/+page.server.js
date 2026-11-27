@@ -119,9 +119,12 @@ export const actions = {
 		const t = PLANTILLAS.find((x) => x.id === String(f.get('tpl')));
 		if (!t) return fail(400, { error: 'Plantilla inválida.' });
 		const hoy = new Date().toISOString().slice(0, 10);
-		const seguimiento = { ...e.seguimiento, emails: { ...(e.seguimiento?.emails ?? {}), [t.id]: hoy }, ...(t.id === 'rep' ? { reporte: true } : {}) };
+		const como = ['borradores', 'enviados'].includes(String(f.get('como'))) ? String(f.get('como')) : 'manual';
+		const n = Math.max(0, Math.min(200, num(f.get('n')) || 0));
+		const seguimiento = { ...e.seguimiento, emails: { ...(e.seguimiento?.emails ?? {}), [t.id]: { fecha: hoy, como, n } }, ...(t.id === 'rep' && como !== 'borradores' ? { reporte: true } : {}) };
 		const checklist = e.checklist.map((/** @type {any} */ c) => (c.t === t.check ? { ...c, hecho: true } : c));
-		return error(await locals.supabase.from('assessment_events').update({ seguimiento, checklist }).eq('id', e.id)) ?? { ok: `«${t.name}» quedó marcado como enviado.` };
+		const ok = como === 'borradores' ? `Quedó registrado: borradores de «${t.name}» creados.` : `«${t.name}» quedó marcado como enviado.`;
+		return error(await locals.supabase.from('assessment_events').update({ seguimiento, checklist }).eq('id', e.id)) ?? { ok };
 	},
 	aplicante: async ({ locals, request }) => {
 		const f = await request.formData();

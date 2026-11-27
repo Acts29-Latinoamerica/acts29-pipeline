@@ -4,7 +4,8 @@
 	import { rangeTxt, initials, shortName, today } from '#lib/format.js';
 	import { openFicha, toast } from '#lib/ui.svelte.js';
 	import { sb } from '#lib/supabase-browser.js';
-	import { downloadPDF } from '#lib/pdf.js';
+	import { downloadPDF, buildPDF } from '#lib/pdf.js';
+	import { prepararGoogle, permisoGmail, armarEmail, crearBorrador, enviarEmail, linkBorradores } from '#lib/gmail.js';
 	import { armarPaquete, PROGRAMA, LUGAR } from '#lib/paquete.js';
 	import { PLANTILLAS, firma, sugerida, primerNombre, linkGmail } from '#lib/emails.js';
 
@@ -57,20 +58,75 @@
 	let recElegida = $state('recommended');
 	const accesoEv = (/** @type {any} */ v) => !!v.user_id || (!!v.email && data.conAcceso.includes(v.email.toLowerCase()));
 
-	// ---------- Emails tipo (§9): abren «Redactar» de Gmail, una ventana por persona; nunca se envía solo ----------
+	// ---------- Emails tipo (§9): borradores en Gmail (o envío directo) con la cuenta de quien usa la app ----------
 	let tplId = $state('inv2');
 	let asunto = $state('');
 	let cuerpo = $state('');
 	let abiertos = $state(/** @type {string[]} */ ([]));
+	let elegidos = $state(/** @type {string[]} */ ([]));
+	let adjPaquete = $state(true);
+	let gmailOcupado = $state(/** @type {''|'borradores'|'enviados'} */ (''));
+	/** @type {Record<string, string>} key → 'ok' o el error */
+	let resultado = $state({});
+	let avisoGmail = $state(/** @type {{ texto: string, link: string } | null} */ (null));
+	$effect(() => { data.elegida; avisoGmail = null; });
+	/** @type {HTMLFormElement | undefined} */
+	let formMarcar = $state();
+	let marcarComo = $state('manual');
+	let marcarN = $state(0);
 	const tpl = $derived(PLANTILLAS.find((t) => t.id === tplId) ?? PLANTILLAS[0]);
-	const enviados = $derived(/** @type {Record<string, string>} */ (ev?.seguimiento?.emails ?? {}));
+	const enviados = $derived(/** @type {Record<string, any>} */ (ev?.seguimiento?.emails ?? {}));
+	/** El registro puede ser solo la fecha (primeras pruebas) o { fecha, como, n } */
+	const marcaDe = (/** @type {any} */ v) => (typeof v === 'string' ? { fecha: v, como: 'manual', n: 0 } : v);
+	const COMO = { borradores: 'borradores creados en Gmail', enviados: 'enviado desde la app', manual: 'marcado como enviado' };
 	const sug = $derived(ev ? sugerida(hitos.map(([d]) => d), enviados, hoy) : 'inv2');
 	/** @param {string} id */
 	function cargar(id) {
 		const t = PLANTILLAS.find((x) => x.id === id) ?? PLANTILLAS[0];
-		tplId = t.id; asunto = t.subj(ev); cuerpo = t.body(ev) + firma(data.yo); abiertos = [];
+		tplId = t.id; asunto = t.subj(ev); cuerpo = t.body(ev) + firma(data.yo); abiertos = []; resultado = {};
+		queueMicrotask(() => { elegidos = dest.filter((d) => d.to.length).map((d) => d.key); });
 	}
-	function abrirEmails() { cargar(sug); modo = 'email'; }
+	function abrirEmails() { cargar(sug); modo = 'email'; prepararGoogle().catch(() => {}); }
+
+	/** Bytes del paquete para adjuntarlo al email de los evaluadores. @param {any} e */
+	async function bytesPaquete(e) {
+		const k = await datosPaquete(e);
+		return k ? { nombre: k.file, tipo: 'application/pdf', bytes: buildPDF(k.title, k.sub, k.blocks, undefined, k.footer) } : null;
+	}
+	/** @param {'borradores'|'enviados'} como */
+	async function gmail(como) {
+		if (!ev || !marcados.length) { toast('Elige al menos una persona con email.'); return; }
+		const n = marcados.length;
+		gmailOcupado = como; resultado = {};
+		try {
+			// primero el permiso: la ventana de Google tiene que abrirse justo después del clic
+			const tk = await permisoGmail(data.cuenta);
+			if (como === 'enviados' && !confirm(`¿Enviar ahora ${n} ${n === 1 ? 'email' : 'emails'} de «${tpl.name}» desde ${data.cuenta}? Una vez enviados no se pueden deshacer.`)) return;
+			const adjuntos = [];
+			if (tpl.id === 'ev1' && adjPaquete && data.seesPrivate && ev.applicants.length) {
+				const p = await bytesPaquete(ev);
+				if (!p) throw new Error('No se pudo armar el paquete para adjuntarlo.');
+				adjuntos.push(p);
+			}
+			let ok = 0;
+			for (const d of marcados) {
+				try {
+					const raw = armarEmail({ to: d.to, cc: d.cc, asunto: asunto.replaceAll('{nombre}', d.first), cuerpo: cuerpo.replaceAll('{nombre}', d.first), adjuntos });
+					await (como === 'borradores' ? crearBorrador(tk, raw) : enviarEmail(tk, raw));
+					resultado[d.key] = 'ok'; ok++;
+				} catch (err) { resultado[d.key] = /** @type {Error} */ (err).message; if (/API de Gmail|permiso|venció/.test(resultado[d.key])) break; }
+			}
+			if (ok) {
+				avisoGmail = como === 'borradores'
+					? { texto: `Listo: ${ok} ${ok === 1 ? 'borrador creado' : 'borradores creados'} de «${tpl.name}» en ${data.cuenta}. Revísalos en Gmail y envíalos desde ahí.`, link: linkBorradores(data.cuenta) }
+					: { texto: `Listo: ${ok} ${ok === 1 ? 'email enviado' : 'emails enviados'} de «${tpl.name}» desde ${data.cuenta}.`, link: '' };
+				marcarComo = como; marcarN = ok;
+				await Promise.resolve(); formMarcar?.requestSubmit();
+			}
+			if (ok < n) toast(`${n - ok} no ${n - ok === 1 ? 'se pudo' : 'se pudieron'} ${como === 'borradores' ? 'crear' : 'enviar'}: mira el detalle en cada persona.`);
+		} catch (err) { toast(/** @type {Error} */ (err).message); }
+		finally { gmailOcupado = ''; }
+	}
 	const evActivos = $derived((ev?.evaluators ?? []).filter((/** @type {any} */ v) => v.status !== 'declined'));
 	/** @type {{ key: string, name: string, first: string, to: string[], cc: string[] }[]} */
 	const dest = $derived(!ev ? [] : tpl.to === 'ev'
@@ -81,8 +137,9 @@
 			// el reporte va con copia a la esposa y a los evaluadores (plantilla de Notion «Email - Reporte»)
 			cc: tpl.id === 'rep' ? [a.person.spouse_email, ...evActivos.map((/** @type {any} */ v) => v.email)].filter(Boolean) : []
 		})));
+	const marcados = $derived(dest.filter((d) => elegidos.includes(d.key) && d.to.length));
 	/** @param {{ first: string, to: string[], cc: string[] }} d */
-	const linkDe = (d) => linkGmail({ cuenta: data.cuenta, to: d.to, cc: d.cc, asunto: asunto.replaceAll('{nombre}', d.first), cuerpo: cuerpo.replaceAll('{nombre}', d.first) });
+	const linkDe =(d) => linkGmail({ cuenta: data.cuenta, to: d.to, cc: d.cc, asunto: asunto.replaceAll('{nombre}', d.first), cuerpo: cuerpo.replaceAll('{nombre}', d.first) });
 	async function copiar() {
 		try { await navigator.clipboard.writeText(`${asunto}\n\n${cuerpo}`); toast('Texto copiado.'); }
 		catch { toast('No se pudo copiar: selecciona el texto y cópialo a mano.'); }
@@ -97,16 +154,21 @@
 	async function descargarPaquete(e) {
 		if (!e.applicants.length) { toast('Agrega aplicantes antes de descargar el paquete.'); return; }
 		armando = true;
+		const k = await datosPaquete(e);
+		armando = false;
+		if (!k) return;
+		downloadPDF(k.file, k.title, k.sub, k.blocks, undefined, k.footer);
+		toast('Se descargó el paquete para evaluadores en PDF.');
+	}
+	/** Lee las fichas y los datos «solo equipo» de los aplicantes y arma el contenido del paquete. @param {any} e */
+	async function datosPaquete(e) {
 		const ids = e.applicants.map((/** @type {any} */ a) => a.person_id);
 		const [pr, pv] = await Promise.all([
 			sb().from('people').select('id, first_name, last_name, city, country, birth_date, spouse_name, church_name, is_example').in('id', ids),
 			sb().from('person_private').select('person_id, bio_summary, form_highlights, strengths, growth_areas, questions_eval').in('person_id', ids)
 		]);
-		armando = false;
-		if (pr.error || pv.error) { toast('No se pudo armar el paquete: ' + (pr.error ?? pv.error)?.message); return; }
-		const k = armarPaquete(e, pr.data ?? [], pv.data ?? [], today());
-		downloadPDF(k.file, k.title, k.sub, k.blocks, undefined, k.footer);
-		toast('Se descargó el paquete para evaluadores en PDF.');
+		if (pr.error || pv.error) { toast('No se pudo armar el paquete: ' + (pr.error ?? pv.error)?.message); return null; }
+		return armarPaquete(e, pr.data ?? [], pv.data ?? [], today());
 	}
 </script>
 
@@ -125,7 +187,9 @@
 		</div>
 
 		<div class="ev-detail">
-			{#if form?.error}<p class="ev-aviso mal" role="alert">{form.error}</p>{:else if form?.ok}<p class="ev-aviso" role="status">{form.ok}</p>{/if}
+			{#if form?.error}<p class="ev-aviso mal" role="alert">{form.error}</p>
+			{:else if avisoGmail}<p class="ev-aviso" role="status">{avisoGmail.texto}{#if avisoGmail.link} <a href={avisoGmail.link} target="_blank" rel="noopener noreferrer">Abrir Borradores de Gmail</a>{/if}</p>
+			{:else if form?.ok}<p class="ev-aviso" role="status">{form.ok}</p>{/if}
 
 			{#if modo === 'nueva' || (modo === 'editar' && ev)}
 				{@const x = modo === 'editar' ? ev : null}
@@ -195,25 +259,38 @@
 								<button type="button" class="tpl" aria-pressed={t.id === tplId} onclick={() => cargar(t.id)}>{t.name}{enviados[t.id] ? ' ✓' : ''}{t.id === sug ? ' · sugerida' : ''}</button>
 							{/each}
 						</div>
-						{#if enviados[tplId]}<p class="empty-note">Ya la marcaste como enviada el {f(enviados[tplId])}.</p>{/if}
+						{#if enviados[tplId]}{@const m = marcaDe(enviados[tplId])}<p class="empty-note">Ya hecho el {f(m.fecha)}: {COMO[/** @type {keyof typeof COMO} */ (m.como)] ?? 'marcado como enviado'}{m.n ? ` (${m.n})` : ''}.</p>{/if}
 						<label>Asunto<input class="field" bind:value={asunto} /></label>
-						<label>Mensaje · <span class="nota">{'{nombre}'} se reemplaza por el nombre de cada persona</span><textarea class="field" rows="16" bind:value={cuerpo}></textarea></label>
-						{#if tpl.adjunto}<p class="adj"><b>Adjunto:</b> {tpl.adjunto}</p>{/if}
+						<label><span>Mensaje <span class="nota">· {'{nombre}'} se reemplaza por el nombre de cada persona</span></span><textarea class="field" rows="16" bind:value={cuerpo}></textarea></label>
+						{#if tpl.id === 'ev1' && data.seesPrivate}
+							<label class="chk"><input type="checkbox" bind:checked={adjPaquete} /> Adjuntar el paquete para evaluadores (PDF){ev.applicants.length ? '' : ' · todavía no hay aplicantes'}</label>
+						{:else if tpl.adjunto}<p class="adj"><b>Adjunto:</b> {tpl.adjunto}</p>{/if}
 						<div>
 							<div class="lbl">Para · {tpl.to === 'ev' ? 'evaluadores' : 'aplicantes'}</div>
 							{#each dest as d (d.key)}
+								{@const r = resultado[d.key]}
 								<div class="dest">
-									<span><b>{d.name}</b><small>{d.to[0] ?? 'Sin email: complétalo en la ficha o escríbelo en Gmail'}{d.cc.length ? ` · con copia a ${d.cc.join(', ')}` : ''}</small></span>
-									<a class="btn ghost" href={linkDe(d)} target="_blank" rel="noopener noreferrer" onclick={() => { if (!abiertos.includes(d.key)) abiertos.push(d.key); }}>{abiertos.includes(d.key) ? 'Abierto ✓' : 'Abrir en Gmail'}</a>
+									<input type="checkbox" value={d.key} bind:group={elegidos} disabled={!d.to.length || !!gmailOcupado} aria-label="Incluir a {d.name}" />
+									<span><b>{d.name}</b><small>{d.to[0] ?? 'Sin email: complétalo en la ficha'}{d.cc.length ? ` · con copia a ${d.cc.join(', ')}` : ''}</small>
+										{#if r}<small class={r === 'ok' ? 'r-ok' : 'r-mal'}>{r === 'ok' ? (gmailOcupado === 'enviados' || marcarComo === 'enviados' ? 'Enviado ✓' : 'Borrador creado ✓') : r}</small>{/if}</span>
+									<a class="link chico" href={linkDe(d)} target="_blank" rel="noopener noreferrer" onclick={() => { if (!abiertos.includes(d.key)) abiertos.push(d.key); }}>{abiertos.includes(d.key) ? 'Abierto en Gmail ✓' : 'Abrir en Gmail'}</a>
 								</div>
 							{:else}<p class="empty-note">Todavía no hay {tpl.to === 'ev' ? 'evaluadores' : 'aplicantes'} en esta evaluación.</p>{/each}
 						</div>
-						<p class="empty-note">Nada se envía solo: cada botón abre la ventana «Redactar» de Gmail{data.cuenta ? ` en ${data.cuenta}` : ''}, con todo completo. Ahí revisas, adjuntas lo que haga falta y envías (o lo guardas como borrador). Al terminar, márcalo como enviado: se tilda «{tpl.check}» en el checklist.</p>
+						<p class="empty-note"><b>Crear borradores</b> deja un borrador por persona en el Gmail de {data.cuenta || 'tu cuenta'}, con todo completo: lo revisas y lo envías desde Gmail. <b>Enviar ahora</b> lo envía directo desde la app, sin pasar por borradores. La primera vez Google te pide permiso para usar tu Gmail. En los dos casos queda registrado y se tilda «{tpl.check}» en el checklist.</p>
 						<div class="fila">
-							<form method="POST" action="?/email" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="tpl" value={tplId} /><button class="btn" disabled={ocupado}>Marcar como enviado</button></form>
+							<button type="button" class="btn" disabled={!!gmailOcupado || !marcados.length} onclick={() => gmail('borradores')}>{gmailOcupado === 'borradores' ? 'Creando borradores…' : `Crear ${marcados.length === 1 ? 'borrador' : `${marcados.length} borradores`} en Gmail`}</button>
+							<button type="button" class="btn ghost" disabled={!!gmailOcupado || !marcados.length || tpl.id === 'rep'} title={tpl.id === 'rep' ? 'El reporte lleva un PDF por aplicante: créalo como borrador y adjúntalo en Gmail' : undefined} onclick={() => gmail('enviados')}>{gmailOcupado === 'enviados' ? 'Enviando…' : 'Enviar ahora'}</button>
 							<button type="button" class="btn ghost" onclick={copiar}>Copiar texto</button>
 							<button type="button" class="btn ghost" onclick={() => (modo = '')}>Cerrar</button>
 						</div>
+						<!-- registra lo hecho en Gmail sin cerrar el panel (así se ve el resultado de cada persona) -->
+						<form bind:this={formMarcar} method="POST" action="?/email" use:enhance={() => async ({ update }) => { await update({ reset: false, invalidateAll: true }); }} hidden>
+							<input type="hidden" name="id" value={ev.id} /><input type="hidden" name="tpl" value={tplId} /><input type="hidden" name="como" value={marcarComo} /><input type="hidden" name="n" value={marcarN} />
+						</form>
+						<details class="manual"><summary>¿Lo enviaste por otro lado?</summary>
+							<form method="POST" action="?/email" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="tpl" value={tplId} /><input type="hidden" name="como" value="manual" /><button class="link chico">Marcar «{tpl.name}» como enviado</button></form>
+						</details>
 					</div>
 				{/if}
 
@@ -377,7 +454,11 @@
 	.dest span { flex: 1; min-width: 0; }
 	.dest b { display: block; font-size: 13.5px; }
 	.dest small { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-	.dest .btn { flex: none; text-decoration: none; }
-	.fila form { display: contents; }
+	.dest .link { flex: none; }
+	.dest input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--gold); flex: none; }
+	.r-ok { color: var(--ok) !important; }
+	.r-mal { color: var(--danger) !important; }
+	.manual summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+	.manual form { margin-top: 6px; }
 	@media (min-width: 640px) { .dos { grid-template-columns: 1fr 1fr; } .logi-fila { grid-template-columns: 1.2fr .8fr 1.6fr auto; align-items: center; } }
 </style>

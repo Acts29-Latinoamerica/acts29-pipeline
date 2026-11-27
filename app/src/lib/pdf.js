@@ -22,6 +22,20 @@ function pdfStr(s) {
  * @param {string} fileName @param {string} title @param {string} sub @param {Block[]} blocks
  */
 export function downloadPDF(fileName, title, sub, blocks, brand = 'ACTS 29 AMÉRICA LATINA', footer = 'Confidencial · uso interno de Acts 29 América Latina', pageWord = 'Página', ofWord = 'de') {
+	const bytes = buildPDF(title, sub, blocks, brand, footer, pageWord, ofWord);
+	const a = document.createElement('a');
+	a.href = URL.createObjectURL(new Blob([/** @type {BlobPart} */ (bytes)], { type: 'application/pdf' }));
+	a.download = fileName;
+	document.body.appendChild(a); a.click(); a.remove();
+	setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/**
+ * Arma el PDF y devuelve sus bytes (para descargarlo o adjuntarlo a un email).
+ * @param {string} title @param {string} sub @param {Block[]} blocks
+ * @returns {Uint8Array}
+ */
+export function buildPDF(title, sub, blocks, brand = 'ACTS 29 AMÉRICA LATINA', footer = 'Confidencial · uso interno de Acts 29 América Latina', pageWord = 'Página', ofWord = 'de') {
 	const W = 595.28, H = 841.89, M = 54, CW = W - 2 * M;
 	/** @type {string[][]} */
 	const pages = [];
@@ -86,9 +100,5 @@ export function downloadPDF(fileName, title, sub, blocks, brand = 'ACTS 29 AMÉR
 		`trailer\n<< /Size ${objs.length + 1} /Root ${cat} 0 R /Info << /Title (${pdfStr(title)}) /Producer (Pipeline A29) >> >>\nstartxref\n${xref}\n%%EOF`;
 	const bytes = new Uint8Array(out.length);
 	for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 255;
-	const a = document.createElement('a');
-	a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-	a.download = fileName;
-	document.body.appendChild(a); a.click(); a.remove();
-	setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+	return bytes;
 }

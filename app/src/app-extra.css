@@ -56,6 +56,9 @@ header .logo-link{display:flex;align-items:center}
 }
 @media (max-width:380px){.demo{display:none!important}}
 
+/* Los textos largos no van en píldora: con bordes tan redondeados se cortaban las esquinas */
+textarea.field{border-radius:14px;min-width:0;padding:12px 14px;line-height:1.55;resize:vertical;color-scheme:dark}
+
 /* ---------- Estados ---------- */
 .state-page{min-height:calc(100vh - var(--hh,68px));display:grid;place-items:center;padding:32px 16px}
 .state-card{width:min(560px,100%);padding:28px;border-radius:22px;border:1px solid var(--line-2);background:linear-gradient(170deg,rgba(6,54,81,.9),rgba(0,38,59,.9));display:flex;flex-direction:column;gap:12px}
