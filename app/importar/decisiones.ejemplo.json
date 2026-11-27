@@ -1,0 +1,25 @@
+{
+  "_ayuda": "Copiar como decisiones.local.json. Las personas de Notion se nombran con el código #xxxxxx del informe; las que están solo en el Sheet, con sheet:<email>. Todo es opcional. Las claves que empiezan con _ son comentarios.",
+  "aplicantes_recruit": "sheet",
+  "nombres": "notion",
+  "excluir": {
+    "#000000": "motivo (p. ej. caso de EE.UU., fuera de Latinoamérica)"
+  },
+  "estado": {
+    "#000000": { "stage": "ent", "pipeline_status": "active" },
+    "#111111": { "stage": null, "pipeline_status": "former_member" }
+  },
+  "vincular": {
+    "sheet:alguien@ejemplo.test": "#000000"
+  },
+  "unir_iglesias": [
+    ["Nombre que queda", "Otro nombre de la misma iglesia"]
+  ],
+  "iglesia_propia": ["#000000"],
+  "iglesia_envia": { "#000000": "Nombre de la iglesia que lo envía" },
+  "dos_en_una": { "#000000": "Se carga solo la primera persona; la otra queda en notas" },
+  "evaluaciones": {
+    "notion-evento:<id>": { "omitir": "motivo" },
+    "sheet-evento:<país>|<AAAA-MM-DD>": { "start_date": "2026-02-25", "end_date": "2026-02-26", "status": "done" }
+  }
+}

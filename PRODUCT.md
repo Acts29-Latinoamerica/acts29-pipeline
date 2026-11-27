@@ -669,7 +669,9 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Plugin de Supabase instalado solo en este proyecto: las guías en `.claude/skills/` y la conexión en `.mcp.json`, limitada al proyecto `pipeline-acts29`. Falta que Facundo lo autorice entrando a Supabase en una sesión nueva.
 - [x] Al publicar la app: limitar la API key de Geoapify a la dirección web de la app, para que no la puedan usar desde otros sitios. (Hecho el 26 nov 2026: las dos claves solo aceptan pipeline-a29.pages.dev y localhost:5173.)
 - [x] Paso 1 terminado (26 nov 2026): app publicada en https://pipeline-a29.pages.dev con datos de ejemplo; código en el repositorio privado Acts29-Latinoamerica/acts29-pipeline.
-- [ ] Dar acceso de lectura al Pipeline Dashboard (Sheet) con la cuenta de Google de Acts 29.
+- [x] Dar acceso de lectura al Pipeline Dashboard (Sheet) con la cuenta de Google de Acts 29. (americalatina@acts29.com ya lo lee; pestaña Latam.)
+- [x] Paso 2 terminado (27 nov 2026): datos reales cargados en la app (200 personas, 52 iglesias, 3 evaluaciones presenciales), con las decisiones de Facundo sobre el ensayo (`app/importar/`). Antes se corrigieron el Sheet y Notion. Se borraron los datos y las cuentas de prueba.
+- [ ] Pendientes de datos (detalle en el informe confidencial `app/importar/ensayo.local.md`): un email distinto entre el Sheet y Notion (la app usa el del Sheet) y una ficha sin ciudad. Las 46 iglesias sin dirección y las 6 con dirección escrita se ubican con el buscador.
 - [ ] Decidir la dirección web: gratuita (`pages.dev`) o dominio propio.
 - [ ] Pedir a Meta el permiso para publicar (Instagram y Facebook), en paralelo con los pasos 1 y 2.
 - [ ] Confirmar en los términos de Geoapify que se pueden guardar las coordenadas (sección 5).
