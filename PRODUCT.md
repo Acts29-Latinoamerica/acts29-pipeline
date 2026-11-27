@@ -687,7 +687,8 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Sincronización puesta en marcha (27 nov 2026): cuenta de servicio `pipeline-sheet`, secretos en Cloudflare, Sheet compartido como editor, migraciones aplicadas y app publicada.
 - [x] Quién va al Dashboard, salidas y pestaña Archivo (27 nov 2026): publicado. Primera corrida: 138 personas unidas a su fila, 0 conflictos.
 - [ ] Clasificar a quienes quedan en «Esperando para el Sheet»: agregarlos al Sheet o marcarlos como ancianos de su iglesia.
-- [ ] Sincronización con Notion (§11): construida y probada con datos inventados (20 pruebas). Falta aplicar la migración `20261128140000_sincronizacion_notion.sql`, crear la conexión de Notion y cargar `NOTION_TOKEN`, y publicar.
+- [x] Sincronización con Notion (§11) en marcha (27 nov 2026): conexión «Pipeline A29», `NOTION_TOKEN` en Cloudflare, migración aplicada y publicada. Primera sincronización: 200 fichas unidas, 97 páginas de Notion actualizadas (Status y datos del Sheet), 0 conflictos; la corrida siguiente ya no escribió nada.
+- [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.
 - [x] Subdominio configurado (27 nov 2026): la app está en https://app.acts29latinos.com, con certificado, ingreso con Google y buscador de direcciones probados. La dirección `pages.dev` sigue andando.
