@@ -5,7 +5,8 @@ import { COUNTRY_REGION, RG } from './catalog.js';
 export const TIPOS_ACT = /** @type {const} */ ([
 	['conference', 'Conferencia'], ['training', 'Entrenamiento'], ['retreat', 'Retiro'], ['cohort_meeting', 'Encuentro de cohort'],
 	['acts_en_tu_ciudad', 'Acts en tu ciudad'], ['simeon_trust', 'Taller Simeon Trust'], ['rlt_meeting', 'Reunión del RLT'],
-	['appointment', 'Nombramiento'], ['internship', 'Pasantía'], ['residency', 'Residencia pastoral'], ['assessment', 'Evaluación presencial'], ['other', 'Otra']
+	['appointment', 'Nombramiento'], ['internship', 'Pasantía'], ['residency', 'Residencia pastoral'], ['assessment', 'Evaluación presencial'],
+	['visit', 'Visita a la región'], ['other', 'Otra']
 ]);
 export const TIPO_ACT = /** @type {Record<string, string>} */ (Object.fromEntries(TIPOS_ACT));
 export const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -80,15 +81,16 @@ export function leerCarpeta(nombre, anio) {
 	else {
 		if (!mes) faltan.push('mes');
 		if (!pais) faltan.push('país');
-		if (!tipos.length) faltan.push('tipo');
+		// solo mes y país («Ago - Colombia»): es un viaje del equipo a la región (decisión del 28 nov 2026)
+		if (!tipos.length && !pais) faltan.push('tipo');
 		if (tipos.length > 1) faltan.push('tiene dos tipos: elegir uno o separarla');
 	}
-	const tipo = tipos.length === 1 ? tipos[0] : tipos.length ? tipos[0] : 'other';
+	const tipo = tipos.length ? tipos[0] : pais ? 'visit' : 'other';
 	return {
 		mes, pais, region, ciudad, tipos, tipo, soloMes, faltan,
 		fecha: anio && mes ? `${anio}-${String(mes).padStart(2, '0')}-01` : null,
 		titulo: tituloDe(tipo, ciudad ?? pais ?? '', pais),
-		estado: /** @type {'listo'|'revisar'} */ (!soloMes && mes && pais && tipos.length === 1 ? 'listo' : 'revisar')
+		estado: /** @type {'listo'|'revisar'} */ (!soloMes && mes && pais && tipos.length <= 1 ? 'listo' : 'revisar')
 	};
 }
 
