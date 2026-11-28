@@ -104,7 +104,7 @@
 			<div class="box"><h5>Nuevas iglesias miembro · {data.iglesias.length}</h5>
 				{#if data.iglesias.length}<div class="rp-igl">{#each data.iglesias as c (c.id)}
 					{@const t = MEMBER_TYPES.find((x) => x.id === c.kind)}
-					<div class="ig"><span class="av" style="background:{t?.hex}"><span style="color:var(--deep);font-size:10px">{c.kind === 'plantation' ? 'PL' : 'ES'}</span></span><span style="flex:1"><b>{c.name}</b><small>{c.pastores.join(', ') || 'Sin pastor cargado'} · {c.city}, {c.country}</small></span><span class="chip">{t?.one}</span></div>
+					<div class="rp-ig"><span class="av" style="background:{t?.hex}"><span style="color:var(--deep);font-size:10px">{c.kind === 'plantation' ? 'PL' : 'ES'}</span></span><span style="flex:1"><b>{c.name}</b><small>{c.pastores.join(', ') || 'Sin pastor cargado'} · {c.city}, {c.country}</small></span><span class="chip">{t?.one}</span></div>
 				{/each}</div>
 				{:else}<p class="g-note">No hay nuevas iglesias miembro registradas este año.</p>{/if}</div>
 			<div class="box span2"><h5>Actividades por mes · {data.actividades.length}</h5>
@@ -130,6 +130,6 @@
 	.rp-meses i { width: 100%; max-width: 26px; border-radius: 6px 6px 2px 2px; background: linear-gradient(var(--gold-2), var(--gold)); transform-origin: bottom; animation: growy 1s var(--ease) both; }
 	.rp-meses b { font-family: 'Bebas Neue'; font-size: 15px; color: var(--ink); font-weight: 400; }
 	.rp-igl { display: grid; }
-	.ig { display: flex; gap: 10px; align-items: center; padding: 8px 0; font-size: 13.5px; }
-	.ig small { display: block; color: var(--muted); font-size: 12px; }
+	.rp-ig { display: flex; gap: 10px; align-items: center; padding: 8px 0; font-size: 13.5px; }
+	.rp-ig small { display: block; color: var(--muted); font-size: 12px; }
 </style>

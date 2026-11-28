@@ -71,7 +71,7 @@
 								<small>{mesTxt(p.fecha)} · {p.pais ?? 'sin país'}{p.ciudad ? ` · ${p.ciudad}` : ''} · {p.region ? RG[p.region]?.name : 'sin región'} · {TIPO_ACT[p.tipo] ?? 'sin tipo'} · {fotos(it.files_count)}</small>
 								{#if p.faltan?.length && it.status === 'revisar'}<small class="falta">Falta: {p.faltan.join(', ')}</small>{/if}
 							</div>
-							<div class="acc">
+							<div class="it-acc">
 								{#if it.status === 'importada'}<a class="btn ghost" href="/actividades">Ver</a>
 								{:else if it.status === 'ignorada'}<form method="POST" action="?/ignorar" use:enhance={enviar('ignorar')}><input type="hidden" name="id" value={it.id} /><input type="hidden" name="volver" value="1" /><button class="link chico">Volver a revisar</button></form>
 								{:else}
@@ -120,11 +120,11 @@
 	.cab .tx { flex: 1; min-width: 0; display: grid; gap: 3px; font-size: 14px; }
 	.cab small { color: var(--muted); font-size: 12.5px; }
 	.cab .falta { color: var(--gold-2); }
-	.cab .acc { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+	.cab .it-acc { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
 	.ed { display: grid; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 	.ed label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 	.ed .field { width: 100%; font-size: 16px; }
 	.link.chico { font-size: 12.5px; color: var(--muted); text-decoration: underline; min-height: 36px; }
 	@media (min-width: 700px) { .ed { grid-template-columns: 1fr 1fr; } .ed label:first-of-type, .ed p, .ed .barra { grid-column: 1 / -1; } }
-	@media (max-width: 600px) { .cab { flex-wrap: wrap; } .cab .acc { width: 100%; justify-content: flex-start; } }
+	@media (max-width: 600px) { .cab { flex-wrap: wrap; } .cab .it-acc { width: 100%; justify-content: flex-start; } }
 </style>
