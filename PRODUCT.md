@@ -754,7 +754,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - **Remitente:** `avisos@acts29latinos.com`. Las respuestas llegan a americalatina@acts29.com. Los dos se cambian en `RESEND_FROM` y `RESEND_REPLY_TO`.
   - Probado con datos inventados y un Resend falso. En la base, sin el token nadie lee la lista. Hoy, con los datos reales, solo 2 personas tienen una próxima acción a cargo del plantador.
   - Lógica en `app/src/lib/server/recordatorios.js`. Para ajustar los días, cambiar `planificar()`.
-- [ ] Configurar Resend (Facundo):
+- [ ] Configurar Resend. Hecho el 28 nov 2026: la cuenta de Resend y el dominio `acts29latinos.com` (región São Paulo, solo envío). En Squarespace se cargaron 3 registros: TXT `resend._domainkey`, CNAME `send` y CNAME `rsend`. **No** se cargó el MX de recepción, porque el correo del dominio sigue en Google. Falta (Facundo):
   - crear la cuenta en resend.com con la cuenta de Google de Acts 29;
   - verificar el dominio `acts29latinos.com` con los registros DNS en Squarespace;
   - crear la API key y cargarla en Cloudflare como secreto `RESEND_API_KEY`;
