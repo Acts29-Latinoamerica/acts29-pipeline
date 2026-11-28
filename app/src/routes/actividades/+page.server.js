@@ -8,12 +8,13 @@ import { driveConfigurado, carpetaEventos, carpeta, linkCarpeta } from '#lib/ser
 export async function load({ locals, parent }) {
 	const { caps } = await requireView(parent, 'acts');
 	const db = locals.supabase;
-	const [{ data: acts }, { data: evs }] = await Promise.all([
-		db.from('activities').select('id, name, type, region_id, country, city, venue_type, venue_name, venue_address, start_date, end_date, attendees, description, drive_folder_id, source, assessment_event_id, cover_media_id, created_by, is_example, media:activity_media(id, drive_file_id, kind, name, apta_redes)')
+	const [{ data: acts, error: errActs }, { data: evs }] = await Promise.all([
+		db.from('activities').select('id, name, type, region_id, country, city, venue_type, venue_name, venue_address, start_date, end_date, attendees, description, drive_folder_id, source, assessment_event_id, cover_media_id, created_by, is_example, media:activity_media!activity_media_activity_id_fkey(id, drive_file_id, kind, name, apta_redes)')
 			.order('start_date', { ascending: false }),
 		// las evaluaciones presenciales realizadas aparecen solas en la línea de tiempo (si no tienen actividad propia)
 		caps.team ? db.from('assessment_events').select('id, city, country, region_id, start_date, end_date').eq('status', 'done') : Promise.resolve({ data: [] })
 	]);
+	if (errActs) console.error('actividades:', errActs.message);
 	const vinculadas = new Set((acts ?? []).map((a) => a.assessment_event_id).filter(Boolean));
 	return {
 		actividades: /** @type {any[]} */ (acts ?? []),
