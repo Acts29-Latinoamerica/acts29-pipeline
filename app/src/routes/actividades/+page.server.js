@@ -3,6 +3,7 @@ import { requireView } from '#lib/server/guard.js';
 import { COUNTRY_REGION } from '#lib/catalog.js';
 import { TIPO_ACT, nombreCarpeta } from '#lib/actividades.js';
 import { driveConfigurado, carpetaEventos, carpeta, linkCarpeta } from '#lib/server/drive.js';
+import { mediosDe } from '#lib/server/importar-drive.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent }) {
@@ -84,6 +85,26 @@ export const actions = {
 		const r = await locals.supabase.from('activity_media').update({ apta_redes: f.get('v') === 'true' }).eq('id', Number(f.get('medio'))).select('id');
 		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'Solo un administrador marca las fotos aptas para redes.' });
 		return { ok: '', id: Number(f.get('id')) };
+	},
+	// Trae las fotos y videos que estén en la carpeta del Drive y todavía no estén en la galería
+	actualizar: async ({ locals, request }) => {
+		const id = Number((await request.formData()).get('id'));
+		const { data: a } = await locals.supabase.from('activities').select('id, drive_folder_id').eq('id', id).maybeSingle();
+		if (!a?.drive_folder_id) return fail(400, { error: 'Esta actividad no tiene carpeta en el Drive.' });
+		try {
+			const fs = (await mediosDe([a.drive_folder_id]))[a.drive_folder_id] ?? [];
+			const { data: ya } = await locals.supabase.from('activity_media').select('drive_file_id').eq('activity_id', id);
+			const tengo = new Set((ya ?? []).map((m) => m.drive_file_id));
+			const nuevos = fs.filter((x) => !tengo.has(x.id));
+			if (nuevos.length) {
+				const r = await locals.supabase.from('activity_media').upsert(nuevos.map((x) => {
+					const meta = x.imageMediaMetadata ?? x.videoMediaMetadata ?? {};
+					return { activity_id: id, drive_file_id: x.id, name: x.name, mime_type: x.mimeType, kind: x.mimeType.startsWith('video/') ? 'video' : 'img', width: meta.width ?? null, height: meta.height ?? null };
+				}), { onConflict: 'drive_file_id', ignoreDuplicates: true });
+				if (r.error) return fail(400, { error: r.error.message });
+			}
+			return { ok: nuevos.length ? `Se sumaron ${nuevos.length} fotos y videos del Drive.` : 'No hay fotos nuevas en la carpeta del Drive.', id };
+		} catch (e) { return fail(400, { error: /** @type {Error} */ (e).message }); }
 	},
 	quitar: async ({ locals, request }) => {
 		const f = await request.formData();

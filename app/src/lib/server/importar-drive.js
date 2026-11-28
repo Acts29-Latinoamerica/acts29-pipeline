@@ -62,20 +62,28 @@ export async function escanear(raiz) {
 }
 
 /**
- * Fotos y videos de varias carpetas (y de sus subcarpetas, un nivel), agrupados por carpeta.
- * @param {string[]} carpetas
+ * Fotos y videos de varias carpetas y de sus subcarpetas (hasta 3 niveles), agrupados por carpeta.
+ * Las subcarpetas de recibos y gastos no entran: no son fotos de la actividad.
+ * @param {string[]} carpetas @param {number} [niveles]
  */
-export async function mediosDe(carpetas) {
-	const nivel1 = await listarVarios(carpetas);
-	// las subcarpetas de recibos y gastos no son fotos de la actividad (van a Presupuesto, no a la galería)
-	const subs = nivel1.filter(esCarpeta).filter((s) => !NO_GALERIA.test(s.name));
-	const nivel2 = subs.length ? await listarVarios(subs.map((s) => s.id)) : [];
+export async function mediosDe(carpetas, niveles = 3) {
 	/** @type {Record<string, any[]>} */
 	const por = Object.fromEntries(carpetas.map((c) => [c, []]));
-	for (const f of nivel1.filter(esMedio)) for (const p of f.parents ?? []) if (por[p]) por[p].push(f);
-	for (const f of nivel2.filter(esMedio)) {
-		const sub = subs.find((s) => f.parents?.includes(s.id));
-		for (const p of sub?.parents ?? []) if (por[p]) por[p].push(f);
+	/** de qué carpeta raíz viene cada carpeta que se recorre */
+	/** @type {Map<string, string>} */
+	const raiz = new Map(carpetas.map((c) => [c, c]));
+	let frente = carpetas;
+	for (let n = 0; n < niveles && frente.length; n++) {
+		const hijos = await listarVarios(frente);
+		/** @type {string[]} */ const siguientes = [];
+		for (const f of hijos) {
+			const padre = (f.parents ?? []).find((p) => raiz.has(p));
+			if (!padre) continue;
+			const r = /** @type {string} */ (raiz.get(padre));
+			if (esMedio(f)) por[r].push(f);
+			else if (esCarpeta(f) && !NO_GALERIA.test(f.name)) { raiz.set(f.id, r); siguientes.push(f.id); }
+		}
+		frente = siguientes;
 	}
 	return por;
 }

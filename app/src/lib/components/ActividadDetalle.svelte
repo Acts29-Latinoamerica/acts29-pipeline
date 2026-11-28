@@ -20,6 +20,7 @@
 	let subidas = $state([]);
 	let encima = $state(false);
 	let borrando = $state(false);
+	let actualizando = $state(false);
 	/** @type {Element | null} */ let foco = null;
 	const medios = $derived(/** @type {any[]} */ (a.media ?? []));
 	const portada = $derived(medios.find((m) => m.id === a.cover_media_id && m.kind === 'img') ?? medios.find((m) => m.kind === 'img'));
@@ -96,6 +97,11 @@
 				{#if a.assessment_event_id}<a class="btn ghost" href="/evaluaciones?id={a.assessment_event_id}">Ver evaluación presencial</a>{/if}
 				{#if a.drive_folder_id}<a class="btn ghost" href="https://drive.google.com/drive/folders/{a.drive_folder_id}" target="_blank" rel="noopener">Abrir carpeta en el Drive</a>{/if}
 				{#if puedeSubir}<button class="btn ghost" onclick={onEditar}>Editar datos</button>{/if}
+				{#if admin && a.drive_folder_id && drive}
+					<form method="POST" action="?/actualizar" use:enhance={() => { actualizando = true; return async ({ update, result }) => { await update({ reset: false }); actualizando = false; toast(result.type === 'failure' ? result.data?.error ?? 'No se pudo.' : result.data?.ok ?? 'Listo.'); }; }}>
+						<input type="hidden" name="id" value={a.id} /><button class="btn ghost" disabled={actualizando}>{actualizando ? 'Buscando en el Drive…' : 'Actualizar fotos desde el Drive'}</button>
+					</form>
+				{/if}
 			</div>
 
 			<div><h5 class="sec">Fotos y videos · {medios.length}</h5>
