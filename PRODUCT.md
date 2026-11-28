@@ -822,7 +822,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - **Puertas:** MCP en `/api/mcp` (Streamable HTTP, para Claude) y API en `POST /api/v1/{herramienta}` (OpenBot y BrokBot), las dos con `Authorization: Bearer a29_…`.
   - **Control:** toda la seguridad está en la base (`bot_herramienta`): comprueba la llave y el nivel, limita a 120 llamadas por minuto y registra cada llamada (el registro se ve en la pantalla).
   - Las fichas de ejemplo quedan afuera.
-  - **Probado:** en la base (lectura sin «Solo equipo», escritura bloqueada, llave falsa rechazada, el anónimo no ve las llaves) y de punta a punta contra la app local, con 10 pruebas de MCP y API usando una llave temporal de lectura, «Prueba técnica (se borra)». **Hay que revocarla** en *Gestión › Bots*: la app no tuvo permiso para borrarla.
+  - **Probado:** en la base (lectura sin «Solo equipo», escritura bloqueada, llave falsa rechazada, el anónimo no ve las llaves) y de punta a punta contra la app local, con 10 pruebas de MCP y API usando una llave temporal de lectura, «Prueba técnica (se borra)». Quedó **revocada** (comprobado: la API la rechaza con 403).
   - **Falta:** crear las llaves reales y configurarlas en cada bot. Las herramientas del programador de publicaciones se suman cuando exista (§9e).
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
