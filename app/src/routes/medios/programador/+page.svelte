@@ -63,7 +63,8 @@
 
 	function manana() { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return aLocal(d.toISOString()); }
 	function nueva(/** @type {Date} */ dia = new Date()) {
-		const d = new Date(dia); if (d.getTime() < Date.now()) { d.setTime(Date.now()); d.setDate(d.getDate() + 1); } d.setHours(10, 0, 0, 0);
+		// a las 10:00 del día elegido; si ya pasó, a las 10:00 del día siguiente
+		const d = new Date(dia); d.setHours(10, 0, 0, 0); if (d.getTime() < Date.now()) { d.setTime(Date.now()); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); }
 		ed = { id: null, tipo: 'post', texto: '', medios: [], fecha: aLocal(d.toISOString()), confirmo: false };
 	}
 	function editar(/** @type {any} */ p) {
@@ -337,7 +338,8 @@
 	.pg-acc { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
 	.pg-acc a, .pg-acc button { font-size: 12.5px; color: var(--gold-2); text-decoration: underline; min-height: 32px; background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
 	.pg-cal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-	.pg-cal-head b { text-transform: capitalize; min-width: 160px; text-align: center; }
+	.pg-cal-head b { min-width: 160px; text-align: center; }
+	.pg-cal-head b::first-letter { text-transform: uppercase; }
 	.pg-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 	.pg-dsem { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; text-align: center; padding: 4px 0; }
 	.pg-dia { min-height: 92px; border: 1px solid var(--line); border-radius: 10px; padding: 4px; display: flex; flex-direction: column; gap: 3px; background: rgba(0, 26, 41, .3); min-width: 0; }
