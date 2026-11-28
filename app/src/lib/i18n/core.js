@@ -9,11 +9,12 @@ import plantador from './en/plantador.js';
 import actividades from './en/actividades.js';
 import gestion from './en/gestion.js';
 import cuenta from './en/cuenta.js';
+import programador from './en/programador.js';
 
 /** @typedef {'es'|'en'} Lang */
 
 /** @type {Record<string, string>} */
-export const EN = { ...comun, ...pipeline, ...ficha, ...evaluaciones, ...plantador, ...actividades, ...gestion, ...cuenta };
+export const EN = { ...comun, ...pipeline, ...ficha, ...evaluaciones, ...plantador, ...actividades, ...gestion, ...cuenta, ...programador };
 
 /** @param {unknown} v @returns {Lang} */
 export const langDe = (v) => (v === 'en' ? 'en' : 'es');

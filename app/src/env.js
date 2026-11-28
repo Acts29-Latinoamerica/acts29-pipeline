@@ -53,6 +53,14 @@ export const variables = defineEnvVars({
 		schema: (v) => optional(v) ?? 'americalatina@acts29.com',
 		description: 'A dónde llegan las respuestas a los emails automáticos'
 	},
+	INSTAGRAM_APP_ID: {
+		schema: optional,
+		description: 'Identificador de la app de Instagram de «Pipeline A29» (Meta for Developers › Casos de uso › API de Instagram)'
+	},
+	INSTAGRAM_APP_SECRET: {
+		schema: optional,
+		description: 'Clave secreta de la app de Instagram de «Pipeline A29» (solo servidor, secreto)'
+	},
 	SHEET_SYNC_TOKEN: {
 		schema: optional,
 		description: 'Token con el que el reloj semanal de Supabase llama a /api/sheet/semanal (el mismo que está en Vault; secreto)'

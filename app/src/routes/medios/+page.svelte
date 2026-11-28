@@ -43,7 +43,7 @@
 			<div><div class="eyebrow">{t('Comunicación')}</div><h1 class="bebas">{t('Medios y marca')}</h1></div>
 			<div class="pv-tools"><div class="tabs" role="tablist" style="margin:0">
 				{#each PESTANAS.filter(([k]) => k !== 'programador' || data.admin) as [k, largo, corto] (k)}
-					<button role="tab" aria-selected={tab === k} onclick={() => ir({ tab: k === 'marca' ? null : k })}><span class="l-long">{t(largo)}</span><span class="l-short">{t(corto)}</span></button>
+					<button role="tab" aria-selected={tab === k} onclick={() => (k === 'programador' ? goto('/medios/programador') : ir({ tab: k === 'marca' ? null : k }))}><span class="l-long">{t(largo)}</span><span class="l-short">{t(corto)}</span></button>
 				{/each}
 			</div></div>
 		</div>
@@ -119,18 +119,6 @@
 				<div class="form-embed"><iframe src="{FORM_URL}?embedded=true" title={t('Formulario Historias de la red Acts 29 América Latina')} loading="lazy"></iframe></div>
 			</div>
 
-		{:else if tab === 'programador' && data.admin}
-			<div class="box md-prog"><h5>{t('Programador de publicaciones · en preparación')}</h5>
-				<p>{t('Va a reemplazar a Buffer: calendario y cola de publicaciones para Instagram, Facebook y YouTube, que se publican solas a la hora programada con las API oficiales (sin costo), y que OpenBot, BrokBot y Claude también podrán cargar.')}</p>
-				<p>{t('Para publicar de verdad hace falta antes:')}</p>
-				<ol class="steps">
-					<li>{t('Que el Instagram de Acts 29 sea cuenta profesional y esté vinculado a la página de Facebook.')}</li>
-					<li>{t('Crear la app de Meta para desarrolladores y pedir la')} <b>{t('revisión de Meta')}</b> {t('para el permiso de publicación (gratis, pero puede tardar semanas).')}</li>
-					<li>{t('Una página de política de privacidad en la web (la pide Meta).')}</li>
-					<li>{t('Para YouTube, pedir la auditoría de Google, si no, los videos subidos por la API quedan privados.')}</li>
-				</ol>
-				<p class="rp-note">{t('Mientras tanto, la alternativa prevista es que OpenBot publique a la hora programada con las cuentas que ya tiene conectadas.')}</p>
-			</div>
 		{/if}
 	</div>
 </section>
@@ -145,6 +133,5 @@
 	.link-md { font-size: 12.5px; color: var(--gold-2); text-decoration: underline; min-height: 36px; justify-self: start; }
 	.md-cuenta { font-size: 12.5px; color: var(--muted); }
 	.md-apta { font-size: 11.5px; color: var(--ok); font-weight: 700; }
-	.md-prog p { font-size: 14px; line-height: 1.6; margin-bottom: 10px; }
 	.sec2 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 </style>
