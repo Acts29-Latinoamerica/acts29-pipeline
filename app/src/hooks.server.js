@@ -7,13 +7,34 @@ import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/p
 // las demás /api/… públicas se protegen con su token o con la llave del bot (la revisa la base)
 const PUBLIC = ['/login', '/auth/', '/configurar', '/api/sheet/semanal', '/api/recordatorios/diario', '/api/v1/', '/api/mcp'];
 
+/** Países de América Latina y el Caribe, más España (código ISO de Cloudflare) */
+const HISPANOS = new Set('AR BO BR BZ CL CO CR CU DO EC ES GF GT GY HN HT JM MX NI PA PE PR PY SR SV TT UY VE BS BB AG DM GD KN LC VC AW CW BQ SX GP MQ KY TC VG VI AI MS'.split(' '));
+
+/**
+ * Idioma con el que arranca la app:
+ * 1. el que la persona eligió (Mi cuenta o el botón del ingreso, guardado en la cookie);
+ * 2. navegador en español, o conexión desde América Latina → español;
+ * 3. navegador en inglés, o conexión desde fuera de la región → inglés;
+ * 4. si no se sabe, español.
+ * @param {import('@sveltejs/kit').RequestEvent} event @returns {'es'|'en'}
+ */
+function idiomaInicial(event) {
+	const c = event.cookies.get('lang');
+	if (c === 'en' || c === 'es') return c;
+	const nav = (event.request.headers.get('accept-language') ?? '').trim().slice(0, 2).toLowerCase();
+	const pais = (event.request.headers.get('cf-ipcountry') ?? /** @type {any} */ (event.platform)?.cf?.country ?? '').toUpperCase();
+	const pais_conocido = /^[A-Z]{2}$/.test(pais) && pais !== 'XX' && pais !== 'T1';
+	if (nav === 'es' || (pais_conocido && HISPANOS.has(pais))) return 'es';
+	if (nav === 'en' || pais_conocido) return 'en';
+	return 'es';
+}
+
 /** @type {import('@sveltejs/kit/hooks').Handle} */
 const supabase = async ({ event, resolve }) => {
 	const url = PUBLIC_SUPABASE_URL, key = PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 	event.locals.configured = !!(url && key);
 	event.locals.user = null;
-	// idioma: español por defecto; inglés solo si la persona lo eligió (Mi cuenta o el botón del ingreso)
-	event.locals.lang = event.cookies.get('lang') === 'en' ? 'en' : 'es';
+	event.locals.lang = idiomaInicial(event);
 	if (!url || !key) {
 		if (!event.url.pathname.startsWith('/configurar')) redirect(303, '/configurar');
 		return resolve(event);
