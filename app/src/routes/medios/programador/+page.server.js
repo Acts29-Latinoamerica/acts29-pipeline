@@ -23,7 +23,8 @@ export async function load({ locals, parent, url }) {
 		conexion: /** @type {{ red: string, usuario: string, vence: string | null }[]} */ (conexion ?? []).find((c) => c.red === 'instagram') ?? null,
 		banco: /** @type {any[]} */ (banco ?? []),
 		appLista: !!META_APP_SECRET,
-		aviso: url.searchParams.get('aviso')
+		aviso: url.searchParams.get('aviso'),
+		detalle: url.searchParams.get('detalle')
 	};
 }
 

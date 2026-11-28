@@ -173,6 +173,8 @@
 			{/if}
 		</div>
 
+		{#if data.aviso && data.aviso !== 'conectado' && data.aviso in AVISOS}<p class="pg-aviso" role="alert">{t(AVISOS[/** @type {keyof typeof AVISOS} */ (data.aviso)])}{#if data.detalle}<br /><small>{t('Detalle de Meta:')} {data.detalle}</small>{/if}</p>{/if}
+
 		{#if vista === 'cola'}
 			{#each grupos as [estado, lista] (estado)}
 				<h2 class="pg-grupo">{t(ESTADO[/** @type {keyof typeof ESTADO} */ (estado)])} <span>{/** @type {any[]} */ (lista).length}</span></h2>
@@ -316,6 +318,8 @@
 	.pg-volver::before { content: '‹ '; }
 	.pg-conexion { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 4px 0 18px; background: rgba(240, 122, 107, .06); color: var(--ink); }
 	.pg-conexion.ok { background: rgba(120, 200, 140, .07); }
+	.pg-aviso { border: 1px solid rgba(240, 122, 107, .4); background: rgba(240, 122, 107, .08); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: -8px 0 16px; overflow-wrap: anywhere; }
+	.pg-aviso small { color: var(--muted); font-size: 12.5px; }
 	.pg-tx { flex: 1 1 260px; display: grid; gap: 2px; font-size: 14px; }
 	.pg-tx small { color: var(--muted); font-size: 12.5px; }
 	.pg-grupo { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }

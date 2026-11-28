@@ -1,6 +1,7 @@
 // Inglés: Programador de publicaciones.
 export default {
 	'Programador': 'Scheduler',
+	'Detalle de Meta:': 'Meta details:',
 	'Programador de publicaciones': 'Post scheduler',
 	'Cola': 'Queue',
 	'Calendario': 'Calendar',

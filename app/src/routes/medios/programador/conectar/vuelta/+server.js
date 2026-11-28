@@ -1,18 +1,25 @@
 // Vuelta del ingreso: cambia el código por la llave (no vence) y la guarda en la
 // tabla privada (la base comprueba que quien vuelve es administrador). La llave nunca llega al navegador.
+// Si algo falla, la pantalla muestra el motivo que dio Meta (sin la llave ni el código).
 import { redirect } from '@sveltejs/kit';
 import { META_APP_ID, META_APP_SECRET } from '$app/env/private';
 import { canjear } from '#lib/server/instagram.js';
 
 /** @type {import('./$types').RequestHandler} */
 export async function GET({ locals, url, cookies }) {
-	/** @param {string} aviso @returns {never} */
-	const volver = (aviso) => redirect(303, `/medios/programador?aviso=${aviso}`);
+	/** @param {string} aviso @param {string} [detalle] @returns {never} */
+	const volver = (aviso, detalle) => {
+		const q = new URLSearchParams({ aviso });
+		if (detalle) q.set('detalle', detalle.replace(/[A-Za-z0-9_-]{40,}/g, '…').slice(0, 240));
+		redirect(303, `/medios/programador?${q}`);
+	};
 	const esperado = cookies.get('ig_estado');
 	cookies.delete('ig_estado', { path: '/medios/programador' });
-	if (url.searchParams.get('error')) volver('cancelado');
+	if (url.searchParams.get('error')) volver('cancelado', url.searchParams.get('error_description') ?? url.searchParams.get('error_reason') ?? url.searchParams.get('error') ?? '');
 	const codigo = url.searchParams.get('code') ?? '';
-	if (!codigo || !esperado || url.searchParams.get('state') !== esperado) volver('vencido');
+	if (!codigo) volver('vencido', 'Meta no devolvió el código de ingreso.');
+	if (!esperado) volver('vencido', 'No se encontró la marca de seguridad de la conexión (cookie). Vuelve a tocar «Conectar Instagram» desde esta misma ventana.');
+	if (url.searchParams.get('state') !== esperado) volver('vencido', 'La marca de seguridad no coincide. Vuelve a tocar «Conectar Instagram».');
 	if (!META_APP_ID || !META_APP_SECRET) volver('falta-app');
 	/** @type {Awaited<ReturnType<typeof canjear>>} */
 	let c;
@@ -20,8 +27,9 @@ export async function GET({ locals, url, cookies }) {
 		c = await canjear({ appId: /** @type {string} */ (META_APP_ID), secreto: /** @type {string} */ (META_APP_SECRET), vuelta: `${url.origin}/medios/programador/conectar/vuelta`, codigo, preferida: 'acts29.latinoamerica' });
 	} catch (e) {
 		console.error('instagram: no se pudo conectar', /** @type {Error} */ (e).message);
-		volver('fallo');
+		volver('fallo', /** @type {Error} */ (e).message);
 	}
 	const { error } = await locals.supabase.rpc('redes_guardar', { p_red: 'instagram', p_cuenta: c.cuenta, p_usuario: c.usuario, p_token: c.token, p_vence: c.vence });
-	volver(error ? 'fallo' : 'conectado');
+	if (error) volver('fallo', `No se pudo guardar la conexión: ${error.message}`);
+	volver('conectado');
 }
