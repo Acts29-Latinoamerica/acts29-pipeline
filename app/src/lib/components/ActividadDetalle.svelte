@@ -98,7 +98,7 @@
 				{#if a.drive_folder_id}<a class="btn ghost" href="https://drive.google.com/drive/folders/{a.drive_folder_id}" target="_blank" rel="noopener">Abrir carpeta en el Drive</a>{/if}
 				{#if puedeSubir}<button class="btn ghost" onclick={onEditar}>Editar datos</button>{/if}
 				{#if admin && a.drive_folder_id && drive}
-					<form method="POST" action="?/actualizar" use:enhance={() => { actualizando = true; return async ({ update, result }) => { await update({ reset: false }); actualizando = false; toast(result.type === 'failure' ? result.data?.error ?? 'No se pudo.' : result.data?.ok ?? 'Listo.'); }; }}>
+					<form method="POST" action="?/actualizar" use:enhance={() => { actualizando = true; return async ({ update, result }) => { await update({ reset: false }); actualizando = false; const r = /** @type {any} */ (result); toast(r.type === 'failure' ? r.data?.error ?? 'No se pudo.' : r.data?.ok ?? 'Listo.'); }; }}>
 						<input type="hidden" name="id" value={a.id} /><button class="btn ghost" disabled={actualizando}>{actualizando ? 'Buscando en el Drive…' : 'Actualizar fotos desde el Drive'}</button>
 					</form>
 				{/if}
