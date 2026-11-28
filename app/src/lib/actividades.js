@@ -12,7 +12,7 @@ export const TIPO_ACT = /** @type {Record<string, string>} */ (Object.fromEntrie
 export const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
 // sin tildes, sin mayúsculas y con la puntuación como espacio («Argentina, Buenos Aires»); el guion separador se respeta
-const n = (/** @type {string} */ s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[,;.()_/]+/g, ' ').replace(/\s+/g, ' ').trim();
+const n = (/** @type {string} */ s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[,;.()_/]+/g, ' ').replace(/\s*-\s*/g, ' - ').replace(/\s+/g, ' ').trim();
 
 /** Palabras clave del tipo (en el orden en que se buscan). */
 const CLAVES_TIPO = /** @type {[RegExp, string][]} */ ([
@@ -34,10 +34,18 @@ const VARIANTES = /** @type {[string, string][]} */ ([
 	['rep dom', 'República Dominicana'], ['republica dominicana', 'República Dominicana'], ['dominicana', 'República Dominicana'], ['rd', 'República Dominicana'],
 	['mexico', 'México'], ['mx', 'México'], ['peru', 'Perú'], ['panama', 'Panamá'], ['haiti', 'Haití'], ['puerto rico', 'Puerto Rico'],
 	['el salvador', 'El Salvador'], ['costa rica', 'Costa Rica'], ['trinidad', 'Trinidad y Tobago'], ['guayana francesa', 'Guayana Francesa'],
+	// abreviaturas que aparecen en el Archivo 2018-2023
+	['guate', 'Guatemala'], ['guat', 'Guatemala'], ['gua', 'Guatemala'], ['col', 'Colombia'], ['cdmx', 'México'], ['arg', 'Argentina'], ['uru', 'Uruguay'],
 	...Object.keys(COUNTRY_REGION).map((c) => /** @type {[string, string]} */ ([n(c), c]))
 ]).sort((a, b) => b[0].length - a[0].length);
 
 const MES_ABR = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** Ciudades que identifican el país aunque el nombre no lo diga («2023 Abril - Medellin», «CDMX»). */
+const CIUDAD_PAIS = /** @type {[string, string, string][]} */ ([
+	...Object.values(RG).flatMap((r) => Object.entries(/** @type {any} */ (r).cities ?? {}).flatMap(([pais, cs]) => Object.keys(/** @type {any} */ (cs)).map((c) => /** @type {[string, string, string]} */ ([n(c), c, pais])))),
+	['cdmx', 'Ciudad de México', 'México'], ['barranquilla', 'Barranquilla', 'Colombia'], ['bucaramanga', 'Bucaramanga', 'Colombia'], ['cartagena', 'Cartagena', 'Colombia']
+]).sort((a, b) => b[0].length - a[0].length);
 
 /**
  * Lee el nombre de una carpeta de actividad («Oct - Retiro Uruguay», «03 Mar - Colombia Cali»,
@@ -45,7 +53,10 @@ const MES_ABR = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 
  * @param {string} nombre @param {number | null} anio
  */
 export function leerCarpeta(nombre, anio) {
-	const t = n(nombre);
+	// en el Archivo los nombres empiezan con el año («2019 - Enero - Rep Dom»): se usa como año y se saca
+	const conAnio = n(nombre).match(/^((?:19|20)\d{2})\b\s*-?\s*/);
+	if (conAnio) anio = +conAnio[1];
+	const t = conAnio ? n(nombre).slice(conAnio[0].length).replace(/^-\s*/, '') : n(nombre);
 	// mes: número al principio (1–12) o nombre / abreviatura del mes
 	let mes = null;
 	const num = t.match(/^(\d{1,2})\b/);
@@ -74,6 +85,8 @@ export function leerCarpeta(nombre, anio) {
 		const cat = /** @type {any} */ (RG[COUNTRY_REGION[/** @type {keyof typeof COUNTRY_REGION} */ (pais)]])?.cities?.[pais] ?? {};
 		for (const c of Object.keys(cat)) if (resto.includes(n(c))) ciudad = c;
 	}
+	// sin país pero con una ciudad conocida: la ciudad dice el país
+	if (!pais || (palabraPais === 'cdmx')) for (const [v, c, p] of CIUDAD_PAIS) if (new RegExp(`(^|\\s)${v}(\\s|$)`).test(resto)) { pais = p; ciudad = c; break; }
 	const region = pais ? COUNTRY_REGION[/** @type {keyof typeof COUNTRY_REGION} */ (pais)] : null;
 	/** @type {string[]} */
 	const faltan = [];
