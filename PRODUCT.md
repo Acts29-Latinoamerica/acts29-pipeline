@@ -777,6 +777,8 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - la primera recorrida encontró **82 carpetas**: 69 listas y 13 para revisar;
   - tipo nuevo **«Visita a la región»** (decisión de Facundo) para las carpetas que solo dicen mes y país;
   - las subcarpetas de recibos y gastos no entran a la galería.
+  - **Importación hecha (28 nov 2026):** 69 actividades con 2.623 fotos y videos (93 videos) en 16 países; 57 visitas, 4 retiros, 3 Simeon Trust, 2 evaluaciones (vinculadas), 2 Acts en tu ciudad y 1 conferencia. Quedan 13 «Para revisar» (sin país, sin mes o con dos tipos) y 10 actividades sin fotos (sus carpetas tienen solo documentos).
+  - **Privacidad:** las carpetas de viaje también guardan material de las evaluaciones («Formularios Confidenciales», «Reportes», «Archivos para Evaluadores»). Esas subcarpetas **nunca** pasan a la galería, que ven los miembros de la red. Se revisaron las 2.623 importadas y ninguna venía de ahí. Las fotos se buscan hasta 3 subcarpetas de profundidad; cada actividad tiene el botón «Actualizar fotos desde el Drive».
 
   Pasos que se siguieron para conectarlo:
   - habilitar la **Google Drive API** en Google Cloud (proyecto `pipeline-a29-latinoamerica`);
