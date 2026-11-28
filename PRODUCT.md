@@ -799,6 +799,12 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - se elige el año y se descarga en **PDF en español o en inglés**, con etapas, regiones, tipos, fechas y montos traducidos;
   - mientras no se guarde el cierre de cada año, el pipeline muestra el estado actual.
 - [x] Arreglo (28 nov 2026): las pantallas nuevas (Actividades, Importar, Vista del plantador, Recordatorios, Presupuesto y Reporte) no se desplazaban hacia abajo cuando eran más largas que la pantalla. Ahora todas usan `view scroll`.
+- [x] Medios y marca (28 nov 2026, §9e, entrega 9, primera parte), con el diseño de la maqueta:
+  - **Marca:** logos para descargar con su uso, colores que se copian con un toque, tipografías y resumen de la guía de voz. Las **plantillas de Canva** son una lista que edita un administrador (nombre y enlace de canva.com); todavía está vacía.
+  - **Banco de fotos:** las 2.530 fotos de Actividades, de a 60, con filtros por región y año y «Solo aptas para redes». El administrador marca cada foto como «Apta para redes»; los demás ven la marca.
+  - **Publicaciones en las redes:** el formulario «Historias de la red» insertado, con los botones para abrirlo y copiar el link.
+  - **Programador de publicaciones:** por ahora una pantalla que explica lo que falta: cuenta profesional de Instagram vinculada, app de Meta con su revisión, política de privacidad y auditoría de YouTube.
+- [ ] Programador de publicaciones (§9e): construirlo cuando esté encaminada la revisión de Meta. Mientras tanto, la alternativa es que publique OpenBot.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.
