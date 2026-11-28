@@ -826,7 +826,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - **Falta:** crear las llaves reales y configurarlas en cada bot. Las herramientas del programador de publicaciones se suman cuando exista (§9e).
 - [x] Arreglo (28 nov 2026): los botones de copiar (llave y configuración de bots, emails tipo, colores de marca) tienen un método de respaldo cuando el navegador bloquea el portapapeles. En Bots, la llave y la configuración quedan además en cuadros que se seleccionan al tocarlos.
 - [x] App en español e inglés (28 nov 2026, §14):
-  - **Cómo se elige:** cada persona elige su idioma en *Mi cuenta › Idioma de la app*. Antes de entrar, la pantalla de ingreso usa el idioma del navegador y tiene el botón «View in English / Ver en español».
+  - **Cómo se elige:** cada persona elige su idioma en *Mi cuenta › Idioma de la app*. La app arranca siempre en español; la pantalla de ingreso tiene el botón «View in English» para quien lo prefiera.
   - **Qué se traduce:** todas las pantallas, la ficha, el asistente, los avisos y los mensajes de error; también las fechas, los montos, las etapas, las regiones y los países.
   - **Qué queda como se cargó:** los datos (nombres, notas, próximas acciones, títulos de actividades), las muestras de tipografía de Medios y los emails internos al coordinador. Los emails tipo y el reporte anual siguen eligiendo su idioma aparte, en cada envío o descarga.
   - **Falta:** el PDF del paquete para evaluadores sale solo en español; los recordatorios automáticos al equipo, también.

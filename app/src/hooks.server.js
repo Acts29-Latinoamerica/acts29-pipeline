@@ -12,9 +12,8 @@ const supabase = async ({ event, resolve }) => {
 	const url = PUBLIC_SUPABASE_URL, key = PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 	event.locals.configured = !!(url && key);
 	event.locals.user = null;
-	// idioma: el de la cuenta (lo guarda Mi cuenta en la cookie); antes de entrar, el del navegador
-	const c = event.cookies.get('lang');
-	event.locals.lang = c === 'en' || c === 'es' ? c : /^en\b/i.test(event.request.headers.get('accept-language') ?? '') ? 'en' : 'es';
+	// idioma: español por defecto; inglés solo si la persona lo eligió (Mi cuenta o el botón del ingreso)
+	event.locals.lang = event.cookies.get('lang') === 'en' ? 'en' : 'es';
 	if (!url || !key) {
 		if (!event.url.pathname.startsWith('/configurar')) redirect(303, '/configurar');
 		return resolve(event);
