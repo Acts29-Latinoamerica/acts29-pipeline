@@ -6,6 +6,7 @@ import { listar, listarVarios, esCarpeta, esMedio } from './drive.js';
 import { leerCarpeta } from '#lib/actividades.js';
 
 const SALTEAR = /documentos de viaje|template|plantilla/i;
+const NO_GALERIA = /recibo|factura|comprobante|gasto|presupuesto|boleto|pasaje|document/i;
 const anioDe = (/** @type {string} */ s) => { const m = s.match(/\b(20\d{2})\b/); return m ? +m[1] : null; };
 
 /**
@@ -66,7 +67,8 @@ export async function escanear(raiz) {
  */
 export async function mediosDe(carpetas) {
 	const nivel1 = await listarVarios(carpetas);
-	const subs = nivel1.filter(esCarpeta);
+	// las subcarpetas de recibos y gastos no son fotos de la actividad (van a Presupuesto, no a la galería)
+	const subs = nivel1.filter(esCarpeta).filter((s) => !NO_GALERIA.test(s.name));
 	const nivel2 = subs.length ? await listarVarios(subs.map((s) => s.id)) : [];
 	/** @type {Record<string, any[]>} */
 	const por = Object.fromEntries(carpetas.map((c) => [c, []]));

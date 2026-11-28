@@ -10,12 +10,13 @@ export const TIPOS_ACT = /** @type {const} */ ([
 export const TIPO_ACT = /** @type {Record<string, string>} */ (Object.fromEntries(TIPOS_ACT));
 export const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
-const n = (/** @type {string} */ s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+// sin tildes, sin mayúsculas y con la puntuación como espacio («Argentina, Buenos Aires»); el guion separador se respeta
+const n = (/** @type {string} */ s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[,;.()_/]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Palabras clave del tipo (en el orden en que se buscan). */
 const CLAVES_TIPO = /** @type {[RegExp, string][]} */ ([
 	[/\bacts en tu ciudad\b|\baetc\b/, 'acts_en_tu_ciudad'],
-	[/\bsimeon( trust)?\b|\bcst\b/, 'simeon_trust'],
+	[/\bsimeon ?(trust)?\b|\bcst\b/, 'simeon_trust'],
 	[/\brlt\b/, 'rlt_meeting'],
 	[/\bassessment\b|\bevaluacion(es)?\b/, 'assessment'],
 	[/\bnombramiento\b/, 'appointment'],
