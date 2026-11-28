@@ -64,7 +64,7 @@
 			<nav class="nav" aria-label="Secciones">
 				{#each groups as g (g.id)}
 					<a href={groupHref(g)} aria-current={group?.id === g.id ? 'page' : undefined} data-sveltekit-preload-data="tap">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">{@html ICONS[/** @type {keyof typeof ICONS} */ (g.id)]}</svg><span>{g.label}</span>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">{@html ICONS[/** @type {keyof typeof ICONS} */ (g.id)]}</svg><span>{g.label}</span>{#if g.id === 'pipe' && data.mensajesNuevos}<i class="punto" aria-label="{data.mensajesNuevos} mensajes nuevos"></i>{/if}
 					</a>
 				{/each}
 			</nav>
@@ -86,7 +86,7 @@
 		{#if group && group.views.length > 1}
 			<div class="subnav" role="tablist" aria-label="Sub-secciones">
 				{#each group.views as v (v)}
-					<a role="tab" href={VIEWS[/** @type {keyof typeof VIEWS} */ (v)].href} aria-selected={v === current} aria-current={v === current ? 'page' : undefined}>{VIEWS[/** @type {keyof typeof VIEWS} */ (v)].label}</a>
+					<a role="tab" href={VIEWS[/** @type {keyof typeof VIEWS} */ (v)].href} aria-selected={v === current} aria-current={v === current ? 'page' : undefined}>{VIEWS[/** @type {keyof typeof VIEWS} */ (v)].label}{#if v === 'planter' && data.mensajesNuevos} <b class="cuenta-nuevos">{data.mensajesNuevos}</b>{/if}</a>
 				{/each}
 			</div>
 		{/if}

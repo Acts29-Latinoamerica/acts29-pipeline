@@ -39,6 +39,11 @@ header .logo-link{display:flex;align-items:center}
 .nav a[aria-current="page"]{background:rgba(240,240,232,.1);color:var(--ink);box-shadow:inset 0 -2px 0 var(--gold)}
 .subnav a{padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
 .subnav a[aria-current="page"]{background:var(--gold);color:var(--deep);border-color:var(--gold)}
+/* Mensajes nuevos de plantadores */
+.nav a{position:relative}
+.nav .punto{position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--gold-2);box-shadow:0 0 0 2px var(--navy,#00263B)}
+.cuenta-nuevos{margin-left:6px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--gold-2);color:var(--deep);font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.subnav a[aria-current="page"] .cuenta-nuevos{background:var(--deep);color:var(--gold-2)}
 .me{overflow:hidden}
 .me-foto{width:100%;height:100%;object-fit:cover;display:block}
 /* Aire entre la fila de secciones y la de sub-pestañas */

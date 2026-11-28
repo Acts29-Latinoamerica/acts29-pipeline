@@ -4,8 +4,11 @@
 	import { sb } from '#lib/supabase-browser.js';
 	import { toast } from '#lib/ui.svelte.js';
 
-	/** @type {{ church: any, onclose: () => void, onsaved: (c: any) => void }} */
-	let { church, onclose, onsaved } = $props();
+	/**
+	 * `guardar`: forma de guardar distinta de la del equipo (el plantador usa mi_direccion_iglesia).
+	 * @type {{ church: any, onclose: () => void, onsaved: (c: any) => void, guardar?: (patch: any) => PromiseLike<{ error: any }>, nota?: string }}
+	 */
+	let { church, onclose, onsaved, guardar, nota } = $props();
 
 	let value = $state('');
 	/** @type {{ main: string, sec: string, text: string, lat: number, lng: number, place_id: string }[]} */
@@ -70,7 +73,7 @@
 		if (!selected) { status = 'warn'; input?.focus(); return; }
 		saving = true;
 		const patch = { address_text: selected.text, address_lat: selected.lat, address_lng: selected.lng, address_place_id: selected.place_id };
-		const { error } = await sb().from('churches').update(patch).eq('id', church.id);
+		const { error } = await (guardar ? guardar(patch) : sb().from('churches').update(patch).eq('id', church.id));
 		saving = false;
 		if (error) { toast('No se pudo guardar la dirección. Intenta de nuevo.'); return; }
 		toast(`Dirección guardada y ubicada en el mapa: ${selected.text}`);
@@ -117,7 +120,7 @@
 					{:else}Escribe la calle y el número, y elige la dirección de la lista.{/if}
 				</div>
 			</div>
-			<p class="g-note span2" style="margin:0">{church.address_text && church.address_lat == null ? 'La dirección actual vino escrita a mano y no coincide con un lugar del mapa. Búscala y elígela de la lista. ' : ''}También la podrán actualizar sus pastores desde «Mi perfil».</p>
+			<p class="g-note span2" style="margin:0">{church.address_text && church.address_lat == null ? 'La dirección actual vino escrita a mano y no coincide con un lugar del mapa. Búscala y elígela de la lista. ' : ''}{nota ?? 'También la podrán actualizar sus pastores desde «Mi perfil».'}</p>
 			<div class="span2" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
 				<button type="button" class="btn ghost" onclick={close}>Cancelar</button>
 				<button class="btn" type="submit" disabled={saving}>{saving ? 'Guardando…' : 'Guardar dirección'}</button>

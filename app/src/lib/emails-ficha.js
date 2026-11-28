@@ -121,6 +121,34 @@ If you have questions about Acts 29 or the assessment process, let me know. We'r
 		}
 	},
 	{
+		id: 'acceso', grupo: 'progreso', name: 'Tu acceso a la app', nameEn: 'Your access to the app', to: 'persona', etapas: ['rec', 'ent', 'ass', 'c1', 'c2'],
+		nota: 'Antes, invítalo desde «Lo que ve en la app» para que su email tenga acceso.',
+		es: {
+			subj: () => 'Sigue tu proceso en la app de Acts 29 América Latina',
+			body: () => `Hola, {nombre}:
+
+Desde ahora puedes seguir tu proceso con Acts 29 en nuestra app. Ahí vas a ver en qué etapa estás, cuál es tu próximo paso y para cuándo, el estado de tus formularios y los documentos que te pidamos. También puedes escribirme por ahí y agendar una reunión conmigo.
+
+Entra aquí: https://app.acts29latinos.com
+
+Usa este mismo email: puedes entrar con tu cuenta de Google o pedir un link que te llega por email. No hace falta contraseña.
+
+Cualquier duda, escríbeme.`
+		},
+		en: {
+			subj: () => 'Follow your process in the Acts 29 Latin America app',
+			body: () => `Hi {nombre},
+
+From now on you can follow your Acts 29 process in our app. There you'll see which stage you're in, your next step and its due date, the status of your forms and any documents we ask for. You can also message me there and schedule a meeting with me.
+
+Log in here: https://app.acts29latinos.com
+
+Use this same email address: you can sign in with your Google account or request a link sent to your email. No password needed.
+
+If you have any questions, write to me.`
+		}
+	},
+	{
 		id: 'zoom', grupo: 'progreso', name: 'Invitación a una llamada', nameEn: 'Invitation to a call', to: 'persona', etapas: ['rec', 'ent', 'ass'],
 		es: {
 			subj: () => '¿Conversamos esta semana?',

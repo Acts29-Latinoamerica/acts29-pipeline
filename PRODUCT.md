@@ -716,6 +716,30 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - Muestra un resumen con el cronograma y los avisos (menos de 4 meses, menos de 3 evaluadores, quiénes no tienen acceso o lugar sin definir) y la crea como **borrador**, con aplicantes, evaluadores, logística y checklist.
   - Los evaluadores nuevos con email quedan **invitados con el rol de evaluador**: entran a la app con ese email. A los que no tienen email hay que invitarlos a mano.
   - El formulario anterior sigue como «O cargarla a mano» (sirve para cargar evaluaciones ya realizadas).
+- [x] Vista del plantador (28 nov 2026, §7, entrega 4):
+  - **El plantador** entra a `/plantador` y ve solo lo suyo:
+    - su camino por las etapas y el paso de Assessment;
+    - su próximo paso y su fecha, si le toca a él (si no, «Facundo está revisando tu proceso»);
+    - sus condiciones, si está en Cohort 1, y el estado de sus formularios;
+    - su iglesia, donde carga «dónde se reúnen» con el buscador de direcciones;
+    - los documentos que le pedimos, para subirlos;
+    - el botón para agendar una reunión y los mensajes con el coordinador.
+  - **No recomendado o en pausa:** ve el mensaje pastoral (el de siempre o uno propio), las áreas de crecimiento que el coordinador decide compartir y la fecha posible de reevaluación. Nunca ve notas internas, informes ni red flags.
+  - **El equipo** usa *Pipeline › Vista del plantador*:
+    - la bandeja de mensajes, con los no leídos primero y un aviso en el menú;
+    - la vista previa de cualquier persona, tal como la ve ella;
+    - la invitación a la app: si ya tiene cuenta queda vinculada al momento, y si no, al entrar con su email;
+    - los documentos que se le piden y lo que se comparte si no fue recomendado.
+  - **En la ficha:**
+    - «Escribirle» abre la conversación y puede avisarle por email desde el Gmail de quien escribe;
+    - «Lo que ve en la app» lleva a su vista;
+    - la plantilla nueva «Tu acceso a la app» le explica cómo entrar.
+  - **Documentos (§6, solo equipo):**
+    - los administradores suben PDF del portal, informes u otros, y se ven también los que entregó el plantador;
+    - quedan en un almacenamiento privado de Supabase (tope de 15 MB por archivo) y se abren con un enlace temporal.
+  - Mensajes, documentos e invitaciones quedan en el historial; un mensaje cuenta como contacto.
+  - Probado en la base con un plantador inventado: solo ve su ficha, sus mensajes y lo que se le pidió; no ve «Solo equipo», historial, evaluaciones ni documentos del equipo; no puede escribir como equipo ni editar su ficha.
+  - «Mi perfil» ya no aparece para quien está en proceso: es para pastores de iglesias miembro.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.

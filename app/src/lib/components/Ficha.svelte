@@ -7,6 +7,8 @@
 	import { downloadPDF } from '#lib/pdf.js';
 	import FichaAcciones from './FichaAcciones.svelte';
 	import FichaEmail from './FichaEmail.svelte';
+	import FichaDocumentos from './FichaDocumentos.svelte';
+	import Conversacion from './Conversacion.svelte';
 	import { LINKS } from '#lib/emails-ficha.js';
 	import { invalidateAll } from '$app/navigation';
 	import { alertasDe, TIPOS } from '#lib/alertas.js';
@@ -110,7 +112,10 @@
 	const MOTIVOS = { abandono: 'Abandonó el pipeline', transicion: 'Transición / ex pastor', establecida: 'Pasó a miembro de iglesia establecida', pausa: 'En pausa', no_recomendado: 'No recomendado' };
 	let guardando = $state(false);
 	let emailAbierto = $state(false);
-	$effect(() => { id; emailAbierto = false; });
+	let chatAbierto = $state(false);
+	let cuenta = $state('');
+	$effect(() => { id; emailAbierto = false; chatAbierto = false; });
+	onMount(() => { sb().auth.getUser().then(({ data: u }) => (cuenta = u.user?.email ?? '')); });
 	/** @type {''|'accion'|'etapa'|'datos'} */
 	let modo = $state('');
 	let salidaAbierta = $state(false);
@@ -309,12 +314,18 @@
 					<div class="box"><h5>Acciones</h5>
 						<FichaAcciones {p} bind:modo onCambio={() => load(p.id).then(() => invalidateAll())} />
 						<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-							<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) modo = ''; }}>Email tipo</button>
+							<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) { modo = ''; chatAbierto = false; } }}>Email tipo</button>
+							{#if p.stage}<button class="btn" class:ghost={!chatAbierto} onclick={() => { chatAbierto = !chatAbierto; if (chatAbierto) { modo = ''; emailAbierto = false; } }}>Escribirle</button>{/if}
+							{#if p.stage}<a class="btn ghost" href="/plantador?id={p.id}">Lo que ve en la app</a>{/if}
 							<a class="btn ghost" href={LINKS.agenda} target="_blank" rel="noopener">Agenda de llamadas</a>
-							<button class="btn ghost" aria-disabled="true" onclick={soon}>Escribirle</button>
 						</div>
 						{#if emailAbierto}<FichaEmail {p} onCambio={() => load(p.id)} onCerrar={() => (emailAbierto = false)} />{/if}
-						<p class="empty-note" style="margin-top:8px">Los mensajes dentro de la app llegan con la vista del plantador.</p></div>
+						{#if chatAbierto}
+							<div class="chat">
+								{#if !p.user_id}<p class="empty-note">Todavía no tiene acceso a la app: verá los mensajes cuando entre. Invítalo desde «Lo que ve en la app».</p>{/if}
+								<Conversacion personId={p.id} equipo plantador={{ first_name: p.first_name, email: p.email }} cuenta={cuenta} onLeido={() => invalidateAll()} />
+							</div>
+						{/if}</div>
 				{/if}
 
 				{#if caps.seesPrivate && priv}
@@ -330,9 +341,7 @@
 							<div class="tabs" role="tablist">{#each QTABS as t (t.id)}<button role="tab" aria-selected={qtab === t.id} onclick={() => (qtab = t.id)}>{t.name}</button>{/each}</div>
 							{#key qtab}<ol class="qlist">{#each priv[QTABS.find((t) => t.id === qtab)?.k ?? 'questions_call'] ?? [] as q, i}<li style="animation-delay:{i * 60}ms">{q}</li>{:else}<li class="empty">Sin preguntas todavía.</li>{/each}</ol>{/key}
 						</div>
-						<div class="docs"><h6>Documentos</h6>
-							<p class="empty" style="font-size:12.5px;color:var(--muted);font-style:italic">Todavía no hay documentos. Subir los PDF del portal y los informes de evaluación llega en una próxima entrega.</p>
-						</div>
+						<FichaDocumentos personId={p.id} admin={caps.admin} />
 						<div class="t-actions">
 							{#if priv.red_flags?.length || priv.internal_notes}
 								<div class="locked"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>
@@ -361,4 +370,5 @@
 	.dash-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 	.dash-form { display: grid; gap: 10px; margin-top: 12px; }
 	.dash-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+	.chat { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
 </style>
