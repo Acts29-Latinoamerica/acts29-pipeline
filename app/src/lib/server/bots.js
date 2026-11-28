@@ -1,0 +1,78 @@
+// 17b Paso 4: herramientas para los bots (OpenBot, BrokBot, Claude). Las expone la API (/api/v1)
+// y el servidor MCP (/api/mcp). La llave y el nivel los revisa la base (bot_herramienta).
+import { createClient } from '@supabase/supabase-js';
+import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/public';
+
+const REGIONES = ['mex', 'car', 'cam', 'atl', 'and', 'cs'];
+const ETAPAS = ['rec', 'ent', 'ass', 'c1', 'c2'];
+const lista = { type: 'array', items: { type: 'string' } };
+
+/** Herramientas: nombre, qué hace, qué nivel pide y qué recibe (JSON Schema). */
+export const HERRAMIENTAS = [
+	{
+		name: 'buscar_personas', nivel: 'lectura',
+		description: 'Busca personas del pipeline de Acts 29 América Latina. Devuelve etapa, próxima acción, responsable y fecha límite de cada una.',
+		inputSchema: { type: 'object', properties: {
+			texto: { type: 'string', description: 'Nombre, ciudad, país o iglesia' },
+			region: { type: 'string', enum: REGIONES, description: 'mex México, car Caribe, cam Centroamérica, atl Atlántico, and Andina, cs Cono Sur' },
+			etapa: { type: 'string', enum: ETAPAS, description: 'rec Reclutamiento, ent Entrenamiento, ass Assessment, c1 Condiciones/Cohort 1, c2 Cohort 2' },
+			estado: { type: 'string', enum: ['active', 'paused', 'not_recommended', 'former_member', 'archived'], description: 'Por defecto, solo las activas' },
+			solo_vencidas: { type: 'boolean', description: 'Solo las que tienen la próxima acción vencida' },
+			limite: { type: 'integer', minimum: 1, maximum: 200 }
+		} }
+	},
+	{
+		name: 'ver_ficha', nivel: 'lectura',
+		description: 'La ficha completa de una persona: contacto, familia, iglesia, proceso, formularios e historial reciente. Con nivel «lectura_equipo» incluye «Solo equipo» (resúmenes, fortalezas, áreas de crecimiento, preguntas y red flags).',
+		inputSchema: { type: 'object', properties: { id: { type: 'integer', description: 'id de la persona (sale de buscar_personas)' } }, required: ['id'] }
+	},
+	{
+		name: 'trabados', nivel: 'lectura',
+		description: 'Personas activas con la próxima acción vencida o más de 15 días sin contacto, con quién tiene que actuar.',
+		inputSchema: { type: 'object', properties: { limite: { type: 'integer', minimum: 1, maximum: 200 } } }
+	},
+	{
+		name: 'evaluaciones', nivel: 'lectura',
+		description: 'Evaluaciones presenciales con sus aplicantes y evaluadores. Por defecto solo las próximas.',
+		inputSchema: { type: 'object', properties: { solo_proximas: { type: 'boolean' } } }
+	},
+	{
+		name: 'actividades', nivel: 'lectura',
+		description: 'Actividades de la red (conferencias, retiros, visitas…) con cantidad de fotos y carpeta del Drive.',
+		inputSchema: { type: 'object', properties: { region: { type: 'string', enum: REGIONES }, anio: { type: 'string', description: 'Por ejemplo 2026' }, limite: { type: 'integer', minimum: 1, maximum: 200 } } }
+	},
+	{
+		name: 'fotos_aptas', nivel: 'lectura',
+		description: 'Fotos del banco marcadas «Apta para redes» (se pueden publicar), con su enlace al Drive de Acts 29.',
+		inputSchema: { type: 'object', properties: { region: { type: 'string', enum: REGIONES }, actividad: { type: 'integer' }, limite: { type: 'integer', minimum: 1, maximum: 200 } } }
+	},
+	{
+		name: 'guardar_resumen', nivel: 'escritura',
+		description: 'Guarda en «Solo equipo» de una ficha lo que preparó la IA: resumen biográfico, lo relevante de los formularios, fortalezas, áreas de crecimiento y preguntas. Queda marcado «Preparado con IA · revisar antes de usar». Solo se cambian los campos que se mandan.',
+		inputSchema: { type: 'object', properties: {
+			id: { type: 'integer' }, resumen_biografico: { type: 'string' }, lo_relevante_de_formularios: lista, fortalezas: lista, areas_de_crecimiento: lista,
+			preguntas_llamada: lista, preguntas_formularios: lista, preguntas_evaluacion: lista
+		}, required: ['id'] }
+	},
+	{
+		name: 'agregar_nota', nivel: 'escritura',
+		description: 'Agrega una nota al historial de una ficha, firmada con el nombre del bot.',
+		inputSchema: { type: 'object', properties: { id: { type: 'integer' }, texto: { type: 'string' } }, required: ['id', 'texto'] }
+	}
+];
+
+/** La llave del encabezado «Authorization: Bearer a29_…». @param {Request} req */
+export const llaveDe = (req) => (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+
+/**
+ * Ejecuta una herramienta con la llave del bot. Devuelve { ok, datos } o { ok: false, error, estado }.
+ * @param {string} llave @param {string} herramienta @param {any} args
+ */
+export async function llamar(llave, herramienta, args) {
+	if (!/^a29_[0-9a-f]{48}$/.test(llave)) return { ok: false, estado: 401, error: 'Falta la llave del bot (Authorization: Bearer a29_…).' };
+	if (!HERRAMIENTAS.some((h) => h.name === herramienta)) return { ok: false, estado: 404, error: `Herramienta desconocida: ${herramienta}` };
+	const db = createClient(/** @type {string} */ (PUBLIC_SUPABASE_URL), /** @type {string} */ (PUBLIC_SUPABASE_PUBLISHABLE_KEY), { auth: { persistSession: false, autoRefreshToken: false } });
+	const { data, error } = await db.rpc('bot_herramienta', { p_llave: llave, p_herramienta: herramienta, p_args: args ?? {} });
+	if (error) return { ok: false, estado: error.code === '42501' ? 403 : 400, error: error.message };
+	return { ok: true, datos: data };
+}

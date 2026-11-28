@@ -812,6 +812,18 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - La barra «Descartar / Guardar cambios» queda siempre visible, arriba del menú en el celular.
   - **Invitar:** «Invitar a la app» en la ficha (Acciones) da el rol que corresponde: miembro a los pastores de iglesias miembro y plantador a quien está en proceso.
   - Probado en la base con un pastor inventado: rol miembro; registra solo lo que cambió (guardar dos veces lo mismo no deja nada); no puede cambiar su etapa ni la región de su iglesia, ni ver otras fichas.
+- [x] API y servidor MCP para los bots (28 nov 2026, 17b Paso 4), en *Gestión › Bots*.
+  - **Llaves:** una por bot (OpenBot, BrokBot, Claude…). Se muestra una sola vez y en la base se guarda solo su huella (sha256). Se cambia de nivel o se revoca al momento.
+  - **Tres niveles:**
+    - «Lectura»: pipeline, evaluaciones, actividades y fotos aptas, sin «Solo equipo»;
+    - «Lectura con Solo equipo»;
+    - «Lectura y escritura»: además guarda resúmenes de IA en «Solo equipo», marcados «Preparado con IA · revisar antes de usar», y notas firmadas en el historial.
+  - **Herramientas:** `buscar_personas`, `ver_ficha`, `trabados`, `evaluaciones`, `actividades`, `fotos_aptas`, `guardar_resumen` y `agregar_nota`.
+  - **Puertas:** MCP en `/api/mcp` (Streamable HTTP, para Claude) y API en `POST /api/v1/{herramienta}` (OpenBot y BrokBot), las dos con `Authorization: Bearer a29_…`.
+  - **Control:** toda la seguridad está en la base (`bot_herramienta`): comprueba la llave y el nivel, limita a 120 llamadas por minuto y registra cada llamada (el registro se ve en la pantalla).
+  - Las fichas de ejemplo quedan afuera.
+  - **Probado:** en la base (lectura sin «Solo equipo», escritura bloqueada, llave falsa rechazada, el anónimo no ve las llaves) y de punta a punta contra la app local, con 10 pruebas de MCP y API usando una llave temporal que se borró al terminar.
+  - **Falta:** crear las llaves reales y configurarlas en cada bot. Las herramientas del programador de publicaciones se suman cuando exista (§9e).
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.

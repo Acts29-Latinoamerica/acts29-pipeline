@@ -16,12 +16,13 @@ export const VIEWS = {
 	report: { href: '/reporte', label: 'Reporte anual' },
 	sync: { href: '/sincronizacion', label: 'Sincronización' },
 	reminders: { href: '/recordatorios', label: 'Recordatorios' },
+	bots: { href: '/bots', label: 'Bots' },
 	profile: { href: '/perfil', label: 'Mi perfil' }
 };
 
 /** @type {Record<Role, (keyof typeof VIEWS)[]>} */
 const BY_ROLE = {
-	admin: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'budget', 'report', 'sync', 'reminders'],
+	admin: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'budget', 'report', 'sync', 'reminders', 'bots'],
 	region_leader: ['map', 'people', 'evals', 'archive', 'acts', 'budget', 'media'],
 	evaluator: ['map', 'people', 'evals', 'archive'],
 	member: ['map', 'acts', 'media'],
@@ -34,7 +35,7 @@ export const GROUPS = [
 	{ id: 'pipe', label: 'Pipeline', views: ['people', 'evals', 'planter', 'archive'] },
 	{ id: 'acts', label: 'Actividades', views: ['acts'] },
 	{ id: 'media', label: 'Medios', views: ['media'] },
-	{ id: 'admin', label: 'Gestión', views: ['budget', 'report', 'sync', 'reminders'] }
+	{ id: 'admin', label: 'Gestión', views: ['budget', 'report', 'sync', 'reminders', 'bots'] }
 ];
 
 /**
