@@ -2,6 +2,8 @@
 // y el servidor MCP (/api/mcp). La llave y el nivel los revisa la base (bot_herramienta).
 import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/public';
+import { RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO } from '$app/env/private';
+import { enviarResend } from '#lib/server/recordatorios.js';
 
 const REGIONES = ['mex', 'car', 'cam', 'atl', 'and', 'cs'];
 const ETAPAS = ['rec', 'ent', 'ass', 'c1', 'c2'];
@@ -58,6 +60,27 @@ export const HERRAMIENTAS = [
 		name: 'agregar_nota', nivel: 'escritura',
 		description: 'Agrega una nota al historial de una ficha, firmada con el nombre del bot.',
 		inputSchema: { type: 'object', properties: { id: { type: 'integer' }, texto: { type: 'string' } }, required: ['id', 'texto'] }
+	},
+	{
+		name: 'listar_publicaciones', nivel: 'lectura',
+		description: 'Publicaciones del programador de redes (Instagram y la página de Facebook): para revisar, programadas, publicadas y con error, con fecha, texto y enlace.',
+		inputSchema: { type: 'object', properties: {
+			estado: { type: 'string', enum: ['borrador', 'revisar', 'programada', 'publicando', 'publicada', 'error'] },
+			red: { type: 'string', enum: ['instagram', 'facebook'] },
+			desde: { type: 'string', description: 'Fecha AAAA-MM-DD' }, hasta: { type: 'string', description: 'Fecha AAAA-MM-DD' },
+			limite: { type: 'integer', minimum: 1, maximum: 200 }
+		} }
+	},
+	{
+		name: 'crear_publicacion', nivel: 'escritura',
+		description: 'Carga una publicación en el programador, en estado «Para revisar» y firmada con el nombre del bot. No se publica sola: un administrador la revisa, la aprueba y elige la hora. Solo con fotos del banco marcadas «Apta para redes» (usa fotos_aptas para obtener los archivo_drive). Texto en español, de «tú», con el hashtag #Acts29AL.',
+		inputSchema: { type: 'object', properties: {
+			redes: { type: 'array', items: { type: 'string', enum: ['instagram', 'facebook'] }, description: 'Por defecto, solo Instagram' },
+			tipo: { type: 'string', enum: ['post', 'carrusel', 'historia'], description: 'post: 1 foto; carrusel: de 2 a 10; historia: 1 foto' },
+			texto: { type: 'string', description: 'Hasta 2200 caracteres' },
+			fotos: lista,
+			programada_para: { type: 'string', description: 'Fecha y hora sugerida, ISO 8601 (opcional; la confirma el administrador)' }
+		}, required: ['tipo', 'fotos'] }
 	}
 ];
 
@@ -74,5 +97,10 @@ export async function llamar(llave, herramienta, args) {
 	const db = createClient(/** @type {string} */ (PUBLIC_SUPABASE_URL), /** @type {string} */ (PUBLIC_SUPABASE_PUBLISHABLE_KEY), { auth: { persistSession: false, autoRefreshToken: false } });
 	const { data, error } = await db.rpc('bot_herramienta', { p_llave: llave, p_herramienta: herramienta, p_args: args ?? {} });
 	if (error) return { ok: false, estado: error.code === '42501' ? 403 : 400, error: error.message };
+	// lo que carga un bot queda «Para revisar»: se avisa al coordinador
+	if (herramienta === 'crear_publicacion' && RESEND_API_KEY && RESEND_REPLY_TO) {
+		const texto = `Un bot cargó una publicación para revisar en el programador de redes (`+ ((/** @type {any} */ (data)?.redes ?? []).join(' y ') || 'Instagram') + `).\n\nRevísala, apruébala y elige la hora en https://app.acts29latinos.com/medios/programador`;
+		await enviarResend({ clave: RESEND_API_KEY, from: /** @type {string} */ (RESEND_FROM), to: [RESEND_REPLY_TO], asunto: 'Publicación para revisar', texto, html: `<p>${texto.replace(/\n/g, '<br>')}</p>` }).catch(() => {});
+	}
 	return { ok: true, datos: data };
 }

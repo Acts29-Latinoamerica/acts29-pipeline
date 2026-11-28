@@ -831,7 +831,18 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - **Falta:** conectar la página. americalatina@acts29.com resultó ser el email del Instagram de la red (unido al Facebook de Facundo), no un Facebook aparte. La página «Acts29 Latinoamérica» (`facebook.com/acts29latinoamerica`, id `1374411766202277`) es «propiedad de personas individuales» que todavía no identificamos.
     - **Pedido de acceso:** el 28 nov 2026 se pidió acceso compartido desde el portfolio «Acts 29 America Latina», solo para contenido y estadísticas. Queda pendiente hasta que alguien que administre la página lo acepte.
     - **Cuando lo acepten:** en el portfolio, *Páginas › Acts29 Latinoamérica › Asignar personas*, dar a Facundo acceso a contenido. Después, «Conectar Facebook» en el programador.
-  - **Después:** YouTube y las herramientas para bots (listar y crear «para revisar»).
+  - **Después:** YouTube.
+- [x] Herramientas de los bots para el programador (28 nov 2026). Ahora son 10:
+  - **`listar_publicaciones`** (lectura): la cola y lo publicado, con filtros por estado, red y fechas.
+  - **`crear_publicacion`** (escritura):
+    - carga un post, carrusel o historia en **«Para revisar»**, firmado con el bot, para Instagram, Facebook o las dos;
+    - solo acepta fotos del banco marcadas «Apta para redes»;
+    - nunca queda programada: un administrador la abre, la app copia las fotos del Drive a la carpeta pública, y el administrador la aprueba con «Revisé…» y elige la hora;
+    - avisa por email a americalatina@acts29.com.
+  - **Probado en la base** con una llave temporal, después revocada. Todo dentro de una transacción que se deshizo, así que no quedó ninguna publicación ni foto marcada. Se comprobó:
+    - crea una fila por red, en «Para revisar» y sin aprobación;
+    - rechaza fotos no aptas;
+    - una llave de «Lectura» no puede crear.
 - [x] Mi perfil (28 nov 2026, §6.2), para los pastores de iglesias miembro (establecidas y Cohort 2) con cuenta vinculada:
   - **Qué editan:** sus datos (nombre, WhatsApp, nacimiento, dirección), su familia (esposa con email y teléfono, e hijos que se agregan y quitan), su iglesia (nombre, ciudad, teléfono, web, horario, asistencia, ancianos y dirección con el buscador) y las redes (las suyas y las de la iglesia). País y región los define el equipo.
   - Si comparte la iglesia con otros pastores, lo avisa: los datos de la iglesia son de todos.

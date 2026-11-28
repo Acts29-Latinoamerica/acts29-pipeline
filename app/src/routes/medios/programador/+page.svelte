@@ -55,7 +55,7 @@
 	const diasSemana = $derived([...Array(7)].map((_, i) => new Intl.DateTimeFormat(loc(), { weekday: 'short' }).format(new Date(2024, 0, 1 + i))));
 
 	// ---------- editor ----------
-	/** @typedef {{ id: number | null, tipo: string, texto: string, medios: { ruta: string, tipo: 'img' | 'video', origen: string, medio_id?: number }[], fecha: string, confirmo: boolean, red: string, redes: string[] }} Editor */
+	/** @typedef {{ id: number | null, tipo: string, texto: string, medios: { ruta?: string, drive_file_id?: string, tipo: 'img' | 'video', origen: string, medio_id?: number }[], fecha: string, confirmo: boolean, red: string, redes: string[] }} Editor */
 	let ed = $state(/** @type {Editor | null} */ (null));
 	let subiendo = $state(0);
 	let elegirBanco = $state(false);
@@ -71,7 +71,27 @@
 	function editar(/** @type {any} */ p) {
 		if (p.estado === 'publicada' || p.estado === 'publicando') return;
 		ed = { id: p.id, tipo: p.tipo, texto: p.texto ?? '', medios: (p.medios ?? []).map((/** @type {any} */ m) => ({ ...m })), fecha: p.programada_para ? aLocal(p.programada_para) : manana(), confirmo: false, red: p.red ?? 'instagram', redes: [p.red ?? 'instagram'] };
+		importarDelBanco();
 	}
+
+	/** Lo que carga un bot trae fotos del banco como referencia al Drive: al abrirla, se copian a la carpeta pública @returns {Promise<void>} */
+	async function importarDelBanco() {
+		const lista = ed?.medios ?? [];
+		for (let i = 0; i < lista.length; i++) {
+			const m = lista[i];
+			if (m.ruta || !m.drive_file_id || !ed) continue;
+			subiendo++;
+			try {
+				const r = await fetch(`/api/drive/medio/${encodeURIComponent(m.drive_file_id)}?tam=1440`);
+				if (!r.ok) throw new Error(String(r.status));
+				const ruta = await subirBlob(await aJpeg(await r.blob(), ed.tipo), 'img', 'jpg');
+				if (ed) ed.medios[i] = { ruta, tipo: 'img', origen: 'banco', ...(m.medio_id ? { medio_id: m.medio_id } : {}) };
+			} catch (err) { toast(t('No se pudo traer la foto: {e}', { e: err instanceof Error ? err.message : String(err) })); }
+			finally { subiendo--; }
+		}
+	}
+	/** Miniatura de un archivo, esté ya en la carpeta pública o todavía en el Drive @param {any} m */
+	const mini = (m) => (m?.ruta ? urlDe(m.ruta) : m?.drive_file_id ? `/api/drive/medio/${encodeURIComponent(m.drive_file_id)}?tam=300` : '');
 
 	const aceptaVideo = $derived(ed ? ed.tipo !== 'post' : false);
 	const aceptaFoto = $derived(ed ? ed.tipo !== 'reel' : false);
@@ -193,7 +213,7 @@
 					{#each /** @type {any[]} */ (lista) as p (p.id)}
 						<article class="pg-item">
 							<button type="button" class="pg-mini" onclick={() => editar(p)} disabled={p.estado === 'publicada' || p.estado === 'publicando'} aria-label={t('Editar publicación')}>
-								{#if p.medios?.[0]?.tipo === 'img'}<img src={urlDe(p.medios[0].ruta)} alt="" loading="lazy" />{:else if p.medios?.[0]}<span>▶</span>{:else}<span>—</span>{/if}
+								{#if p.medios?.[0]?.tipo === 'img'}<img src={mini(p.medios[0])} alt="" loading="lazy" />{:else if p.medios?.[0]}<span>▶</span>{:else}<span>—</span>{/if}
 								{#if p.medios?.length > 1}<i>{p.medios.length}</i>{/if}
 							</button>
 							<div class="pg-cuerpo">
@@ -251,9 +271,9 @@
 
 					<div class="pg-lbl">{t('Fotos y videos')} <small>{ed.medios.length}/{maximo}</small></div>
 					<div class="pg-medios">
-						{#each ed.medios as m, i (m.ruta)}
+						{#each ed.medios as m, i (m.ruta ?? m.drive_file_id)}
 							<div class="pg-medio">
-								{#if m.tipo === 'img'}<img src={urlDe(m.ruta)} alt="" />{:else}<video src={urlDe(m.ruta)} muted playsinline preload="metadata"></video>{/if}
+								{#if m.tipo === 'img'}<img src={mini(m)} alt="" />{:else}<video src={mini(m)} muted playsinline preload="metadata"></video>{/if}
 								<div class="pg-medio-acc">
 									{#if ed.medios.length > 1}<button type="button" aria-label={t('Mover antes')} onclick={() => mover(i, -1)}>‹</button><button type="button" aria-label={t('Mover después')} onclick={() => mover(i, 1)}>›</button>{/if}
 									<button type="button" aria-label={t('Quitar')} onclick={() => ed?.medios.splice(i, 1)}>✕</button>
@@ -300,7 +320,7 @@
 					<div class="pg-tel" class:vertical={ed.tipo === 'reel' || ed.tipo === 'historia'}>
 						<div class="pg-tel-head"><img src="/marca/Circle-Barley.png" alt="" /><b>{data.conexion?.usuario ?? 'acts29.latinoamerica'}</b></div>
 						<div class="pg-tel-media">
-							{#if ed.medios[0]?.tipo === 'img'}<img src={urlDe(ed.medios[0].ruta)} alt="" />{:else if ed.medios[0]}<video src={urlDe(ed.medios[0].ruta)} muted playsinline loop autoplay></video>{:else}<span>{t('Sin archivos')}</span>{/if}
+							{#if ed.medios[0]?.tipo === 'img'}<img src={mini(ed.medios[0])} alt="" />{:else if ed.medios[0]}<video src={mini(ed.medios[0])} muted playsinline loop autoplay></video>{:else}<span>{t('Sin archivos')}</span>{/if}
 							{#if ed.medios.length > 1}<i class="pg-tel-n">1/{ed.medios.length}</i>{/if}
 						</div>
 						{#if ed.tipo !== 'historia'}<p class="pg-tel-tx"><b>{data.conexion?.usuario ?? 'acts29.latinoamerica'}</b> {ed.texto}</p>{/if}
