@@ -19,6 +19,9 @@ const HISPANOS = new Set('AR BO BR BZ CL CO CR CU DO EC ES GF GT GY HN HT JM MX 
  * @param {import('@sveltejs/kit').RequestEvent} event @returns {'es'|'en'}
  */
 function idiomaInicial(event) {
+	// un link con ?lang=en o ?lang=es manda (sirve para compartir páginas públicas en un idioma)
+	const q = event.url.searchParams.get('lang');
+	if (q === 'en' || q === 'es') return q;
 	const c = event.cookies.get('lang');
 	if (c === 'en' || c === 'es') return c;
 	const nav = (event.request.headers.get('accept-language') ?? '').trim().slice(0, 2).toLowerCase();
