@@ -5,6 +5,7 @@
 	import { sb } from '#lib/supabase-browser.js';
 	import { STAGES, ASS_STEPS, OWNER, COUNTRY_REGION } from '#lib/catalog.js';
 	import { toast } from '#lib/ui.svelte.js';
+	import { t } from '#lib/i18n.svelte.js';
 
 	/** @type {{ p: any, modo?: ''|'accion'|'etapa'|'datos', onCambio: () => Promise<void> | void }} */
 	let { p, modo = $bindable(''), onCambio } = $props();
@@ -53,13 +54,13 @@
 	}
 
 	function guardarAccion() {
-		if (!siguiente.trim()) { toast('Escribe cuál es la próxima acción.'); return; }
+		if (!siguiente.trim()) { toast(t('Escribe cuál es la próxima acción.')); return; }
 		guardar(() => sb().rpc('registrar_accion', { p_person: p.id, p_hecha: hecha && !!p.next_action, p_nota: nota.trim() || null, p_siguiente: siguiente.trim(), p_responsable: responsable, p_fecha: fecha }),
-			'Guardado. Queda en el historial.');
+			t('Guardado. Queda en el historial.'));
 	}
 	function guardarEtapa() {
 		guardar(() => sb().rpc('mover_etapa', { p_person: p.id, p_stage: etapa, p_step: etapa === 'ass' ? Number(paso) : null, p_nota: notaEtapa.trim() || null }),
-			'Etapa cambiada. Llega al Sheet y a Notion en la próxima sincronización.');
+			t('Etapa cambiada. Llega al Sheet y a Notion en la próxima sincronización.'));
 	}
 	function guardarDatos() {
 		/** @type {Record<string, string>} */
@@ -68,64 +69,64 @@
 		if (!Object.keys(cambios).length) { modo = ''; return; }
 		if ('country' in cambios) {
 			const r = COUNTRY_REGION[/** @type {keyof typeof COUNTRY_REGION} */ (cambios.country)];
-			if (!r) { toast('Elige un país de la red.'); return; }
+			if (!r) { toast(t('Elige un país de la red.')); return; }
 			cambios.region_id = r;
 		}
-		guardar(() => sb().rpc('editar_ficha', { p_person: p.id, p_datos: cambios }), 'Datos guardados. Llegan al Sheet y a Notion en la próxima sincronización.');
+		guardar(() => sb().rpc('editar_ficha', { p_person: p.id, p_datos: cambios }), t('Datos guardados. Llegan al Sheet y a Notion en la próxima sincronización.'));
 	}
 </script>
 
 <div class="fa-botones">
-	<button class="btn" class:ghost={modo !== 'accion'} disabled={p.pipeline_status !== 'active'} onclick={() => (modo = modo === 'accion' ? '' : 'accion')}>{p.next_action ? 'Marcar hecho' : 'Cargar próxima acción'}</button>
-	<button class="btn" class:ghost={modo !== 'etapa'} disabled={p.pipeline_status !== 'active'} onclick={() => (modo = modo === 'etapa' ? '' : 'etapa')}>Mover de etapa</button>
-	<button class="btn" class:ghost={modo !== 'datos'} onclick={() => (modo = modo === 'datos' ? '' : 'datos')}>Editar datos</button>
+	<button class="btn" class:ghost={modo !== 'accion'} disabled={p.pipeline_status !== 'active'} onclick={() => (modo = modo === 'accion' ? '' : 'accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>
+	<button class="btn" class:ghost={modo !== 'etapa'} disabled={p.pipeline_status !== 'active'} onclick={() => (modo = modo === 'etapa' ? '' : 'etapa')}>{t('Mover de etapa')}</button>
+	<button class="btn" class:ghost={modo !== 'datos'} onclick={() => (modo = modo === 'datos' ? '' : 'datos')}>{t('Editar datos')}</button>
 </div>
-{#if p.pipeline_status !== 'active'}<p class="empty-note">Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro de arriba).</p>{/if}
+{#if p.pipeline_status !== 'active'}<p class="empty-note">{t('Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro de arriba).')}</p>{/if}
 
 {#if modo}
 	<div class="fa-form" bind:this={caja}>
 		{#if modo === 'accion'}
 			{#if p.next_action}
-				<label class="fa-check"><input type="checkbox" bind:checked={hecha} /> Marcar como hecha: «{p.next_action}»</label>
+				<label class="fa-check"><input type="checkbox" bind:checked={hecha} /> {t('Marcar como hecha: «{a}»', { a: p.next_action })}</label>
 			{/if}
-			<label>{hecha && p.next_action ? '¿Cómo salió? (opcional, queda en el historial)' : 'Nota (opcional, queda en el historial)'}
-				<textarea class="field" rows="2" bind:value={nota} placeholder="Ej.: hablamos por WhatsApp; manda los formularios esta semana"></textarea></label>
-			<label>Próxima acción<input class="field" type="text" bind:value={siguiente} placeholder="Ej.: Revisar sus formularios" /></label>
+			<label>{hecha && p.next_action ? t('¿Cómo salió? (opcional, queda en el historial)') : t('Nota (opcional, queda en el historial)')}
+				<textarea class="field" rows="2" bind:value={nota} placeholder={t('Ej.: hablamos por WhatsApp; manda los formularios esta semana')}></textarea></label>
+			<label>{t('Próxima acción')}<input class="field" type="text" bind:value={siguiente} placeholder={t('Ej.: Revisar sus formularios')} /></label>
 			<div class="fa-dos">
-				<label>Responsable<select class="field" bind:value={responsable}>{#each Object.entries(RESP) as [k, t] (k)}<option value={k}>{t}</option>{/each}</select></label>
-				<label>Fecha límite<input class="field" type="date" bind:value={fecha} /></label>
+				<label>{t('Responsable')}<select class="field" bind:value={responsable}>{#each Object.entries(RESP) as [k, txt] (k)}<option value={k}>{t(txt)}</option>{/each}</select></label>
+				<label>{t('Fecha límite')}<input class="field" type="date" bind:value={fecha} /></label>
 			</div>
-			<div class="fa-fila"><button class="btn" disabled={guardando} onclick={guardarAccion}>Guardar</button><button class="btn ghost" onclick={() => (modo = '')}>Cancelar</button></div>
+			<div class="fa-fila"><button class="btn" disabled={guardando} onclick={guardarAccion}>{t('Guardar')}</button><button class="btn ghost" onclick={() => (modo = '')}>{t('Cancelar')}</button></div>
 		{:else if modo === 'etapa'}
 			<div class="fa-dos">
-				<label>Etapa<select class="field" bind:value={etapa}>{#each STAGES as s (s.id)}<option value={s.id}>{s.name}</option>{/each}</select></label>
+				<label>{t('Etapa')}<select class="field" bind:value={etapa}>{#each STAGES as s (s.id)}<option value={s.id}>{t(s.name)}</option>{/each}</select></label>
 				{#if etapa === 'ass'}
-					<label>Paso<select class="field" bind:value={paso}>{#each ASS_STEPS as t, i (t)}<option value={i + 1}>{i + 1}. {t}</option>{/each}</select></label>
+					<label>{t('Paso')}<select class="field" bind:value={paso}>{#each ASS_STEPS as st, i (st)}<option value={i + 1}>{i + 1}. {t(st)}</option>{/each}</select></label>
 				{/if}
 			</div>
-			<label>Nota (opcional)<input class="field" type="text" bind:value={notaEtapa} placeholder="Ej.: aprobado en la evaluación de Guatemala" /></label>
-			<p class="empty-note">Queda en el historial y, si va al Dashboard, cambia en el Sheet en la próxima sincronización. Para que salga del pipeline, usá «Registrar salida».</p>
-			<div class="fa-fila"><button class="btn" disabled={guardando} onclick={guardarEtapa}>Guardar etapa</button><button class="btn ghost" onclick={() => (modo = '')}>Cancelar</button></div>
+			<label>{t('Nota (opcional)')}<input class="field" type="text" bind:value={notaEtapa} placeholder={t('Ej.: aprobado en la evaluación de Guatemala')} /></label>
+			<p class="empty-note">{t('Queda en el historial y, si va al Dashboard, cambia en el Sheet en la próxima sincronización. Para que salga del pipeline, usá «Registrar salida».')}</p>
+			<div class="fa-fila"><button class="btn" disabled={guardando} onclick={guardarEtapa}>{t('Guardar etapa')}</button><button class="btn ghost" onclick={() => (modo = '')}>{t('Cancelar')}</button></div>
 		{:else}
 			<div class="fa-dos">
-				<label>Nombre<input class="field" bind:value={datos.first_name} /></label>
-				<label>Apellido<input class="field" bind:value={datos.last_name} /></label>
-				<label>Email<input class="field" type="email" bind:value={datos.email} /></label>
+				<label>{t('Nombre')}<input class="field" bind:value={datos.first_name} /></label>
+				<label>{t('Apellido')}<input class="field" bind:value={datos.last_name} /></label>
+				<label>{t('Email')}<input class="field" type="email" bind:value={datos.email} /></label>
 				<label>WhatsApp<input class="field" type="tel" bind:value={datos.whatsapp} /></label>
-				<label>País<select class="field" bind:value={datos.country}>{#each Object.keys(COUNTRY_REGION) as c (c)}<option value={c}>{c}</option>{/each}</select></label>
-				<label>Ciudad<input class="field" bind:value={datos.city} /></label>
-				<label>Fecha de nacimiento<input class="field" type="date" bind:value={datos.birth_date} /></label>
+				<label>{t('País')}<select class="field" bind:value={datos.country}>{#each Object.keys(COUNTRY_REGION) as c (c)}<option value={c}>{t(c)}</option>{/each}</select></label>
+				<label>{t('Ciudad')}<input class="field" bind:value={datos.city} /></label>
+				<label>{t('Fecha de nacimiento')}<input class="field" type="date" bind:value={datos.birth_date} /></label>
 				<label>Mentor<input class="field" bind:value={datos.mentor_name} /></label>
-				{#if !p.church_id}<label>Iglesia (nombre)<input class="field" bind:value={datos.church_name} /></label>{/if}
-				<label>Iglesia que lo envía<input class="field" bind:value={datos.sending_church} /></label>
-				<label>Origen<input class="field" bind:value={datos.origin} placeholder="Conferencia, iglesia A29, web…" /></label>
-				<label>Dirección personal<input class="field" bind:value={datos.personal_address} /></label>
-				<label>Esposa<input class="field" bind:value={datos.spouse_name} /></label>
-				<label>Email de la esposa<input class="field" type="email" bind:value={datos.spouse_email} /></label>
-				<label>Teléfono de la esposa<input class="field" type="tel" bind:value={datos.spouse_phone} /></label>
+				{#if !p.church_id}<label>{t('Iglesia (nombre)')}<input class="field" bind:value={datos.church_name} /></label>{/if}
+				<label>{t('Iglesia que lo envía')}<input class="field" bind:value={datos.sending_church} /></label>
+				<label>{t('Origen')}<input class="field" bind:value={datos.origin} placeholder={t('Conferencia, iglesia A29, web…')} /></label>
+				<label>{t('Dirección personal')}<input class="field" bind:value={datos.personal_address} /></label>
+				<label>{t('Esposa')}<input class="field" bind:value={datos.spouse_name} /></label>
+				<label>{t('Email de la esposa')}<input class="field" type="email" bind:value={datos.spouse_email} /></label>
+				<label>{t('Teléfono de la esposa')}<input class="field" type="tel" bind:value={datos.spouse_phone} /></label>
 			</div>
-			{#if p.church_id}<p class="empty-note">Su iglesia es miembro de la red: el nombre y la dirección se cambian en la ficha de la iglesia.</p>{/if}
-			<div class="fa-fila"><button class="btn" disabled={guardando} onclick={guardarDatos}>Guardar datos</button><button class="btn ghost" onclick={() => (modo = '')}>Cancelar</button></div>
+			{#if p.church_id}<p class="empty-note">{t('Su iglesia es miembro de la red: el nombre y la dirección se cambian en la ficha de la iglesia.')}</p>{/if}
+			<div class="fa-fila"><button class="btn" disabled={guardando} onclick={guardarDatos}>{t('Guardar datos')}</button><button class="btn ghost" onclick={() => (modo = '')}>{t('Cancelar')}</button></div>
 		{/if}
 	</div>
 {/if}

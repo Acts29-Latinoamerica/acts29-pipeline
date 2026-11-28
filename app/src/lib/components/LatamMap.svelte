@@ -12,6 +12,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { REGIONS } from '#lib/catalog.js';
+	import { t } from '#lib/i18n.svelte.js';
 
 	/** @typedef {{ key: string, ll: number[], n: number, city: string }} MapDot */
 	/**
@@ -71,7 +72,7 @@
 	}
 </script>
 
-<svg id="map" viewBox="0 0 {VW} {VH}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Mapa de América Latina por subregiones"
+<svg id="map" viewBox="0 0 {VW} {VH}" preserveAspectRatio="xMidYMid meet" role="group" aria-label={t('Mapa de América Latina por subregiones')}
 	class:zoomed={!!active} class:hovering class:map-ready={ready}>
 	<g id="zoom" style:transform={zoom.css || null}>
 		<g class="context" aria-hidden="true">
@@ -80,7 +81,7 @@
 		<g class="regions" bind:this={regionsG}>
 			{#each REGIONS as r (r.id)}
 				<g class="region" class:tiny={r.id === 'car'} class:active={active === r.id} style="--rc:{r.color}"
-					tabindex="0" role="button" aria-label="Abrir {r.name}: {totals[r.id] ?? 0}"
+					tabindex="0" role="button" data-region={r.id} aria-label={t('Abrir {region}: {n}', { region: t(r.name), n: totals[r.id] ?? 0 })}
 					onpointerenter={(e) => { if (active) return; hovering = true; onhover(r.id, e); }}
 					onpointermove={(e) => { if (!active) onmove(e); }}
 					onpointerleave={() => { hovering = false; onhover(null); }}
@@ -113,7 +114,7 @@
 	<g class="labels" aria-hidden="true">
 		{#each labels as r, i (r.id)}
 			<g transform="translate({r.xy[0]},{r.xy[1]})" style:animation={reduce ? null : `fadein .6s ${0.9 + i * 0.12}s both`}>
-				<text class="lbl-name" text-anchor="middle">{r.name.toUpperCase()}</text>
+				<text class="lbl-name" text-anchor="middle">{t(r.name).toUpperCase()}</text>
 				<g class="lbl-pill" transform="translate(0,24)">
 					<rect x="-21" y="-13" width="42" height="24" rx="12" />
 					<text text-anchor="middle" dy="6">{totals[r.id] ?? 0}</text>

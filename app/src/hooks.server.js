@@ -12,6 +12,9 @@ const supabase = async ({ event, resolve }) => {
 	const url = PUBLIC_SUPABASE_URL, key = PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 	event.locals.configured = !!(url && key);
 	event.locals.user = null;
+	// idioma: el de la cuenta (lo guarda Mi cuenta en la cookie); antes de entrar, el del navegador
+	const c = event.cookies.get('lang');
+	event.locals.lang = c === 'en' || c === 'es' ? c : /^en\b/i.test(event.request.headers.get('accept-language') ?? '') ? 'en' : 'es';
 	if (!url || !key) {
 		if (!event.url.pathname.startsWith('/configurar')) redirect(303, '/configurar');
 		return resolve(event);
@@ -51,10 +54,10 @@ const guard = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-/** Encabezados de seguridad básicos */
+/** Encabezados de seguridad básicos, e idioma de la página */
 /** @type {import('@sveltejs/kit/hooks').Handle} */
 const headers = async ({ event, resolve }) => {
-	const res = await resolve(event);
+	const res = await resolve(event, { transformPageChunk: ({ html }) => html.replace('<html lang="es">', `<html lang="${event.locals.lang}">`) });
 	res.headers.set('X-Frame-Options', 'DENY');
 	res.headers.set('X-Content-Type-Options', 'nosniff');
 	res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');

@@ -1,6 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { dev } from '$app/env';
 import { PUBLIC_SUPABASE_URL } from '$app/env/public';
+import { tr } from '#lib/i18n/core.js';
+import { guardarIdioma } from '#lib/server/idioma.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export function load({ url }) {
@@ -9,13 +11,21 @@ export function load({ url }) {
 
 /** @type {import('./$types').Actions} */
 export const actions = {
+	// Idioma antes de entrar (después manda el de Mi cuenta)
+	idioma: async ({ request, cookies, locals }) => {
+		const l = (await request.formData()).get('lang') === 'en' ? 'en' : 'es';
+		guardarIdioma(cookies, l);
+		locals.lang = l;
+		return {};
+	},
+
 	// Ingreso con Google (el equipo)
 	google: async ({ locals, url }) => {
 		const { data, error } = await locals.supabase.auth.signInWithOAuth({
 			provider: 'google',
 			options: { redirectTo: `${url.origin}/auth/callback`, queryParams: { prompt: 'select_account' } }
 		});
-		if (error || !data.url) return fail(400, { message: 'No pudimos abrir el ingreso con Google. ¿Está activado Google en Supabase?' });
+		if (error || !data.url) return fail(400, { message: tr(locals.lang, 'No pudimos abrir el ingreso con Google. ¿Está activado Google en Supabase?') });
 		// Solo se permite salir hacia el servidor de Supabase del proyecto
 		redirect(303, data.url, { external: [new URL(/** @type {string} */ (PUBLIC_SUPABASE_URL)).origin] });
 	},
@@ -24,15 +34,15 @@ export const actions = {
 	email: async ({ locals, request, url }) => {
 		const form = await request.formData();
 		const email = String(form.get('email') ?? '').trim().toLowerCase();
-		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, { email, message: 'Revisa el email: parece incompleto.' });
+		if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, { email, message: tr(locals.lang, 'Revisa el email: parece incompleto.') });
 		const { error } = await locals.supabase.auth.signInWithOtp({
 			email,
 			options: { emailRedirectTo: `${url.origin}/auth/callback` }
 		});
 		if (error) {
 			const msg = /rate|limit/i.test(error.message)
-				? 'Se pidieron muchos links seguidos. Espera unos minutos y vuelve a intentar.'
-				: 'No pudimos enviar el link. Intenta de nuevo en un momento.';
+				? tr(locals.lang, 'Se pidieron muchos links seguidos. Espera unos minutos y vuelve a intentar.')
+				: tr(locals.lang, 'No pudimos enviar el link. Intenta de nuevo en un momento.');
 			return fail(400, { email, message: msg });
 		}
 		return { sent: email };

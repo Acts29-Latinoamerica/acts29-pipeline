@@ -3,7 +3,8 @@
 	import { dueChip, initials, norm, shortName } from '#lib/format.js';
 	import { openFicha } from '#lib/ui.svelte.js';
 	import PersonCard from '#lib/components/PersonCard.svelte';
-	import { alertasDe } from '#lib/alertas.js';
+	import { alertasDe, textoAlerta } from '#lib/alertas.js';
+	import { t } from '#lib/i18n.svelte.js';
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
@@ -41,41 +42,41 @@
 	const COLS = [['name', 'Persona'], ['region', 'Región'], ['stage', 'Etapa'], ['', 'Próxima acción'], ['', 'Responsable'], ['due', 'Vence']];
 </script>
 
-<svelte:head><title>Personas · Pipeline A29</title></svelte:head>
+<svelte:head><title>{t('Personas')} · Pipeline A29</title></svelte:head>
 
 <section class="view scroll active">
 	<div class="pv">
 		<div class="pv-head">
-			<div><div class="eyebrow">Pipeline</div><h1 class="bebas">Personas</h1></div>
+			<div><div class="eyebrow">Pipeline</div><h1 class="bebas">{t('Personas')}</h1></div>
 			<div class="pv-tools">
-				<input class="field" type="search" placeholder="Buscar por nombre o ciudad" aria-label="Buscar" bind:value={q} />
-				<select class="field" aria-label="Región" bind:value={region}>
-					<option value="all">Todas las regiones</option>
-					{#each REGIONS as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+				<input class="field" type="search" placeholder={t('Buscar por nombre o ciudad')} aria-label={t('Buscar')} bind:value={q} />
+				<select class="field" aria-label={t('Región')} bind:value={region}>
+					<option value="all">{t('Todas las regiones')}</option>
+					{#each REGIONS as r (r.id)}<option value={r.id}>{t(r.name)}</option>{/each}
 				</select>
 				<select class="field" aria-label="Pipeline Dashboard" bind:value={dash}>
-					<option value="all">Todos ({data.people.length})</option>
-					<option value="si">Van al Dashboard ({data.people.filter((p) => p.dashboard === 'si').length})</option>
-					<option value="anciano">Ancianos de su iglesia ({data.people.filter((p) => p.dashboard === 'anciano').length})</option>
-					<option value="todavia">Todavía no en el Dashboard ({data.people.filter((p) => p.dashboard === 'todavia').length})</option>
+					<option value="all">{t('Todos')} ({data.people.length})</option>
+					<option value="si">{t('Van al Dashboard')} ({data.people.filter((p) => p.dashboard === 'si').length})</option>
+					<option value="anciano">{t('Ancianos de su iglesia')} ({data.people.filter((p) => p.dashboard === 'anciano').length})</option>
+					<option value="todavia">{t('Todavía no en el Dashboard')} ({data.people.filter((p) => p.dashboard === 'todavia').length})</option>
 				</select>
-				<select class="field" aria-label="Alertas" bind:value={alerta}>
-					<option value="todas">Sin filtro de alertas</option>
-					<option value="alguna">Con alguna alerta ({conAlertas.filter((p) => p.alertas.length).length})</option>
-					<option value="vencida">Próxima acción vencida ({conAlertas.filter((p) => p.alertas.some((x) => x.tipo === 'vencida')).length})</option>
-					<option value="trabado">Trabados ({conAlertas.filter((p) => p.alertas.some((x) => x.tipo === 'etapa' || x.tipo === 'pipeline')).length})</option>
-					<option value="contacto">Sin contacto ({conAlertas.filter((p) => p.alertas.some((x) => x.tipo === 'contacto')).length})</option>
+				<select class="field" aria-label={t('Alertas')} bind:value={alerta}>
+					<option value="todas">{t('Sin filtro de alertas')}</option>
+					<option value="alguna">{t('Con alguna alerta')} ({conAlertas.filter((p) => p.alertas.length).length})</option>
+					<option value="vencida">{t('Próxima acción vencida')} ({conAlertas.filter((p) => p.alertas.some((x) => x.tipo === 'vencida')).length})</option>
+					<option value="trabado">{t('Trabados')} ({conAlertas.filter((p) => p.alertas.some((x) => x.tipo === 'etapa' || x.tipo === 'pipeline')).length})</option>
+					<option value="contacto">{t('Sin contacto')} ({conAlertas.filter((p) => p.alertas.some((x) => x.tipo === 'contacto')).length})</option>
 				</select>
-				<div class="seg" role="group" aria-label="Formato">
-					<button type="button" aria-pressed={layout === 'list'} onclick={() => (layout = 'list')}>Lista</button>
-					<button type="button" aria-pressed={layout === 'board'} onclick={() => (layout = 'board')}>Tablero</button>
+				<div class="seg" role="group" aria-label={t('Formato')}>
+					<button type="button" aria-pressed={layout === 'list'} onclick={() => (layout = 'list')}>{t('Lista')}</button>
+					<button type="button" aria-pressed={layout === 'board'} onclick={() => (layout = 'board')}>{t('Tablero')}</button>
 				</div>
 			</div>
 		</div>
 
 		<div class="chips-row">
 			{#each STAGES as s (s.id)}
-				<button type="button" class="chip-t" aria-pressed={stages.has(s.id)} onclick={() => toggle(s.id)}><i style="background:{s.hex}"></i>{s.name}<b>{base.filter((p) => p.stage === s.id).length}</b></button>
+				<button type="button" class="chip-t" aria-pressed={stages.has(s.id)} onclick={() => toggle(s.id)}><i style="background:{s.hex}"></i>{t(s.name)}<b>{base.filter((p) => p.stage === s.id).length}</b></button>
 			{/each}
 		</div>
 
@@ -83,7 +84,7 @@
 			<table class="list">
 				<thead><tr>
 					{#each COLS as [k, l]}
-						<th aria-sort={k && sort === k ? 'ascending' : undefined}>{#if k}<button type="button" onclick={() => (sort = /** @type {any} */ (k))}>{l}</button>{:else}{l}{/if}</th>
+						<th aria-sort={k && sort === k ? 'ascending' : undefined}>{#if k}<button type="button" onclick={() => (sort = /** @type {any} */ (k))}>{t(l)}</button>{:else}{t(l)}{/if}</th>
 					{/each}
 				</tr></thead>
 				<tbody>
@@ -92,24 +93,24 @@
 						{@const o = OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)] ?? { t: '—' }}
 						{@const due = dueChip(p.due_date)}
 						<tr tabindex="0" style="animation-delay:{Math.min(i, 20) * 20}ms" onclick={() => openFicha(p.id)} onkeydown={(e) => { if (e.key === 'Enter') openFicha(p.id); }}>
-							<td><span class="who"><span class="av" style="background:{s.hex}"><span style="color:var(--deep)">{initials(p)}</span></span><span>{p.name}<small>{p.city}, {p.country}{#if DASH[/** @type {keyof typeof DASH} */ (p.dashboard)]}<span class="dash-tag">{DASH[/** @type {keyof typeof DASH} */ (p.dashboard)]}</span>{/if}{#each p.alertas.filter((x) => x.tipo !== 'vencida') as x (x.tipo)}<span class="alerta-tag">⚠ {x.texto}</span>{/each}</small></span></span></td>
-							<td><span class="rg"><i style="background:{RG[p.region_id].color}"></i>{RG[p.region_id].name}</span></td>
-							<td><span class="st"><i style="background:{s.hex}"></i><span>{s.name}{#if p.stage === 'ass' && p.assessment_step}<small>{ASS_STEPS[p.assessment_step - 1]}</small>{/if}</span></span></td>
+							<td><span class="who"><span class="av" style="background:{s.hex}"><span style="color:var(--deep)">{initials(p)}</span></span><span>{p.name}<small>{p.city}, {t(p.country)}{#if DASH[/** @type {keyof typeof DASH} */ (p.dashboard)]}<span class="dash-tag">{t(DASH[/** @type {keyof typeof DASH} */ (p.dashboard)])}</span>{/if}{#each p.alertas.filter((x) => x.tipo !== 'vencida') as x (x.tipo)}<span class="alerta-tag">⚠ {textoAlerta(x, t)}</span>{/each}</small></span></span></td>
+							<td><span class="rg"><i style="background:{RG[p.region_id].color}"></i>{t(RG[p.region_id].name)}</span></td>
+							<td><span class="st"><i style="background:{s.hex}"></i><span>{t(s.name)}{#if p.stage === 'ass' && p.assessment_step}<small>{t(ASS_STEPS[p.assessment_step - 1])}</small>{/if}</span></span></td>
 							<td>{p.next_action ?? '—'}</td>
-							<td><span class="chip {'cls' in o ? o.cls : ''}">{o.t}</span></td>
+							<td><span class="chip {'cls' in o ? o.cls : ''}">{t(o.t)}</span></td>
 							<td><span class="chip {due.cls}">{due.text}</span></td>
 						</tr>
 					{/each}
 				</tbody>
 			</table>
-			{#if !list.length}<p class="p-sub">No hay personas con esos filtros.</p>{/if}
+			{#if !list.length}<p class="p-sub">{t('No hay personas con esos filtros.')}</p>{/if}
 		{:else}
 			<div class="board">
 				{#each STAGES.filter((s) => stages.has(s.id)) as s (s.id)}
 					{@const g = list.filter((p) => p.stage === s.id)}
 					<div class="col" style="--c:{s.hex}">
-						<h4><i style="width:10px;height:10px;border-radius:3px;background:{s.hex}"></i>{s.name}<b>{g.length}</b></h4>
-						{#each g as p, i (p.id)}<PersonCard {p} {i} />{:else}<p class="p-sub" style="padding:4px">Sin personas.</p>{/each}
+						<h4><i style="width:10px;height:10px;border-radius:3px;background:{s.hex}"></i>{t(s.name)}<b>{g.length}</b></h4>
+						{#each g as p, i (p.id)}<PersonCard {p} {i} />{:else}<p class="p-sub" style="padding:4px">{t('Sin personas.')}</p>{/each}
 					</div>
 				{/each}
 			</div>

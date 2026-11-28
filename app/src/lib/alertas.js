@@ -1,5 +1,6 @@
 // Alertas del pipeline (PRODUCT.md §4.2). Plazos elegidos por Facundo el 27 nov 2026
 // («más exigentes»). Para ajustarlos, cambiar PLAZOS: no hace falta tocar la base.
+import { tr } from '#lib/i18n/core.js';
 
 /** Días máximos esperados en cada etapa, en el pipeline completo y sin contacto. */
 export const PLAZOS = {
@@ -18,31 +19,52 @@ export const TIPOS = {
 
 /** @param {string | null | undefined} d @param {Date} hoy */
 const dias = (d, hoy) => (d ? Math.floor((hoy.getTime() - new Date(d + 'T12:00:00Z').getTime()) / 864e5) : null);
-/** @param {number} n */
-const tiempo = (n) => (n >= 60 ? `${Math.round(n / 30)} meses` : `${n} días`);
+
+/** @typedef {(es: string, vars?: Record<string, string | number>) => string} Traductor */
+/** @type {Traductor} */
+const enEspanol = (es, vars) => tr('es', es, vars);
+
+/**
+ * Texto de una alerta en el idioma del traductor que se pase (en pantalla: t de i18n.svelte.js).
+ * Los números en `vars` son días y se muestran como «N días» o «N meses»; los textos se traducen.
+ * @param {{ es: string, vars: Record<string, string | number> }} a @param {Traductor} [t]
+ */
+export function textoAlerta(a, t = enEspanol) {
+	/** @type {Record<string, string>} */
+	const v = {};
+	for (const [k, x] of Object.entries(a.vars))
+		v[k] = typeof x === 'number' ? (x >= 60 ? t('{n} meses', { n: Math.round(x / 30) }) : t('{n} días', { n: x })) : t(x);
+	return t(a.es, v);
+}
+
+/** @typedef {{ tipo: keyof typeof TIPOS, texto: string, es: string, vars: Record<string, string | number> }} Alerta */
+
+/** @param {keyof typeof TIPOS} tipo @param {string} es @param {Record<string, string | number>} vars @returns {Alerta} */
+const alerta = (tipo, es, vars) => ({ tipo, es, vars, texto: textoAlerta({ es, vars }) });
 
 /**
  * Alertas de una persona del pipeline. Lo que no se sabe (por ejemplo, desde cuándo
  * está en una etapa si nunca se movió en la app) no genera alerta.
+ * `texto` queda en español; para mostrarla en el idioma de la cuenta: textoAlerta(a, t).
  * @param {{ stage: string | null, pipeline_status?: string, due_date?: string | null, stage_since?: string | null,
  *   pipeline_since?: string | null, last_contact_on?: string | null }} p
  * @param {Date} [hoy]
- * @returns {{ tipo: keyof typeof TIPOS, texto: string }[]}
+ * @returns {Alerta[]}
  */
 export function alertasDe(p, hoy = new Date()) {
 	if (!p.stage || (p.pipeline_status && p.pipeline_status !== 'active')) return [];
-	/** @type {{ tipo: keyof typeof TIPOS, texto: string }[]} */
+	/** @type {Alerta[]} */
 	const out = [];
 	const v = dias(p.due_date, hoy);
-	if (v != null && v > 0) out.push({ tipo: 'vencida', texto: `La próxima acción venció hace ${tiempo(v)}.` });
+	if (v != null && v > 0) out.push(alerta('vencida', 'La próxima acción venció hace {t}.', { t: v }));
 	const limite = PLAZOS.etapa[/** @type {keyof typeof PLAZOS.etapa} */ (p.stage)];
 	const desde = p.stage_since ?? (p.stage === 'rec' ? p.pipeline_since : null);
 	const e = dias(desde, hoy);
 	if (limite && e != null && e > limite)
-		out.push({ tipo: 'etapa', texto: `${tiempo(e)} en ${NOMBRE[/** @type {keyof typeof NOMBRE} */ (p.stage)]} (lo esperado: hasta ${tiempo(limite)}).` });
+		out.push(alerta('etapa', '{t} en {etapa} (lo esperado: hasta {limite}).', { t: e, etapa: NOMBRE[/** @type {keyof typeof NOMBRE} */ (p.stage)], limite }));
 	const t = dias(p.pipeline_since, hoy);
-	if (p.stage !== 'c2' && t != null && t > PLAZOS.pipeline) out.push({ tipo: 'pipeline', texto: `${tiempo(t)} en el pipeline sin llegar a Cohort 2 (el manual dice 18 meses).` });
+	if (p.stage !== 'c2' && t != null && t > PLAZOS.pipeline) out.push(alerta('pipeline', '{t} en el pipeline sin llegar a Cohort 2 (el manual dice 18 meses).', { t }));
 	const c = dias(p.last_contact_on, hoy);
-	if (c != null && c > PLAZOS.contacto) out.push({ tipo: 'contacto', texto: `Sin contacto registrado hace ${tiempo(c)}.` });
+	if (c != null && c > PLAZOS.contacto) out.push(alerta('contacto', 'Sin contacto registrado hace {t}.', { t: c }));
 	return out;
 }

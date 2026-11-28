@@ -1,17 +1,20 @@
 import { allowedViews, capabilities } from '#lib/access.js';
-
-const EMPTY = { user: null, roles: /** @type {import('#lib/access.js').UserRole[]} */ ([]), views: /** @type {string[]} */ ([]), caps: capabilities([]), mensajesNuevos: 0, me: null };
+import { guardarIdioma } from '#lib/server/idioma.js';
 
 /** @type {import('./$types').LayoutServerLoad} */
-export async function load({ locals }) {
+export async function load({ locals, cookies }) {
+	const EMPTY = { user: null, roles: /** @type {import('#lib/access.js').UserRole[]} */ ([]), views: /** @type {string[]} */ ([]), caps: capabilities([]), mensajesNuevos: 0, me: null, lang: locals.lang };
 	if (!locals.configured || !locals.user) return EMPTY;
 	const user = locals.user;
 
 	const [{ data: roles }, { data: profile }, { data: mine }] = await Promise.all([
 		locals.supabase.from('user_roles').select('role, region_id').eq('user_id', user.id),
-		locals.supabase.from('profiles').select('full_name, avatar_url').eq('id', user.id).maybeSingle(),
+		locals.supabase.from('profiles').select('full_name, avatar_url, language').eq('id', user.id).maybeSingle(),
 		locals.supabase.from('people').select('id, first_name, last_name, church_id, stage').eq('user_id', user.id).maybeSingle()
 	]);
+	// el idioma elegido en «Mi cuenta» manda; si la cookie no coincide, se corrige
+	const lang = profile?.language === 'en' ? 'en' : profile?.language === 'es' ? 'es' : locals.lang;
+	if (lang !== locals.lang) { locals.lang = lang; guardarIdioma(cookies, lang); }
 	const r = /** @type {import('#lib/access.js').UserRole[]} */ (roles ?? []);
 	// «Mi perfil» es para pastores de iglesias miembro (establecidas o Cohort 2), no para quien está en proceso
 	const views = allowedViews(r, !!mine?.church_id && (mine.stage === null || mine.stage === 'c2'));
@@ -29,6 +32,7 @@ export async function load({ locals }) {
 		views,
 		caps: capabilities(r),
 		mensajesNuevos,
-		me: { name, first: mine?.first_name || name.split(/[\s@]/)[0] || '', avatar: profile?.avatar_url ?? null }
+		me: { name, first: mine?.first_name || name.split(/[\s@]/)[0] || '', avatar: profile?.avatar_url ?? null },
+		lang
 	};
 }

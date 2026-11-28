@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
+import { tr } from '#lib/i18n/core.js';
 
 const POR_PAGINA = 60;
 
@@ -49,17 +50,17 @@ export const actions = {
 	apta: async ({ locals, request }) => {
 		const f = await request.formData();
 		const r = await locals.supabase.from('activity_media').update({ apta_redes: f.get('v') === 'true' }).eq('id', Number(f.get('medio'))).select('id');
-		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'Solo un administrador marca las fotos aptas para redes.' });
-		return { ok: f.get('v') === 'true' ? 'Marcada como apta para redes.' : 'Marcada como no apta para redes.' };
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(locals.lang, 'Solo un administrador marca las fotos aptas para redes.') });
+		return { ok: f.get('v') === 'true' ? tr(locals.lang, 'Marcada como apta para redes.') : tr(locals.lang, 'Marcada como no apta para redes.') };
 	},
 	canva: async ({ locals, request }) => {
 		const f = await request.formData();
 		const nombres = f.getAll('nombre').map(String), urls = f.getAll('url').map(String);
 		const plantillas = nombres.map((nombre, i) => ({ nombre: nombre.trim().slice(0, 80), url: (urls[i] ?? '').trim() }))
 			.filter((p) => p.nombre && /^https:\/\/(www\.)?canva\.com\//.test(p.url)).slice(0, 24);
-		if (nombres.some((n, i) => n.trim() && !/^https:\/\/(www\.)?canva\.com\//.test((urls[i] ?? '').trim()))) return fail(400, { error: 'Cada plantilla necesita un enlace de canva.com.' });
+		if (nombres.some((n, i) => n.trim() && !/^https:\/\/(www\.)?canva\.com\//.test((urls[i] ?? '').trim()))) return fail(400, { error: tr(locals.lang, 'Cada plantilla necesita un enlace de canva.com.') });
 		const r = await locals.supabase.from('app_settings').upsert({ key: 'canva', value: { plantillas }, updated_at: new Date().toISOString() }).select('key');
-		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'Solo un administrador edita las plantillas.' });
-		return { ok: 'Plantillas de Canva guardadas.' };
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(locals.lang, 'Solo un administrador edita las plantillas.') });
+		return { ok: tr(locals.lang, 'Plantillas de Canva guardadas.') };
 	}
 };

@@ -5,6 +5,7 @@
 	import { GROUPS, VIEWS, viewOf } from '#lib/access.js';
 	import { ROLE_LBL, RG } from '#lib/catalog.js';
 	import { ui, closeFicha } from '#lib/ui.svelte.js';
+	import { t } from '#lib/i18n.svelte.js';
 	import Ficha from '#lib/components/Ficha.svelte';
 
 	/** @type {{ data: import('./$types').LayoutData, children: import('svelte').Snippet }} */
@@ -58,13 +59,13 @@
 
 {#if authed}
 	<header bind:this={headerEl}>
-		<a class="logo-link" href="/" aria-label="Inicio"><img class="logo" src="/marca/AL-Whitea29.png" alt="Acts 29 América Latina" /></a>
+		<a class="logo-link" href="/" aria-label={t('Inicio')}><img class="logo" src="/marca/AL-Whitea29.png" alt={t('Acts 29 América Latina')} /></a>
 		<span class="divider" aria-hidden="true"></span>
 		{#if groups.length > 1}
-			<nav class="nav" aria-label="Secciones">
+			<nav class="nav" aria-label={t('Secciones')}>
 				{#each groups as g (g.id)}
 					<a href={groupHref(g)} aria-current={group?.id === g.id ? 'page' : undefined} data-sveltekit-preload-data="tap">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">{@html ICONS[/** @type {keyof typeof ICONS} */ (g.id)]}</svg><span>{g.label}</span>{#if g.id === 'pipe' && data.mensajesNuevos}<i class="punto" aria-label="{data.mensajesNuevos} mensajes nuevos"></i>{/if}
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">{@html ICONS[/** @type {keyof typeof ICONS} */ (g.id)]}</svg><span>{t(g.label)}</span>{#if g.id === 'pipe' && data.mensajesNuevos}<i class="punto" aria-label={t('{n} mensajes nuevos', { n: data.mensajesNuevos })}></i>{/if}
 					</a>
 				{/each}
 			</nav>
@@ -75,18 +76,18 @@
 			<div class="me-menu" role="menu" hidden={!menuOpen}>
 				<div class="who">
 					<b>{data.me?.name}</b><small>{data.user?.email}</small>
-					<div class="rl">{#each data.roles as r}<span class="chip">{ROLE_LBL[r.role]}{r.region_id ? ' · ' + RG[r.region_id]?.name : ''}</span>{/each}</div>
+					<div class="rl">{#each data.roles as r}<span class="chip">{t(ROLE_LBL[r.role])}{r.region_id ? ' · ' + t(RG[r.region_id]?.name ?? '') : ''}</span>{/each}</div>
 				</div>
-				<a role="menuitem" href="/cuenta" onclick={() => (menuOpen = false)}>Mi cuenta</a>
-				{#if data.views.includes('profile')}<a role="menuitem" href="/perfil">Mi perfil en la red</a>{/if}
-				{#if data.caps?.team}<a role="menuitem" href="/ayuda" onclick={() => (menuOpen = false)}>Cómo usar la app</a>{/if}
-				<form method="POST" action="/auth/salir"><button role="menuitem" type="submit">Salir</button></form>
+				<a role="menuitem" href="/cuenta" onclick={() => (menuOpen = false)}>{t('Mi cuenta')}</a>
+				{#if data.views.includes('profile')}<a role="menuitem" href="/perfil">{t('Mi perfil en la red')}</a>{/if}
+				{#if data.caps?.team}<a role="menuitem" href="/ayuda" onclick={() => (menuOpen = false)}>{t('Cómo usar la app')}</a>{/if}
+				<form method="POST" action="/auth/salir"><button role="menuitem" type="submit">{t('Salir')}</button></form>
 			</div>
 		</div>
 		{#if group && group.views.length > 1}
-			<div class="subnav" role="tablist" aria-label="Sub-secciones">
+			<div class="subnav" role="tablist" aria-label={t('Sub-secciones')}>
 				{#each group.views as v (v)}
-					<a role="tab" href={VIEWS[/** @type {keyof typeof VIEWS} */ (v)].href} aria-selected={v === current} aria-current={v === current ? 'page' : undefined}>{VIEWS[/** @type {keyof typeof VIEWS} */ (v)].label}{#if v === 'planter' && data.mensajesNuevos} <b class="cuenta-nuevos">{data.mensajesNuevos}</b>{/if}</a>
+					<a role="tab" href={VIEWS[/** @type {keyof typeof VIEWS} */ (v)].href} aria-selected={v === current} aria-current={v === current ? 'page' : undefined}>{t(VIEWS[/** @type {keyof typeof VIEWS} */ (v)].label)}{#if v === 'planter' && data.mensajesNuevos} <b class="cuenta-nuevos">{data.mensajesNuevos}</b>{/if}</a>
 				{/each}
 			</div>
 		{/if}
@@ -102,9 +103,9 @@
 	<main class="state-page" style="height:auto">
 		<section class="state-card">
 			<img src="/marca/AL-Whitea29.png" alt="Acts 29 América Latina" style="height:40px;width:auto;align-self:flex-start" />
-			<h1 class="bebas">Tu cuenta todavía no tiene acceso</h1>
-			<p>Entraste como <b>{data.user.email}</b>. Para ver la app, el coordinador tiene que darte un rol. Escríbele y avísale con qué email entraste.</p>
-			<form method="POST" action="/auth/salir"><button class="btn ghost" type="submit">Salir y entrar con otra cuenta</button></form>
+			<h1 class="bebas">{t('Tu cuenta todavía no tiene acceso')}</h1>
+			<p>{t('Entraste como')} <b>{data.user.email}</b>. {t('Para ver la app, el coordinador tiene que darte un rol. Escríbele y avísale con qué email entraste.')}</p>
+			<form method="POST" action="/auth/salir"><button class="btn ghost" type="submit">{t('Salir y entrar con otra cuenta')}</button></form>
 		</section>
 	</main>
 {:else}

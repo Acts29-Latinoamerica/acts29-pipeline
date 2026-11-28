@@ -1,6 +1,7 @@
 <script>
 	// §9b: visor de fotos y videos. Flechas, teclado, deslizar en el celular y tira de miniaturas.
 	import { onMount, tick } from 'svelte';
+	import { t } from '#lib/i18n.svelte.js';
 
 	/** @type {{ lista: { drive_file_id: string, kind: string, name: string }[], inicio: number, titulo: string, onCerrar: () => void }} */
 	let { lista, inicio, titulo, onCerrar } = $props();
@@ -31,11 +32,11 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div id="lb" class:open={abierto} role="dialog" aria-modal="true" tabindex="-1" aria-label="Visor de fotos: {titulo}"
-	onclick={(e) => { const t = /** @type {HTMLElement} */ (e.target); if (t === e.currentTarget || t.classList.contains('lb-fig')) cerrar(); }}
+<div id="lb" class:open={abierto} role="dialog" aria-modal="true" tabindex="-1" aria-label={t('Visor de fotos: {titulo}', { titulo })}
+	onclick={(e) => { const el = /** @type {HTMLElement} */ (e.target); if (el === e.currentTarget || el.classList.contains('lb-fig')) cerrar(); }}
 	ontouchstart={(e) => (x0 = e.touches[0].clientX)} ontouchend={(e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) paso(dx < 0 ? 1 : -1); x0 = null; }}>
-	<button class="close lb-x" type="button" aria-label="Cerrar visor" onclick={cerrar}><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
-	<button class="lb-nav lb-prev" type="button" aria-label="Anterior" disabled={lista.length < 2} onclick={() => paso(-1)}><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M15 5l-7 7 7 7" /></svg></button>
+	<button class="close lb-x" type="button" aria-label={t('Cerrar visor')} onclick={cerrar}><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+	<button class="lb-nav lb-prev" type="button" aria-label={t('Anterior')} disabled={lista.length < 2} onclick={() => paso(-1)}><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M15 5l-7 7 7 7" /></svg></button>
 	<figure class="lb-fig">
 		<div class="lb-media">
 			{#key m?.drive_file_id}
@@ -47,12 +48,12 @@
 				{/if}
 			{/key}
 		</div>
-		<figcaption class="lb-cap"><b>{titulo}</b> · {m?.kind === 'video' ? 'Video' : 'Foto'} {i + 1} de {lista.length}</figcaption>
+		<figcaption class="lb-cap"><b>{titulo}</b> · {t(m?.kind === 'video' ? 'Video {n} de {total}' : 'Foto {n} de {total}', { n: i + 1, total: lista.length })}</figcaption>
 	</figure>
-	<button class="lb-nav lb-next" type="button" aria-label="Siguiente" disabled={lista.length < 2} onclick={() => paso(1)}><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M9 5l7 7-7 7" /></svg></button>
+	<button class="lb-nav lb-next" type="button" aria-label={t('Siguiente')} disabled={lista.length < 2} onclick={() => paso(1)}><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M9 5l7 7-7 7" /></svg></button>
 	<div class="lb-thumbs" bind:this={tira}>
 		{#each lista as x, j (x.drive_file_id)}
-			<button type="button" class="ph" style="--h:210" aria-label="Ir a {j + 1}" aria-current={j === i} onclick={() => (i = j)}><img src={src(x.drive_file_id, 160)} alt="" loading="lazy" /></button>
+			<button type="button" class="ph" style="--h:210" aria-label={t('Ir a {n}', { n: j + 1 })} aria-current={j === i} onclick={() => (i = j)}><img src={src(x.drive_file_id, 160)} alt="" loading="lazy" /></button>
 		{/each}
 	</div>
 </div>

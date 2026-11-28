@@ -11,7 +11,8 @@
 	import Conversacion from './Conversacion.svelte';
 	import { LINKS } from '#lib/emails-ficha.js';
 	import { invalidateAll } from '$app/navigation';
-	import { alertasDe, TIPOS } from '#lib/alertas.js';
+	import { alertasDe, TIPOS, textoAlerta } from '#lib/alertas.js';
+	import { t, lang } from '#lib/i18n.svelte.js';
 
 	/** @type {{ id: number, caps: { seesPrivate: boolean, admin: boolean, team: boolean } }} */
 	let { id, caps } = $props();
@@ -40,7 +41,7 @@
 		const { data, error } = await c.from('people')
 			.select('*, church:churches(id, name, kind, address_text, address_lat, phone, website, social, launch_date, member_since), cohort:cohorts(name, year, mentor_name)')
 			.eq('id', pid).maybeSingle();
-		if (error || !data) { err = 'No encontramos esta ficha o no tienes acceso a ella.'; return; }
+		if (error || !data) { err = t('No encontramos esta ficha o no tienes acceso a ella.'); return; }
 		p = data;
 		const [f, e, pr, cp, pe, ev] = await Promise.all([
 			c.from('person_forms').select('form, status').eq('person_id', pid),
@@ -92,18 +93,18 @@
 
 	/** @param {string | null} d */
 	function anniv(d) {
-		const x = D(d); const t = today();
-		if (!x || x > t) return '—';
-		const next = new Date(x); next.setUTCFullYear(t.getUTCFullYear());
-		if (next < t) next.setUTCFullYear(t.getUTCFullYear() + 1);
+		const x = D(d); const hoy = today();
+		if (!x || x > hoy) return '—';
+		const next = new Date(x); next.setUTCFullYear(hoy.getUTCFullYear());
+		if (next < hoy) next.setUTCFullYear(hoy.getUTCFullYear() + 1);
 		const yrs = next.getUTCFullYear() - x.getUTCFullYear();
-		return `${yrs} ${yrs === 1 ? 'año' : 'años'} el ${fmt.format(next)}`;
+		return yrs === 1 ? t('1 año el {d}', { d: fmt.format(next) }) : t('{n} años el {d}', { n: yrs, d: fmt.format(next) });
 	}
 	/** @param {Record<string,string>} o */
 	const links = (o) => Object.entries(o ?? {}).filter(([, v]) => v);
 	const NET = { instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', youtube: 'YouTube', web: 'Web', tiktok: 'TikTok', x: 'X' };
 
-	function soon() { toast('Esta acción llega en una próxima entrega.'); }
+	function soon() { toast(t('Esta acción llega en una próxima entrega.')); }
 
 	// ---------- Pipeline Dashboard y salidas (solo admin; la base lo vuelve a revisar) ----------
 	const DASH = { si: 'Va al Pipeline Dashboard', todavia: 'Todavía no está en el Pipeline Dashboard', anciano: 'Anciano de su iglesia · no va al Dashboard' };
@@ -119,7 +120,7 @@
 		const { data: r, error } = await sb().rpc('invitar_plantador', { p_person: p.id });
 		invitando = false;
 		if (error) { toast(error.message); return; }
-		toast(r === 'vinculada' ? 'Listo: ya tiene acceso con su cuenta.' : `Invitación creada para ${p.email}. Mándale el email «Tu acceso a la app».`);
+		toast(r === 'vinculada' ? t('Listo: ya tiene acceso con su cuenta.') : t('Invitación creada para {email}. Mándale el email «Tu acceso a la app».', { email: p.email }));
 		await load(p.id);
 	}
 	let cuenta = $state('');
@@ -139,9 +140,9 @@
 		guardando = true;
 		const { error } = await sb().from('people').update({ dashboard: v }).eq('id', p.id);
 		guardando = false;
-		if (error) { toast('No se pudo guardar: ' + error.message); return; }
+		if (error) { toast(t('No se pudo guardar: {e}', { e: error.message })); return; }
 		p = { ...p, dashboard: v };
-		toast(v === 'si' ? 'Va al Dashboard: en la próxima sincronización aparece para agregar al Sheet.' : 'Guardado.');
+		toast(v === 'si' ? t('Va al Dashboard: en la próxima sincronización aparece para agregar al Sheet.') : t('Guardado.'));
 	}
 	/** @param {string} m */
 	async function salida(m) {
@@ -150,24 +151,24 @@
 		guardando = false;
 		if (error) { toast(error.message); return; }
 		salidaAbierta = false; nota = '';
-		toast(m === 'volver' ? 'Volvió al pipeline.' : m === 'establecida' ? 'Pasó a miembro de iglesia establecida.' : 'Salida guardada. Queda en el Archivo.');
+		toast(m === 'volver' ? t('Volvió al pipeline.') : m === 'establecida' ? t('Pasó a miembro de iglesia establecida.') : t('Salida guardada. Queda en el Archivo.'));
 		await load(p.id);
 	}
 
 	function downloadSummary() {
 		if (!p || !priv) return;
 		/** @type {import('#lib/pdf.js').Block[]} */
-		const B = [{ t: 'meta', s: `${p.city}, ${p.country} · ${s?.name ?? 'Fuera del pipeline'} · generado el ${fmtYear.format(today())}` }];
-		if (priv.bio_summary) B.push({ t: 'h2', s: 'Resumen biográfico' }, { t: 'p', s: priv.bio_summary });
+		const B = [{ t: 'meta', s: `${p.city}, ${t(p.country)} · ${s ? t(s.name) : t('Fuera del pipeline')} · ${t('generado el {d}', { d: fmtYear.format(today()) })}` }];
+		if (priv.bio_summary) B.push({ t: 'h2', s: t('Resumen biográfico') }, { t: 'p', s: priv.bio_summary });
 		const list = (/** @type {string} */ h, /** @type {string[]} */ a) => { if (a?.length) B.push({ t: 'h2', s: h }, ...a.map((x) => /** @type {const} */ ({ t: 'li', s: x }))); };
-		list('Lo más relevante de sus formularios', priv.form_highlights);
-		list('Fortalezas', priv.strengths);
-		list('Áreas de crecimiento', priv.growth_areas);
-		for (const q of QTABS) if (priv[q.k]?.length) B.push({ t: 'h2', s: 'Preguntas · ' + q.name }, ...priv[q.k].map((/** @type {string} */ x, /** @type {number} */ i) => /** @type {const} */ ({ t: 'ol', s: x, n: i + 1 })));
+		list(t('Lo más relevante de sus formularios'), priv.form_highlights);
+		list(t('Fortalezas'), priv.strengths);
+		list(t('Áreas de crecimiento'), priv.growth_areas);
+		for (const q of QTABS) if (priv[q.k]?.length) B.push({ t: 'h2', s: t('Preguntas · {tab}', { tab: t(q.name) }) }, ...priv[q.k].map((/** @type {string} */ x, /** @type {number} */ i) => /** @type {const} */ ({ t: 'ol', s: x, n: i + 1 })));
 		const name = `${p.first_name} ${p.last_name}`;
-		downloadPDF(`resumen-${name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-')}.pdf`, name, 'Resumen confidencial · solo equipo', B,
-			undefined, `Confidencial · uso interno de Acts 29 América Latina${p.is_example ? ' · datos de ejemplo' : ''}`);
-		toast('Se descargó el resumen en PDF.');
+		downloadPDF(`${lang() === 'en' ? 'summary' : 'resumen'}-${name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-')}.pdf`, name, t('Resumen confidencial · solo equipo'), B,
+			t('ACTS 29 AMÉRICA LATINA'), p.is_example ? t('Confidencial · uso interno de Acts 29 América Latina · datos de ejemplo') : t('Confidencial · uso interno de Acts 29 América Latina'), t('Página'), t('de'));
+		toast(t('Se descargó el resumen en PDF.'));
 	}
 </script>
 
@@ -175,19 +176,19 @@
 <div id="ficha" class:open aria-hidden="false" onclick={(e) => { if (e.target === e.currentTarget) close(); }} onkeydown={trap}>
 	<div class="f-card" role="dialog" aria-modal="true" aria-labelledby="f-name" bind:this={card}>
 		{#if err}
-			<div class="ficha-loading"><p>{err}</p><button class="btn ghost close" style="margin-top:16px" onclick={close}>Cerrar</button></div>
+			<div class="ficha-loading"><p>{err}</p><button class="btn ghost close" style="margin-top:16px" onclick={close}>{t('Cerrar')}</button></div>
 		{:else if !p}
-			<div class="ficha-loading" role="status">Cargando la ficha…<button class="close" aria-label="Cerrar ficha" onclick={close} style="position:absolute;top:14px;right:14px"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+			<div class="ficha-loading" role="status">{t('Cargando la ficha…')}<button class="close" aria-label={t('Cerrar ficha')} onclick={close} style="position:absolute;top:14px;right:14px"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
 		{:else}
 			<div class="f-hero">
 				<span class="av" style="background:{s?.hex ?? '#BD9555'}"><span style="color:var(--deep)">{initials(p)}</span></span>
 				<div>
-					<div class="eyebrow">{RG[p.region_id]?.name} · {s?.name ?? (p.church?.kind ? 'Pastor de iglesia miembro' : 'Fuera del pipeline')}</div>
+					<div class="eyebrow">{RG[p.region_id] ? t(RG[p.region_id].name) : ''} · {s ? t(s.name) : (p.church?.kind ? t('Pastor de iglesia miembro') : t('Fuera del pipeline'))}</div>
 					<h2 class="bebas" id="f-name">{p.first_name} {p.last_name}</h2>
-					<div class="meta">{p.city}, {p.country}{age ? ` · ${age} años` : ''}{p.spouse_name ? ` · esposa: ${p.spouse_name}` : ''}</div>
-					{#if p.is_example}<span class="tag">Ficha de ejemplo · datos inventados</span>{/if}
+					<div class="meta">{p.city}, {t(p.country)}{age ? ' · ' + t('{n} años', { n: age }) : ''}{p.spouse_name ? ' · ' + t('esposa: {name}', { name: p.spouse_name }) : ''}</div>
+					{#if p.is_example}<span class="tag">{t('Ficha de ejemplo · datos inventados')}</span>{/if}
 				</div>
-				<button class="close" aria-label="Cerrar ficha" onclick={close}><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+				<button class="close" aria-label={t('Cerrar ficha')} onclick={close}><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
 			</div>
 
 			{#if s}
@@ -197,171 +198,171 @@
 						{#each STAGES as x, i (x.id)}
 							<li class={i < idx ? 'done' : i === idx ? 'now' : ''} style="--c:{x.hex}" aria-current={i === idx ? 'step' : undefined}>
 								<span class="node">{#if i < idx}<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#001a29" stroke-width="3.2" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>{/if}</span>
-								<span>{x.name}</span>
+								<span>{t(x.name)}</span>
 							</li>
 						{/each}
 					</ol>
 				</div>
 				<div class="next">
-					<div><div class="lbl">Próxima acción</div><div class="act">{p.next_action ?? 'Sin próxima acción'}</div></div>
+					<div><div class="lbl">{t('Próxima acción')}</div><div class="act">{p.next_action ?? t('Sin próxima acción')}</div></div>
 					<span class="spacer"></span>
-					{#if o}<span class="chip {'cls' in o ? o.cls : ''}">{o.t}</span>{/if}<span class="chip {due.cls}">{due.text}</span>
-					{#if caps.admin}<button class="btn" onclick={() => (modo = 'accion')}>{p.next_action ? 'Marcar hecho' : 'Cargar próxima acción'}</button>{/if}
+					{#if o}<span class="chip {'cls' in o ? o.cls : ''}">{t(o.t)}</span>{/if}<span class="chip {due.cls}">{due.text}</span>
+					{#if caps.admin}<button class="btn" onclick={() => (modo = 'accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>{/if}
 				</div>
 				{#if alertas.length}
-					<ul class="f-alertas" aria-label="Alertas">{#each alertas as a (a.tipo)}<li><b>{TIPOS[a.tipo]}.</b> {a.texto}</li>{/each}</ul>
+					<ul class="f-alertas" aria-label={t('Alertas')}>{#each alertas as a (a.tipo)}<li><b>{t(TIPOS[a.tipo])}.</b> {textoAlerta(a, t)}</li>{/each}</ul>
 				{/if}
 			{/if}
 
 			<div class="f-grid">
-				<div class="box"><h5>Contacto</h5><dl>
-					<dt>Email</dt><dd>{p.email ?? '—'}</dd>
+				<div class="box"><h5>{t('Contacto')}</h5><dl>
+					<dt>{t('Email')}</dt><dd>{p.email ?? '—'}</dd>
 					<dt>WhatsApp</dt><dd>{p.whatsapp ?? '—'}</dd>
-					<dt>Nacimiento</dt><dd>{p.birth_date ? fmtYear.format(/** @type {Date} */ (D(p.birth_date))) : '—'}</dd>
-					{#if lastContact !== null}<dt>Último contacto</dt><dd>{lastContact === 0 ? 'hoy' : `hace ${lastContact} días`}</dd>{/if}
+					<dt>{t('Nacimiento')}</dt><dd>{p.birth_date ? fmtYear.format(/** @type {Date} */ (D(p.birth_date))) : '—'}</dd>
+					{#if lastContact !== null}<dt>{t('Último contacto')}</dt><dd>{lastContact === 0 ? t('hoy') : t('hace {n} días', { n: lastContact })}</dd>{/if}
 				</dl></div>
 
-				<div class="box"><h5>Familia</h5><dl>
-					<dt>Esposa</dt><dd>{p.spouse_name ?? '—'}</dd>
-					{#if p.spouse_email}<dt>Email</dt><dd>{p.spouse_email}</dd>{/if}
-					{#if p.spouse_phone}<dt>Teléfono</dt><dd>{p.spouse_phone}</dd>{/if}
-					<dt>Hijos</dt><dd>{p.children?.length ? '' : '—'}</dd>
+				<div class="box"><h5>{t('Familia')}</h5><dl>
+					<dt>{t('Esposa')}</dt><dd>{p.spouse_name ?? '—'}</dd>
+					{#if p.spouse_email}<dt>{t('Email')}</dt><dd>{p.spouse_email}</dd>{/if}
+					{#if p.spouse_phone}<dt>{t('Teléfono')}</dt><dd>{p.spouse_phone}</dd>{/if}
+					<dt>{t('Hijos')}</dt><dd>{p.children?.length ? '' : '—'}</dd>
 				</dl>
-					{#if p.children?.length}<div class="kids" style="margin-top:8px">{#each p.children as k}<span>{k.name} · {k.age} {k.age === 1 ? 'año' : 'años'}</span>{/each}</div>{/if}
+					{#if p.children?.length}<div class="kids" style="margin-top:8px">{#each p.children as k}<span>{k.name} · {k.age === 1 ? t('1 año') : t('{n} años', { n: k.age })}</span>{/each}</div>{/if}
 				</div>
 
-				<div class="box"><h5>Iglesia y plantación</h5><dl>
-					<dt>Iglesia</dt><dd>{p.church?.name ?? p.church_name ?? '—'}</dd>
-					{#if co.length}<dt>Planta con</dt><dd>{#each co as x (x.id)}<button type="button" class="chip fp" onclick={() => openFicha(x.id)}>{shortName(x)}</button> {/each}</dd>{/if}
-					{#if p.sending_church}<dt>Envía</dt><dd>{p.sending_church}</dd>{/if}
-					<dt>Lanzamiento</dt><dd>{launch ? fmtYear.format(/** @type {Date} */ (D(launch))) + (/** @type {Date} */ (D(launch)) < today() ? '' : ' (previsto)') : 'Sin fecha'}</dd>
-					<dt>Aniversario</dt><dd>{anniv(launch)}</dd>
-					<dt>Dirección</dt><dd>
-						{#if !p.church?.address_text}<span style="color:var(--muted)">Sin lugar de reunión todavía</span>
-						{:else if p.church.address_lat != null}{p.church.address_text} <span style="color:var(--ok)">✓ en el mapa</span>
-						{:else}{p.church.address_text} <span style="color:var(--gold-2)">⚠ sin ubicar</span>{/if}
+				<div class="box"><h5>{t('Iglesia y plantación')}</h5><dl>
+					<dt>{t('Iglesia')}</dt><dd>{p.church?.name ?? p.church_name ?? '—'}</dd>
+					{#if co.length}<dt>{t('Planta con')}</dt><dd>{#each co as x (x.id)}<button type="button" class="chip fp" onclick={() => openFicha(x.id)}>{shortName(x)}</button> {/each}</dd>{/if}
+					{#if p.sending_church}<dt>{t('Envía')}</dt><dd>{p.sending_church}</dd>{/if}
+					<dt>{t('Lanzamiento')}</dt><dd>{launch ? fmtYear.format(/** @type {Date} */ (D(launch))) + (/** @type {Date} */ (D(launch)) < today() ? '' : ' ' + t('(previsto)')) : t('Sin fecha')}</dd>
+					<dt>{t('Aniversario')}</dt><dd>{anniv(launch)}</dd>
+					<dt>{t('Dirección')}</dt><dd>
+						{#if !p.church?.address_text}<span style="color:var(--muted)">{t('Sin lugar de reunión todavía')}</span>
+						{:else if p.church.address_lat != null}{p.church.address_text} <span style="color:var(--ok)">{t('✓ en el mapa')}</span>
+						{:else}{p.church.address_text} <span style="color:var(--gold-2)">{t('⚠ sin ubicar')}</span>{/if}
 					</dd>
-					{#if p.church?.kind === 'plantation'}<dt>En la red</dt><dd style="color:var(--gold-2)">Plantación · miembro de pacto</dd>
-					{:else if p.church?.kind === 'established'}<dt>En la red</dt><dd style="color:var(--gold-2)">Establecida · miembro de pacto</dd>{/if}
+					{#if p.church?.kind === 'plantation'}<dt>{t('En la red')}</dt><dd style="color:var(--gold-2)">{t('Plantación · miembro de pacto')}</dd>
+					{:else if p.church?.kind === 'established'}<dt>{t('En la red')}</dt><dd style="color:var(--gold-2)">{t('Establecida · miembro de pacto')}</dd>{/if}
 				</dl></div>
 
-				<div class="box"><h5>Redes</h5>
-					<div class="links-lbl">Personales</div>
-					<div class="links">{#each links(p.social) as [k, v]}<span class="lnk" title="Enlace de ejemplo">{NET[/** @type {keyof typeof NET} */ (k)] ?? k} <b>{v}</b></span>{:else}<span class="empty-note">Sin redes cargadas</span>{/each}</div>
-					<div class="links-lbl">De la iglesia</div>
-					<div class="links">{#each [...links(p.church?.social), ...(p.church?.website ? [['web', p.church.website]] : [])] as [k, v]}<span class="lnk">{NET[/** @type {keyof typeof NET} */ (k)] ?? k} <b>{v}</b></span>{:else}<span class="empty-note">Sin redes cargadas</span>{/each}</div>
+				<div class="box"><h5>{t('Redes')}</h5>
+					<div class="links-lbl">{t('Personales')}</div>
+					<div class="links">{#each links(p.social) as [k, v]}<span class="lnk" title={t('Enlace de ejemplo')}>{NET[/** @type {keyof typeof NET} */ (k)] ?? k} <b>{v}</b></span>{:else}<span class="empty-note">{t('Sin redes cargadas')}</span>{/each}</div>
+					<div class="links-lbl">{t('De la iglesia')}</div>
+					<div class="links">{#each [...links(p.church?.social), ...(p.church?.website ? [['web', p.church.website]] : [])] as [k, v]}<span class="lnk">{NET[/** @type {keyof typeof NET} */ (k)] ?? k} <b>{v}</b></span>{:else}<span class="empty-note">{t('Sin redes cargadas')}</span>{/each}</div>
 				</div>
 
 				{#if s}
-					<div class="box"><h5>Proceso</h5>
+					<div class="box"><h5>{t('Proceso')}</h5>
 						{#if p.stage === 'ent'}
-							<dl><dt>Programas</dt><dd>{p.programs?.join(', ') || '—'}</dd><dt>Mentor</dt><dd>{p.mentor_name ?? 'Sin asignar'}</dd></dl>
+							<dl><dt>{t('Programas')}</dt><dd>{p.programs?.join(', ') || '—'}</dd><dt>Mentor</dt><dd>{p.mentor_name ?? t('Sin asignar')}</dd></dl>
 						{:else if p.stage === 'rec'}
-							<dl><dt>Origen</dt><dd>{p.origin ?? '—'}</dd>{#if p.stage_since}<dt>En la etapa</dt><dd>{-(/** @type {number} */ (daysTo(p.stage_since)))} días</dd>{/if}</dl>
+							<dl><dt>{t('Origen')}</dt><dd>{p.origin ?? '—'}</dd>{#if p.stage_since}<dt>{t('En la etapa')}</dt><dd>{t('{n} días', { n: -(/** @type {number} */ (daysTo(p.stage_since))) })}</dd>{/if}</dl>
 						{:else}
-							<div class="forms">{#each forms as f (f.form)}<span class="chip {FORM_CLS[/** @type {keyof typeof FORM_CLS} */ (f.status)]}">{f.form} · {FORM_LBL[/** @type {keyof typeof FORM_LBL} */ (f.status)]}</span>{/each}</div>
+							<div class="forms">{#each forms as f (f.form)}<span class="chip {FORM_CLS[/** @type {keyof typeof FORM_CLS} */ (f.status)]}">{t(f.form)} · {t(FORM_LBL[/** @type {keyof typeof FORM_LBL} */ (f.status)])}</span>{/each}</div>
 							<dl style="margin-top:12px">
-								{#if p.stage === 'ass'}<dt>Paso</dt><dd>{p.assessment_step} de 3 · {ASS_STEPS[(p.assessment_step ?? 1) - 1]}</dd>{/if}
-								{#if p.assessment_type}<dt>Tipo</dt><dd>{ASS_TYPE[/** @type {keyof typeof ASS_TYPE} */ (p.assessment_type)]}</dd>{/if}
-								<dt>Evaluación presencial</dt><dd>{evalInfo ? `${evalInfo.event.city} · ${rangeTxt(evalInfo.event.start_date, evalInfo.event.end_date)}${evalInfo.event.status === 'done' ? '' : ' (propuesta)'}` : 'Sin asignar'}</dd>
-								{#if p.recommendation}<dt>Recomendación</dt><dd style="color:{p.recommendation === 'not_recommended' ? 'var(--danger)' : 'var(--ok)'}">{REC[/** @type {keyof typeof REC} */ (p.recommendation)]}</dd>{/if}
+								{#if p.stage === 'ass'}<dt>{t('Paso')}</dt><dd>{t('{n} de 3', { n: p.assessment_step })} · {t(ASS_STEPS[(p.assessment_step ?? 1) - 1])}</dd>{/if}
+								{#if p.assessment_type}<dt>{t('Tipo')}</dt><dd>{t(ASS_TYPE[/** @type {keyof typeof ASS_TYPE} */ (p.assessment_type)])}</dd>{/if}
+								<dt>{t('Evaluación presencial')}</dt><dd>{evalInfo ? `${evalInfo.event.city} · ${rangeTxt(evalInfo.event.start_date, evalInfo.event.end_date)}${evalInfo.event.status === 'done' ? '' : ' ' + t('(propuesta)')}` : t('Sin asignar')}</dd>
+								{#if p.recommendation}<dt>{t('Recomendación')}</dt><dd style="color:{p.recommendation === 'not_recommended' ? 'var(--danger)' : 'var(--ok)'}">{t(REC[/** @type {keyof typeof REC} */ (p.recommendation)])}</dd>{/if}
 							</dl>
-							{#if p.stage === 'c1' && p.recommendation_conditions}<p class="g-note" style="margin-top:12px">Condiciones: {p.recommendation_conditions}</p>{/if}
-							{#if p.stage === 'c2'}<p class="g-note" style="margin-top:12px">Plantación en Cohort 2: sigue trabajando para ser autosustentable, autogobernada y autorreplicante.</p>{/if}
+							{#if p.stage === 'c1' && p.recommendation_conditions}<p class="g-note" style="margin-top:12px">{t('Condiciones: {c}', { c: p.recommendation_conditions })}</p>{/if}
+							{#if p.stage === 'c2'}<p class="g-note" style="margin-top:12px">{t('Plantación en Cohort 2: sigue trabajando para ser autosustentable, autogobernada y autorreplicante.')}</p>{/if}
 						{/if}
 					</div>
 
-					<div class="box"><h5>Mentor y cohort</h5>
-						<dl><dt>Mentor</dt><dd>{p.mentor_name ?? 'Sin asignar'}</dd><dt>Grupo</dt><dd>{p.cohort ? `${p.cohort.name}` : '—'}</dd></dl>
-						{#if peers.length}<div class="peers">{#each peers as q (q.id)}<button type="button" class="av" title={shortName(q)} aria-label="Ficha de {shortName(q)}" style="background:{ST[q.stage]?.hex ?? '#BD9555'}" onclick={() => openFicha(q.id)}><span style="color:var(--deep)">{initials(q)}</span></button>{/each}</div>{/if}
+					<div class="box"><h5>{t('Mentor y cohort')}</h5>
+						<dl><dt>Mentor</dt><dd>{p.mentor_name ?? t('Sin asignar')}</dd><dt>{t('Grupo')}</dt><dd>{p.cohort ? `${p.cohort.name}` : '—'}</dd></dl>
+						{#if peers.length}<div class="peers">{#each peers as q (q.id)}<button type="button" class="av" title={shortName(q)} aria-label={t('Ficha de {name}', { name: shortName(q) })} style="background:{ST[q.stage]?.hex ?? '#BD9555'}" onclick={() => openFicha(q.id)}><span style="color:var(--deep)">{initials(q)}</span></button>{/each}</div>{/if}
 					</div>
 				{/if}
 
-				<div class="box"><h5>Historial</h5>
+				<div class="box"><h5>{t('Historial')}</h5>
 					{#if events.length}<ul class="tl">{#each events as ev}<li>{ev.summary}<small>{fmt.format(/** @type {Date} */ (D(ev.occurred_on)))}</small></li>{/each}</ul>
-					{:else}<p class="empty-note">Sin movimientos registrados.</p>{/if}
+					{:else}<p class="empty-note">{t('Sin movimientos registrados.')}</p>{/if}
 				</div>
 
-				<div class="box"><h5>Pipeline Dashboard y salida</h5>
+				<div class="box"><h5>{t('Pipeline Dashboard y salida')}</h5>
 					{#if p.pipeline_status !== 'active'}
-						<p class="dash-st out">Fuera del pipeline · {SALIDA[/** @type {keyof typeof SALIDA} */ (p.pipeline_status)] ?? p.pipeline_status}{p.left_on ? ` · desde el ${fmt.format(/** @type {Date} */ (D(p.left_on)))}` : ''}</p>
+						<p class="dash-st out">{t('Fuera del pipeline')} · {SALIDA[/** @type {keyof typeof SALIDA} */ (p.pipeline_status)] ? t(SALIDA[/** @type {keyof typeof SALIDA} */ (p.pipeline_status)]) : p.pipeline_status}{p.left_on ? ' · ' + t('desde el {d}', { d: fmt.format(/** @type {Date} */ (D(p.left_on))) }) : ''}</p>
 						{#if p.left_note}<p class="empty-note">{p.left_note}</p>{/if}
 						{#if caps.admin}
 							<div class="dash-row">
-								<select class="field" aria-label="Etapa al volver" bind:value={etapaVuelta}>{#each STAGES as x (x.id)}<option value={x.id}>{x.name}</option>{/each}</select>
-								<button class="btn ghost" disabled={guardando} onclick={() => salida('volver')}>Volver al pipeline</button>
+								<select class="field" aria-label={t('Etapa al volver')} bind:value={etapaVuelta}>{#each STAGES as x (x.id)}<option value={x.id}>{t(x.name)}</option>{/each}</select>
+								<button class="btn ghost" disabled={guardando} onclick={() => salida('volver')}>{t('Volver al pipeline')}</button>
 							</div>
 						{/if}
 					{:else if !p.stage}
-						<p class="dash-st">Miembro de iglesia establecida · no va al Dashboard</p>
+						<p class="dash-st">{t('Miembro de iglesia establecida · no va al Dashboard')}</p>
 					{:else}
-						<p class="dash-st">{DASH[/** @type {keyof typeof DASH} */ (p.dashboard)] ?? '—'}</p>
+						<p class="dash-st">{DASH[/** @type {keyof typeof DASH} */ (p.dashboard)] ? t(DASH[/** @type {keyof typeof DASH} */ (p.dashboard)]) : '—'}</p>
 						{#if caps.admin}
-							<div class="dash-row" role="group" aria-label="¿Va al Pipeline Dashboard?">
-								{#each Object.entries(DASH_CORTO) as [k, t] (k)}<button type="button" class="chip-t dash-op" aria-pressed={p.dashboard === k} disabled={guardando} onclick={() => setDashboard(k)}>{t}</button>{/each}
+							<div class="dash-row" role="group" aria-label={t('¿Va al Pipeline Dashboard?')}>
+								{#each Object.entries(DASH_CORTO) as [k, txt] (k)}<button type="button" class="chip-t dash-op" aria-pressed={p.dashboard === k} disabled={guardando} onclick={() => setDashboard(k)}>{t(txt)}</button>{/each}
 							</div>
 						{/if}
 					{/if}
 					{#if caps.admin && p.pipeline_status === 'active'}
 						{#if !salidaAbierta}
-							<button class="btn ghost" style="margin-top:12px" onclick={() => (salidaAbierta = true)}>Registrar salida del pipeline</button>
+							<button class="btn ghost" style="margin-top:12px" onclick={() => (salidaAbierta = true)}>{t('Registrar salida del pipeline')}</button>
 						{:else}
 							<div class="dash-form">
-								<label>Motivo<select class="field" bind:value={motivo}>
-									{#if p.stage}{#each Object.entries(MOTIVOS) as [k, t] (k)}<option value={k}>{t}</option>{/each}{:else}<option value="transicion">{MOTIVOS.transicion}</option>{/if}
+								<label>{t('Motivo')}<select class="field" bind:value={motivo}>
+									{#if p.stage}{#each Object.entries(MOTIVOS) as [k, txt] (k)}<option value={k}>{t(txt)}</option>{/each}{:else}<option value="transicion">{t(MOTIVOS.transicion)}</option>{/if}
 								</select></label>
-								<label>Fecha<input class="field" type="date" bind:value={fechaSalida} /></label>
-								<label>Nota (opcional)<input class="field" type="text" placeholder="Ej.: renunció en octubre" bind:value={nota} /></label>
-								<p class="empty-note">La ficha no se borra: sale del pipeline y queda en Pipeline › Archivo (si pasó a iglesia establecida, sigue en el mapa con su iglesia). Si está en el Sheet, aparece en Sincronización › «Para sacar del Sheet».</p>
-								<div class="dash-row"><button class="btn" disabled={guardando} onclick={() => salida(motivo)}>Guardar salida</button><button class="btn ghost" onclick={() => (salidaAbierta = false)}>Cancelar</button></div>
+								<label>{t('Fecha')}<input class="field" type="date" bind:value={fechaSalida} /></label>
+								<label>{t('Nota (opcional)')}<input class="field" type="text" placeholder={t('Ej.: renunció en octubre')} bind:value={nota} /></label>
+								<p class="empty-note">{t('La ficha no se borra: sale del pipeline y queda en Pipeline › Archivo (si pasó a iglesia establecida, sigue en el mapa con su iglesia). Si está en el Sheet, aparece en Sincronización › «Para sacar del Sheet».')}</p>
+								<div class="dash-row"><button class="btn" disabled={guardando} onclick={() => salida(motivo)}>{t('Guardar salida')}</button><button class="btn ghost" onclick={() => (salidaAbierta = false)}>{t('Cancelar')}</button></div>
 							</div>
 						{/if}
 					{/if}
 				</div>
 
 				{#if caps.admin}
-					<div class="box"><h5>Acciones</h5>
+					<div class="box"><h5>{t('Acciones')}</h5>
 						<FichaAcciones {p} bind:modo onCambio={() => load(p.id).then(() => invalidateAll())} />
 						<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-							<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) { modo = ''; chatAbierto = false; } }}>Email tipo</button>
-							{#if p.stage}<button class="btn" class:ghost={!chatAbierto} onclick={() => { chatAbierto = !chatAbierto; if (chatAbierto) { modo = ''; emailAbierto = false; } }}>Escribirle</button>{/if}
-							{#if p.stage}<a class="btn ghost" href="/plantador?id={p.id}">Lo que ve en la app</a>{/if}
-							<a class="btn ghost" href={LINKS.agenda} target="_blank" rel="noopener">Agenda de llamadas</a>
+							<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) { modo = ''; chatAbierto = false; } }}>{t('Email tipo')}</button>
+							{#if p.stage}<button class="btn" class:ghost={!chatAbierto} onclick={() => { chatAbierto = !chatAbierto; if (chatAbierto) { modo = ''; emailAbierto = false; } }}>{t('Escribirle')}</button>{/if}
+							{#if p.stage}<a class="btn ghost" href="/plantador?id={p.id}">{t('Lo que ve en la app')}</a>{/if}
+							<a class="btn ghost" href={LINKS.agenda} target="_blank" rel="noopener">{t('Agenda de llamadas')}</a>
 						</div>
 						<div class="acceso">
-							{#if p.user_id}<span class="chip apg">Tiene acceso a la app</span>
-							{:else if p.email}<button class="btn ghost" disabled={invitando} onclick={invitar}>{invitando ? 'Invitando…' : 'Invitar a la app'}</button><small>{!p.stage || p.stage === 'c2' ? 'Entra a «Mi perfil» para actualizar sus datos y los de su iglesia.' : 'Entra a su vista de plantador.'} Después mándale el email «Tu acceso a la app».</small>
-							{:else}<small>Sin email: no se lo puede invitar a la app.</small>{/if}
+							{#if p.user_id}<span class="chip apg">{t('Tiene acceso a la app')}</span>
+							{:else if p.email}<button class="btn ghost" disabled={invitando} onclick={invitar}>{invitando ? t('Invitando…') : t('Invitar a la app')}</button><small>{!p.stage || p.stage === 'c2' ? t('Entra a «Mi perfil» para actualizar sus datos y los de su iglesia.') : t('Entra a su vista de plantador.')} {t('Después mándale el email «Tu acceso a la app».')}</small>
+							{:else}<small>{t('Sin email: no se lo puede invitar a la app.')}</small>{/if}
 						</div>
 						{#if emailAbierto}<FichaEmail {p} onCambio={() => load(p.id)} onCerrar={() => (emailAbierto = false)} />{/if}
 						{#if chatAbierto}
 							<div class="chat">
-								{#if !p.user_id}<p class="empty-note">Todavía no tiene acceso a la app: verá los mensajes cuando entre. Invítalo desde «Lo que ve en la app».</p>{/if}
+								{#if !p.user_id}<p class="empty-note">{t('Todavía no tiene acceso a la app: verá los mensajes cuando entre. Invítalo desde «Lo que ve en la app».')}</p>{/if}
 								<Conversacion personId={p.id} equipo plantador={{ first_name: p.first_name, email: p.email }} cuenta={cuenta} onLeido={() => invalidateAll()} />
 							</div>
 						{/if}</div>
 				{/if}
 
 				{#if caps.seesPrivate && priv}
-					<section class="team span2" aria-label="Solo equipo">
-						<div class="t-head"><h5><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>Solo equipo</h5><small>El plantador nunca ve esta sección.</small>{#if priv.ai_prepared}<span class="ai">Preparado con IA · revisar antes de usar</span>{/if}</div>
+					<section class="team span2" aria-label={t('Solo equipo')}>
+						<div class="t-head"><h5><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>{t('Solo equipo')}</h5><small>{t('El plantador nunca ve esta sección.')}</small>{#if priv.ai_prepared}<span class="ai">{t('Preparado con IA · revisar antes de usar')}</span>{/if}</div>
 						<div class="team-grid">
-							<div><h6>Resumen biográfico</h6>{#if priv.bio_summary}<p>{priv.bio_summary}</p>{:else}<p class="empty">Todavía sin resumen.</p>{/if}</div>
-							<div><h6>Lo más relevante de sus formularios</h6>{#if priv.form_highlights?.length}<ul>{#each priv.form_highlights as h}<li>{h}</li>{/each}</ul>{:else}<p class="empty">{hasForms ? 'Sin resumen todavía.' : 'Todavía no tiene formularios aprobados.'}</p>{/if}</div>
-							<div><h6>Fortalezas</h6>{#if priv.strengths?.length}<ul class="plus">{#each priv.strengths as h}<li>{h}</li>{/each}</ul>{:else}<p class="empty">Se completa con los formularios.</p>{/if}</div>
-							<div><h6>Áreas de crecimiento</h6>{#if priv.growth_areas?.length}<ul class="minus">{#each priv.growth_areas as h}<li>{h}</li>{/each}</ul>{:else}<p class="empty">Se completa con los formularios.</p>{/if}</div>
+							<div><h6>{t('Resumen biográfico')}</h6>{#if priv.bio_summary}<p>{priv.bio_summary}</p>{:else}<p class="empty">{t('Todavía sin resumen.')}</p>{/if}</div>
+							<div><h6>{t('Lo más relevante de sus formularios')}</h6>{#if priv.form_highlights?.length}<ul>{#each priv.form_highlights as h}<li>{h}</li>{/each}</ul>{:else}<p class="empty">{hasForms ? t('Sin resumen todavía.') : t('Todavía no tiene formularios aprobados.')}</p>{/if}</div>
+							<div><h6>{t('Fortalezas')}</h6>{#if priv.strengths?.length}<ul class="plus">{#each priv.strengths as h}<li>{h}</li>{/each}</ul>{:else}<p class="empty">{t('Se completa con los formularios.')}</p>{/if}</div>
+							<div><h6>{t('Áreas de crecimiento')}</h6>{#if priv.growth_areas?.length}<ul class="minus">{#each priv.growth_areas as h}<li>{h}</li>{/each}</ul>{:else}<p class="empty">{t('Se completa con los formularios.')}</p>{/if}</div>
 						</div>
-						<div class="qs"><h6>Preguntas sugeridas</h6>
-							<div class="tabs" role="tablist">{#each QTABS as t (t.id)}<button role="tab" aria-selected={qtab === t.id} onclick={() => (qtab = t.id)}>{t.name}</button>{/each}</div>
-							{#key qtab}<ol class="qlist">{#each priv[QTABS.find((t) => t.id === qtab)?.k ?? 'questions_call'] ?? [] as q, i}<li style="animation-delay:{i * 60}ms">{q}</li>{:else}<li class="empty">Sin preguntas todavía.</li>{/each}</ol>{/key}
+						<div class="qs"><h6>{t('Preguntas sugeridas')}</h6>
+							<div class="tabs" role="tablist">{#each QTABS as q (q.id)}<button role="tab" aria-selected={qtab === q.id} onclick={() => (qtab = q.id)}>{t(q.name)}</button>{/each}</div>
+							{#key qtab}<ol class="qlist">{#each priv[QTABS.find((x) => x.id === qtab)?.k ?? 'questions_call'] ?? [] as q, i}<li style="animation-delay:{i * 60}ms">{q}</li>{:else}<li class="empty">{t('Sin preguntas todavía.')}</li>{/each}</ol>{/key}
 						</div>
 						<FichaDocumentos personId={p.id} admin={caps.admin} />
 						<div class="t-actions">
 							{#if priv.red_flags?.length || priv.internal_notes}
 								<div class="locked"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>
 									<span>{#if priv.red_flags?.length}<b>Red flags:</b> {priv.red_flags.join(' · ')}{/if}{#if priv.internal_notes}{priv.red_flags?.length ? ' — ' : ''}{priv.internal_notes}{/if}</span></div>
-							{:else}<div class="locked" style="border-color:var(--line)">Sin notas internas</div>{/if}
-							<button class="btn" onclick={downloadSummary}>Descargar resumen (PDF)</button>
+							{:else}<div class="locked" style="border-color:var(--line)">{t('Sin notas internas')}</div>{/if}
+							<button class="btn" onclick={downloadSummary}>{t('Descargar resumen (PDF)')}</button>
 						</div>
 					</section>
 				{/if}

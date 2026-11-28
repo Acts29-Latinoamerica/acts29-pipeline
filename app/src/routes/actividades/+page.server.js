@@ -4,6 +4,7 @@ import { COUNTRY_REGION } from '#lib/catalog.js';
 import { TIPO_ACT, nombreCarpeta } from '#lib/actividades.js';
 import { driveConfigurado, carpetaEventos, carpeta, linkCarpeta } from '#lib/server/drive.js';
 import { mediosDe } from '#lib/server/importar-drive.js';
+import { tr } from '#lib/i18n/core.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent }) {
@@ -43,17 +44,17 @@ export const actions = {
 			attendees: f.get('attendees') ? Math.max(0, Math.round(Number(f.get('attendees')) || 0)) : null,
 			description: txt(f.get('description'), 3000), updated_at: new Date().toISOString()
 		};
-		if (!d.name) return fail(400, { error: 'Ponle un nombre a la actividad.' });
-		if (!region_id) return fail(400, { error: 'Elige un país de la red.' });
-		if (!d.city) return fail(400, { error: 'Escribe la ciudad donde se hizo.' });
-		if (!TIPO_ACT[type]) return fail(400, { error: 'Elige el tipo de actividad.' });
-		if (!d.start_date) return fail(400, { error: 'Elige la fecha.' });
-		if (d.end_date && d.end_date < d.start_date) return fail(400, { error: 'La fecha de cierre no puede ser anterior a la de inicio.' });
+		if (!d.name) return fail(400, { error: tr(locals.lang, 'Ponle un nombre a la actividad.') });
+		if (!region_id) return fail(400, { error: tr(locals.lang, 'Elige un país de la red.') });
+		if (!d.city) return fail(400, { error: tr(locals.lang, 'Escribe la ciudad donde se hizo.') });
+		if (!TIPO_ACT[type]) return fail(400, { error: tr(locals.lang, 'Elige el tipo de actividad.') });
+		if (!d.start_date) return fail(400, { error: tr(locals.lang, 'Elige la fecha.') });
+		if (d.end_date && d.end_date < d.start_date) return fail(400, { error: tr(locals.lang, 'La fecha de cierre no puede ser anterior a la de inicio.') });
 		const id = Number(f.get('id'));
 		if (id) {
 			const r = await locals.supabase.from('activities').update(d).eq('id', id).select('id');
-			if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'No tienes permiso para editar esta actividad.' });
-			return { ok: 'Actividad guardada.', id };
+			if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(locals.lang, 'No tienes permiso para editar esta actividad.') });
+			return { ok: tr(locals.lang, 'Actividad guardada.'), id };
 		}
 		const r = await locals.supabase.from('activities').insert({ ...d, created_by: locals.user?.id }).select('id').single();
 		if (r.error) return fail(400, { error: r.error.message });
@@ -64,33 +65,33 @@ export const actions = {
 				const anio = await carpeta(/** @type {string} */ (carpetaEventos()), d.start_date.slice(0, 4));
 				const cid = await carpeta(anio, nombreCarpeta({ start_date: d.start_date, country, city: /** @type {string} */ (d.city), type }));
 				await locals.supabase.from('activities').update({ drive_folder_id: cid, source: 'app' }).eq('id', r.data.id);
-			} catch (e) { aviso = ` No se pudo crear la carpeta en el Drive: ${/** @type {Error} */ (e).message}`; }
-		} else aviso = ' Las fotos se podrán subir cuando esté conectado el Drive.';
-		return { ok: 'Actividad registrada.' + aviso, id: r.data.id };
+			} catch (e) { aviso = ' ' + tr(locals.lang, 'No se pudo crear la carpeta en el Drive: {e}', { e: /** @type {Error} */ (e).message }); }
+		} else aviso = ' ' + tr(locals.lang, 'Las fotos se podrán subir cuando esté conectado el Drive.');
+		return { ok: tr(locals.lang, 'Actividad registrada.') + aviso, id: r.data.id };
 	},
 	borrar: async ({ locals, request }) => {
 		const id = Number((await request.formData()).get('id'));
 		const r = await locals.supabase.from('activities').delete().eq('id', id).select('id');
-		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'Solo un administrador puede borrar actividades.' });
-		return { ok: 'Actividad borrada. Las fotos siguen en el Drive.', borrada: id };
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(locals.lang, 'Solo un administrador puede borrar actividades.') });
+		return { ok: tr(locals.lang, 'Actividad borrada. Las fotos siguen en el Drive.'), borrada: id };
 	},
 	portada: async ({ locals, request }) => {
 		const f = await request.formData();
 		const r = await locals.supabase.from('activities').update({ cover_media_id: Number(f.get('medio')) }).eq('id', Number(f.get('id'))).select('id');
-		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'No tienes permiso para cambiar la portada.' });
-		return { ok: 'Portada cambiada.', id: Number(f.get('id')) };
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(locals.lang, 'No tienes permiso para cambiar la portada.') });
+		return { ok: tr(locals.lang, 'Portada cambiada.'), id: Number(f.get('id')) };
 	},
 	apta: async ({ locals, request }) => {
 		const f = await request.formData();
 		const r = await locals.supabase.from('activity_media').update({ apta_redes: f.get('v') === 'true' }).eq('id', Number(f.get('medio'))).select('id');
-		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'Solo un administrador marca las fotos aptas para redes.' });
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(locals.lang, 'Solo un administrador marca las fotos aptas para redes.') });
 		return { ok: '', id: Number(f.get('id')) };
 	},
 	// Trae las fotos y videos que estén en la carpeta del Drive y todavía no estén en la galería
 	actualizar: async ({ locals, request }) => {
 		const id = Number((await request.formData()).get('id'));
 		const { data: a } = await locals.supabase.from('activities').select('id, drive_folder_id').eq('id', id).maybeSingle();
-		if (!a?.drive_folder_id) return fail(400, { error: 'Esta actividad no tiene carpeta en el Drive.' });
+		if (!a?.drive_folder_id) return fail(400, { error: tr(locals.lang, 'Esta actividad no tiene carpeta en el Drive.') });
 		try {
 			const fs = (await mediosDe([a.drive_folder_id]))[a.drive_folder_id] ?? [];
 			const { data: ya } = await locals.supabase.from('activity_media').select('drive_file_id').eq('activity_id', id);
@@ -103,13 +104,13 @@ export const actions = {
 				}), { onConflict: 'drive_file_id', ignoreDuplicates: true });
 				if (r.error) return fail(400, { error: r.error.message });
 			}
-			return { ok: nuevos.length ? `Se sumaron ${nuevos.length} fotos y videos del Drive.` : 'No hay fotos nuevas en la carpeta del Drive.', id };
+			return { ok: nuevos.length ? tr(locals.lang, 'Se sumaron {n} fotos y videos del Drive.', { n: nuevos.length }) : tr(locals.lang, 'No hay fotos nuevas en la carpeta del Drive.'), id };
 		} catch (e) { return fail(400, { error: /** @type {Error} */ (e).message }); }
 	},
 	quitar: async ({ locals, request }) => {
 		const f = await request.formData();
 		const r = await locals.supabase.from('activity_media').delete().eq('id', Number(f.get('medio'))).select('id');
-		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'Solo un administrador quita fotos.' });
-		return { ok: 'Quitada de la galería. El archivo sigue en el Drive.', id: Number(f.get('id')) };
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(locals.lang, 'Solo un administrador quita fotos.') });
+		return { ok: tr(locals.lang, 'Quitada de la galería. El archivo sigue en el Drive.'), id: Number(f.get('id')) };
 	}
 };

@@ -5,6 +5,7 @@
 	import { sb } from '#lib/supabase-browser.js';
 	import { toast } from '#lib/ui.svelte.js';
 	import { copiarTexto } from '#lib/copiar.js';
+	import { t, lang as uiLang } from '#lib/i18n.svelte.js';
 	import { PLANTILLAS_FICHA, GRUPOS, firmaLang, ordenadas } from '#lib/emails-ficha.js';
 	import { primerNombre, linkGmail } from '#lib/emails.js';
 	import { prepararGoogle, permisoGmail, armarEmail, crearBorrador, enviarEmail, linkBorradores } from '#lib/gmail.js';
@@ -27,7 +28,7 @@
 	let ocupado = $state(/** @type {''|'borrador'|'enviado'|'manual'} */ (''));
 	let aviso = $state(/** @type {{ texto: string, link: string } | null} */ (null));
 
-	const tpl = $derived(PLANTILLAS_FICHA.find((t) => t.id === tplId) ?? lista[0]);
+	const tpl = $derived(PLANTILLAS_FICHA.find((x) => x.id === tplId) ?? lista[0]);
 	const fMes = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 	const fMesEn = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -65,10 +66,10 @@
 	/** @param {string} id @param {'es'|'en'} l */
 	function cargar(id, l) {
 		tplId = id; lang = l; aviso = null;
-		const t = PLANTILLAS_FICHA.find((x) => x.id === id) ?? lista[0];
+		const pl = PLANTILLAS_FICHA.find((x) => x.id === id) ?? lista[0];
 		const c = ctx();
-		asunto = t[l].subj(c);
-		cuerpo = t[l].body(c) + firmaLang(yo, l);
+		asunto = pl[l].subj(c);
+		cuerpo = pl[l].body(c) + firmaLang(yo, l);
 		conCopia = true;
 	}
 
@@ -83,18 +84,18 @@
 	/** @param {'borrador'|'enviado'|'manual'} como */
 	async function registrar(como) {
 		const { error } = await sb().rpc('registrar_email', { p_person: p.id, p_plantilla: lang === 'en' ? `${tpl.name} (inglés)` : tpl.name, p_como: como });
-		if (error) toast('El email salió, pero no quedó en el historial: ' + error.message);
+		if (error) toast(t('El email salió, pero no quedó en el historial: {e}', { e: error.message }));
 		await onCambio();
 	}
 	/** @param {'borrador'|'enviado'} como */
 	async function gmail(como) {
-		if (!conEmail.length) { toast(tpl.to === 'evaluadores' ? 'Sus evaluadores no tienen email cargado.' : 'Esta persona no tiene email cargado.'); return; }
+		if (!conEmail.length) { toast(tpl.to === 'evaluadores' ? t('Sus evaluadores no tienen email cargado.') : t('Esta persona no tiene email cargado.')); return; }
 		ocupado = como;
 		try {
 			// primero el permiso: la ventana de Google tiene que abrirse justo después del clic
 			const tk = await permisoGmail(cuenta);
 			const n = conEmail.length;
-			if (como === 'enviado' && !confirm(`¿Enviar ahora «${asunto}» a ${conEmail.map((d) => d.to[0]).join(', ')} desde ${cuenta}? Una vez enviado no se puede deshacer.`)) return;
+			if (como === 'enviado' && !confirm(t('¿Enviar ahora «{asunto}» a {to} desde {from}? Una vez enviado no se puede deshacer.', { asunto, to: conEmail.map((d) => d.to[0]).join(', '), from: cuenta }))) return;
 			let ok = 0;
 			for (const d of conEmail) {
 				const raw = armarEmail({ to: d.to, cc: d.cc, bcc: d.bcc, asunto: texto(asunto, d.first), cuerpo: texto(cuerpo, d.first) });
@@ -102,61 +103,61 @@
 				ok++;
 			}
 			aviso = como === 'borrador'
-				? { texto: `Listo: ${ok === 1 ? 'borrador creado' : `${ok} borradores creados`} en ${cuenta}. Revísalo en Gmail${tpl.nota && /[Aa]djunta/.test(tpl.nota) ? ', agrega el adjunto' : ''} y envíalo desde ahí.`, link: linkBorradores(cuenta) }
-				: { texto: `Listo: ${ok === 1 ? 'email enviado' : `${ok} emails enviados`} desde ${cuenta}.`, link: '' };
-			if (ok < n) toast(`${n - ok} no se pudieron crear.`);
+				? { texto: (ok === 1 ? t('Listo: borrador creado en {cuenta}.', { cuenta }) : t('Listo: {n} borradores creados en {cuenta}.', { n: ok, cuenta })) + ' ' + (tpl.nota && /[Aa]djunta/.test(tpl.nota) ? t('Revísalo en Gmail, agrega el adjunto y envíalo desde ahí.') : t('Revísalo en Gmail y envíalo desde ahí.')), link: linkBorradores(cuenta) }
+				: { texto: ok === 1 ? t('Listo: email enviado desde {cuenta}.', { cuenta }) : t('Listo: {n} emails enviados desde {cuenta}.', { n: ok, cuenta }), link: '' };
+			if (ok < n) toast(t('{n} no se pudieron crear.', { n: n - ok }));
 			await registrar(como);
 		} catch (err) { toast(/** @type {Error} */ (err).message); }
 		finally { ocupado = ''; }
 	}
-	async function marcar() { ocupado = 'manual'; await registrar('manual'); ocupado = ''; toast('Marcado como enviado. Queda en el historial.'); onCerrar(); }
+	async function marcar() { ocupado = 'manual'; await registrar('manual'); ocupado = ''; toast(t('Marcado como enviado. Queda en el historial.')); onCerrar(); }
 	async function copiar() {
-		toast((await copiarTexto(`${asunto}\n\n${cuerpo}`)) ? 'Texto copiado.' : 'No se pudo copiar: selecciona el texto y cópialo a mano.');
+		toast((await copiarTexto(`${asunto}\n\n${cuerpo}`)) ? t('Texto copiado.') : t('No se pudo copiar: selecciona el texto y cópialo a mano.'));
 	}
 </script>
 
 <div class="fe">
 	<div class="fe-dos">
-		<label>Plantilla
+		<label>{t('Plantilla')}
 			<select class="field" value={tplId} onchange={(e) => cargar(/** @type {HTMLSelectElement} */ (e.currentTarget).value, lang)}>
 				{#each Object.entries(GRUPOS) as [g, gn] (g)}
-					<optgroup label={gn}>{#each lista.filter((t) => t.grupo === g) as t (t.id)}<option value={t.id}>{t.name}</option>{/each}</optgroup>
+					<optgroup label={t(gn)}>{#each lista.filter((x) => x.grupo === g) as x (x.id)}<option value={x.id}>{uiLang() === 'en' ? x.nameEn : x.name}</option>{/each}</optgroup>
 				{/each}
 			</select>
 		</label>
-		<div class="fe-lang" role="group" aria-label="Idioma del email">
-			<span>Idioma</span>
-			<div>{#each [['es', 'Español'], ['en', 'Inglés']] as [k, n] (k)}<button type="button" class="chip-t" aria-pressed={lang === k} onclick={() => cargar(tplId, /** @type {'es'|'en'} */ (k))}>{n}</button>{/each}</div>
+		<div class="fe-lang" role="group" aria-label={t('Idioma del email')}>
+			<span>{t('Idioma')}</span>
+			<div>{#each [['es', 'Español'], ['en', 'Inglés']] as [k, n] (k)}<button type="button" class="chip-t" aria-pressed={lang === k} onclick={() => cargar(tplId, /** @type {'es'|'en'} */ (k))}>{t(n)}</button>{/each}</div>
 		</div>
 	</div>
 
-	{#if tpl?.grupo === 'redflag'}<p class="fe-rf">Respuesta para una situación delicada: revisa el texto con cuidado y adáptalo a su caso antes de enviarlo.</p>{/if}
-	{#if tpl?.nota}<p class="empty-note">{tpl.nota}</p>{/if}
+	{#if tpl?.grupo === 'redflag'}<p class="fe-rf">{t('Respuesta para una situación delicada: revisa el texto con cuidado y adáptalo a su caso antes de enviarlo.')}</p>{/if}
+	{#if tpl?.nota}<p class="empty-note">{t(tpl.nota)}</p>{/if}
 
 	<dl class="fe-dest">
-		<dt>Para</dt>
-		<dd>{#each dest as d (d.key)}<span class="chip {d.to.length ? '' : 'late'}">{d.name}{d.to.length ? ` · ${d.to[0]}` : ' · sin email'}</span> {:else}<span class="empty-note">{tpl?.to === 'evaluadores' ? 'No tiene una evaluación presencial con evaluadores cargados.' : '—'}</span>{/each}</dd>
+		<dt>{t('Para')}</dt>
+		<dd>{#each dest as d (d.key)}<span class="chip {d.to.length ? '' : 'late'}">{d.name}{d.to.length ? ` · ${d.to[0]}` : ' · ' + t('sin email')}</span> {:else}<span class="empty-note">{tpl?.to === 'evaluadores' ? t('No tiene una evaluación presencial con evaluadores cargados.') : '—'}</span>{/each}</dd>
 		{#if tpl?.ccConyuge}
-			<dt>Copia</dt>
-			<dd>{#if p.spouse_email}<label class="fe-check"><input type="checkbox" bind:checked={conCopia} /> {p.spouse_name ?? 'Esposa'} · {p.spouse_email}</label>{:else}<span class="empty-note">Su esposa no tiene email cargado.</span>{/if}</dd>
+			<dt>{t('Copia')}</dt>
+			<dd>{#if p.spouse_email}<label class="fe-check"><input type="checkbox" bind:checked={conCopia} /> {p.spouse_name ?? t('Esposa')} · {p.spouse_email}</label>{:else}<span class="empty-note">{t('Su esposa no tiene email cargado.')}</span>{/if}</dd>
 		{/if}
-		{#if tpl?.bcc?.length}<dt>Copia oculta</dt><dd>{tpl.bcc.join(', ')}</dd>{/if}
+		{#if tpl?.bcc?.length}<dt>{t('Copia oculta')}</dt><dd>{tpl.bcc.join(', ')}</dd>{/if}
 	</dl>
 
-	<label>Asunto<input class="field" bind:value={asunto} /></label>
-	<label>Texto <small>«{'{nombre}'}» se cambia por el nombre de cada persona</small><textarea class="field" rows="12" bind:value={cuerpo}></textarea></label>
+	<label>{t('Asunto')}<input class="field" bind:value={asunto} /></label>
+	<label>{t('Texto')} <small>{t('«{nombre}» se cambia por el nombre de cada persona', { nombre: '{nombre}' })}</small><textarea class="field" rows="12" bind:value={cuerpo}></textarea></label>
 
-	{#if aviso}<p class="fe-ok" role="status">{aviso.texto}{#if aviso.link} <a href={aviso.link} target="_blank" rel="noopener">Abrir borradores</a>{/if}</p>{/if}
+	{#if aviso}<p class="fe-ok" role="status">{aviso.texto}{#if aviso.link} <a href={aviso.link} target="_blank" rel="noopener">{t('Abrir borradores')}</a>{/if}</p>{/if}
 
 	<div class="fe-fila">
-		<button class="btn" disabled={!!ocupado} onclick={() => gmail('borrador')}>{ocupado === 'borrador' ? 'Creando…' : 'Crear borrador en Gmail'}</button>
-		<button class="btn ghost" disabled={!!ocupado} onclick={() => gmail('enviado')}>{ocupado === 'enviado' ? 'Enviando…' : 'Enviar ahora'}</button>
-		{#if conEmail.length === 1}<a class="btn ghost" href={linkGmail({ cuenta, to: conEmail[0].to, cc: conEmail[0].cc, bcc: conEmail[0].bcc, asunto: texto(asunto, conEmail[0].first), cuerpo: texto(cuerpo, conEmail[0].first) })} target="_blank" rel="noopener">Abrir en Gmail</a>{/if}
-		<button class="btn ghost" disabled={!!ocupado} onclick={marcar}>Marcar como enviado</button>
-		<button class="btn ghost" onclick={copiar}>Copiar texto</button>
-		<button class="btn ghost" onclick={onCerrar}>Cerrar</button>
+		<button class="btn" disabled={!!ocupado} onclick={() => gmail('borrador')}>{ocupado === 'borrador' ? t('Creando…') : t('Crear borrador en Gmail')}</button>
+		<button class="btn ghost" disabled={!!ocupado} onclick={() => gmail('enviado')}>{ocupado === 'enviado' ? t('Enviando…') : t('Enviar ahora')}</button>
+		{#if conEmail.length === 1}<a class="btn ghost" href={linkGmail({ cuenta, to: conEmail[0].to, cc: conEmail[0].cc, bcc: conEmail[0].bcc, asunto: texto(asunto, conEmail[0].first), cuerpo: texto(cuerpo, conEmail[0].first) })} target="_blank" rel="noopener">{t('Abrir en Gmail')}</a>{/if}
+		<button class="btn ghost" disabled={!!ocupado} onclick={marcar}>{t('Marcar como enviado')}</button>
+		<button class="btn ghost" onclick={copiar}>{t('Copiar texto')}</button>
+		<button class="btn ghost" onclick={onCerrar}>{t('Cerrar')}</button>
 	</div>
-	<p class="empty-note">Sale desde {cuenta || 'tu cuenta de Google'}. Lo que crees, envíes o marques queda en el historial de la ficha.</p>
+	<p class="empty-note">{t('Sale desde {from}. Lo que crees, envíes o marques queda en el historial de la ficha.', { from: cuenta || t('tu cuenta de Google') })}</p>
 </div>
 
 <style>

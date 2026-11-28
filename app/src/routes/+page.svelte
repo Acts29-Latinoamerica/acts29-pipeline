@@ -9,6 +9,10 @@
 	import { countUp } from '#lib/actions.js';
 	import { alertasDe, PLAZOS } from '#lib/alertas.js';
 	import { openFicha } from '#lib/ui.svelte.js';
+	import { t } from '#lib/i18n.svelte.js';
+
+	/** Cantidad con singular y plural @param {number} n @param {string} uno @param {string} varios */
+	const cant = (n, uno, varios) => (n === 1 ? t(uno) : t(varios, { n }));
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
@@ -99,7 +103,7 @@
 	function closeRegion() {
 		const r = region;
 		region = null; selChurch = null;
-		if (r) /** @type {HTMLElement | null} */ (document.querySelector(`#map .region[aria-label^="Abrir ${RG[r].name}"]`))?.focus({ preventScroll: true });
+		if (r) /** @type {HTMLElement | null} */ (document.querySelector(`#map .region[data-region="${r}"]`))?.focus({ preventScroll: true });
 	}
 	/** @param {number} id */
 	function focusChurch(id) { selChurch = selChurch === id ? null : id; }
@@ -118,7 +122,7 @@
 	const mine = $derived(visible.filter((p) => p.action_owner === 'coordinator').sort((a, b) => (a.due_date ?? '9').localeCompare(b.due_date ?? '9')).slice(0, 6));
 	let todoAll = $state(false);
 	const now = new Date();
-	const hello = now.getHours() < 12 ? 'Buenos días' : now.getHours() < 20 ? 'Buenas tardes' : 'Buenas noches';
+	const hello = $derived(t(now.getHours() < 12 ? 'Buenos días' : now.getHours() < 20 ? 'Buenas tardes' : 'Buenas noches'));
 	let touch = $state(false);
 	onMount(() => { touch = matchMedia('(hover: none)').matches; });
 
@@ -138,7 +142,7 @@
 	}
 </script>
 
-<svelte:head><title>Mapa · Pipeline A29</title></svelte:head>
+<svelte:head><title>{t('Mapa')} · Pipeline A29</title></svelte:head>
 
 <div class="app view active" class:panel-open={!!region} class:peek={!!highlight}>
 	<aside>
@@ -151,50 +155,50 @@
 			{#if mode === 'pipeline'}
 				<div class="kpi"><div class="n" use:countUp={visible.length}>0</div><div class="l">Pipeline Dashboard Latam</div></div>
 				{#if caps.admin}
-					<div class="kpi gold"><div class="n" use:countUp={visible.filter((p) => p.action_owner === 'coordinator').length}>0</div><div class="l">Te toca a ti</div></div>
+					<div class="kpi gold"><div class="n" use:countUp={visible.filter((p) => p.action_owner === 'coordinator').length}>0</div><div class="l">{t('Te toca a ti')}</div></div>
 				{:else}
-					<div class="kpi gold"><div class="n" use:countUp={visible.filter((p) => p.stage === 'ass').length}>0</div><div class="l">En Assessment</div></div>
+					<div class="kpi gold"><div class="n" use:countUp={visible.filter((p) => p.stage === 'ass').length}>0</div><div class="l">{t('En Assessment')}</div></div>
 				{/if}
-				<a class="kpi alert ka" href="/personas?dashboard=si&alerta=vencida"><div class="n" use:countUp={conAlerta('vencida')}>0</div><div class="l">Pasos vencidos</div></a>
-				<a class="kpi alert ka" href="/personas?dashboard=si&alerta=trabado"><div class="n" use:countUp={conAlerta('etapa', 'pipeline')}>0</div><div class="l">Trabados en su etapa</div></a>
-				<a class="kpi ka" href="/personas?dashboard=si&alerta=contacto"><div class="n" use:countUp={conAlerta('contacto')}>0</div><div class="l">Sin contacto hace +{PLAZOS.contacto} días</div></a>
-				<div class="kpi"><div class="n" use:countUp={visible.filter((p) => p.stage === 'ass' && p.assessment_step === 3).length}>0</div><div class="l">Prontos para evaluación</div></div>
+				<a class="kpi alert ka" href="/personas?dashboard=si&alerta=vencida"><div class="n" use:countUp={conAlerta('vencida')}>0</div><div class="l">{t('Pasos vencidos')}</div></a>
+				<a class="kpi alert ka" href="/personas?dashboard=si&alerta=trabado"><div class="n" use:countUp={conAlerta('etapa', 'pipeline')}>0</div><div class="l">{t('Trabados en su etapa')}</div></a>
+				<a class="kpi ka" href="/personas?dashboard=si&alerta=contacto"><div class="n" use:countUp={conAlerta('contacto')}>0</div><div class="l">{t('Sin contacto hace +{n} días', { n: PLAZOS.contacto })}</div></a>
+				<div class="kpi"><div class="n" use:countUp={visible.filter((p) => p.stage === 'ass' && p.assessment_step === 3).length}>0</div><div class="l">{t('Prontos para evaluación')}</div></div>
 				{#if data.ancianos}
 					<a class="kpi wide conf anc" href="/personas?dashboard=anciano" style="color:inherit;text-decoration:none">
 						<div class="n" use:countUp={data.ancianos}>0</div>
-						<div class="l">Ancianos en el pipeline<small>Evaluados para seguir en su iglesia · no van al Dashboard</small></div>
+						<div class="l">{t('Ancianos en el pipeline')}<small>{t('Evaluados para seguir en su iglesia · no van al Dashboard')}</small></div>
 						<span class="arrow" aria-hidden="true">→</span>
 					</a>
 				{/if}
 				{#if data.nextEval}
 					<a class="kpi wide conf" href="/evaluaciones" style="color:inherit;text-decoration:none">
 						<span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E2C185" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg></span>
-						<div><div class="l" style="margin:0 0 10px">Próxima evaluación presencial</div><div class="n bebas" style="line-height:1.12">{data.nextEval.city}, {data.nextEval.country}</div><div style="font-size:13px;font-weight:600;color:var(--gold-2);margin-top:4px">{rangeTxt(data.nextEval.start_date, data.nextEval.end_date)}</div></div>
+						<div><div class="l" style="margin:0 0 10px">{t('Próxima evaluación presencial')}</div><div class="n bebas" style="line-height:1.12">{data.nextEval.city}, {t(data.nextEval.country)}</div><div style="font-size:13px;font-weight:600;color:var(--gold-2);margin-top:4px">{rangeTxt(data.nextEval.start_date, data.nextEval.end_date)}</div></div>
 						<span class="arrow" aria-hidden="true">→</span>
 					</a>
 				{/if}
 			{:else}
-				<div class="kpi gold"><div class="n" use:countUp={churches.length}>0</div><div class="l">Iglesias miembro de pacto</div></div>
-				<div class="kpi"><div class="n" use:countUp={churches.reduce((s, c) => s + c.pastors.length, 0)}>0</div><div class="l">Pastores miembro</div></div>
-				<div class="kpi"><div class="n" use:countUp={churches.filter((c) => c.kind === 'plantation').length}>0</div><div class="l">Plantaciones</div></div>
-				<div class="kpi"><div class="n" use:countUp={churches.filter((c) => c.kind === 'established').length}>0</div><div class="l">Establecidas</div></div>
+				<div class="kpi gold"><div class="n" use:countUp={churches.length}>0</div><div class="l">{t('Iglesias miembro de pacto')}</div></div>
+				<div class="kpi"><div class="n" use:countUp={churches.reduce((s, c) => s + c.pastors.length, 0)}>0</div><div class="l">{t('Pastores miembro')}</div></div>
+				<div class="kpi"><div class="n" use:countUp={churches.filter((c) => c.kind === 'plantation').length}>0</div><div class="l">{t('Plantaciones')}</div></div>
+				<div class="kpi"><div class="n" use:countUp={churches.filter((c) => c.kind === 'established').length}>0</div><div class="l">{t('Establecidas')}</div></div>
 			{/if}
 		</div>
 
 		<div>
-			<div class="eyebrow" style="margin-bottom:10px">{mode === 'pipeline' ? 'Etapas · toca para filtrar' : 'Miembros de pacto'}</div>
+			<div class="eyebrow" style="margin-bottom:10px">{mode === 'pipeline' ? t('Etapas · toca para filtrar') : t('Miembros de pacto')}</div>
 			<div class="legend">
 				{#if mode === 'pipeline'}
 					{#each STAGES as s (s.id)}
 						{@const n = people.filter((p) => p.stage === s.id).length}
 						<button type="button" aria-pressed={active.has(s.id)} onclick={() => toggleStage(s.id)}>
-							<span class="dot" style="background:{s.hex}"></span><span class="name">{s.name}</span>
+							<span class="dot" style="background:{s.hex}"></span><span class="name">{t(s.name)}</span>
 							<span class="bar"><i style="background:{s.hex};transform:scaleX({n / maxStage})"></i></span><span class="c">{n}</span>
 						</button>
 					{/each}
 				{:else}
-					{#each MEMBER_TYPES as t (t.id)}
-						<button type="button" aria-pressed="true" disabled style="cursor:default"><span class="dot" style="background:{t.hex}"></span><span class="name">{t.name}</span><span class="c">{churches.filter((c) => c.kind === t.id).length}</span></button>
+					{#each MEMBER_TYPES as mt (mt.id)}
+						<button type="button" aria-pressed="true" disabled style="cursor:default"><span class="dot" style="background:{mt.hex}"></span><span class="name">{t(mt.name)}</span><span class="c">{churches.filter((c) => c.kind === mt.id).length}</span></button>
 					{/each}
 				{/if}
 			</div>
@@ -202,7 +206,7 @@
 
 		{#if mode === 'pipeline' && caps.admin && mine.length}
 			<div>
-				<div class="eyebrow" style="margin-bottom:10px">Te toca a ti</div>
+				<div class="eyebrow" style="margin-bottom:10px">{t('Te toca a ti')}</div>
 				<div class="todo" class:all={todoAll}>
 					{#each mine as p (p.id)}
 						{@const due = dueChip(p.due_date)}
@@ -213,7 +217,7 @@
 						</button>
 					{/each}
 					{#if mine.length > 5}
-						<button type="button" class="todo-more" aria-expanded={todoAll} onclick={() => (todoAll = !todoAll)}>{todoAll ? 'Ver menos' : `Ver las ${mine.length} tareas`}</button>
+						<button type="button" class="todo-more" aria-expanded={todoAll} onclick={() => (todoAll = !todoAll)}>{todoAll ? t('Ver menos') : t('Ver las {n} tareas', { n: mine.length })}</button>
 					{/if}
 				</div>
 			</div>
@@ -221,27 +225,27 @@
 	</aside>
 
 	<div class="mapwrap">
-		<div class="seg map-seg" role="group" aria-label="Modo de vista">
+		<div class="seg map-seg" role="group" aria-label={t('Modo de vista')}>
 			{#if canPipeline}<button type="button" aria-pressed={mode === 'pipeline'} onclick={() => { mode = 'pipeline'; selChurch = null; }}>Pipeline</button>{/if}
-			<button type="button" aria-pressed={mode === 'members'} onclick={() => { mode = 'members'; }}>Miembros activos</button>
+			<button type="button" aria-pressed={mode === 'members'} onclick={() => { mode = 'members'; }}>{t('Miembros activos')}</button>
 		</div>
 		<LatamMap {totals} active={region} {dots} {highlight} onopen={openRegion} onhover={hover} onmove={moveTip} />
-		<div class="map-hint">{touch ? 'Toca una región para abrirla' : 'Pasa el mouse por una región · haz clic para abrirla'}</div>
+		<div class="map-hint">{touch ? t('Toca una región para abrirla') : t('Pasa el mouse por una región · haz clic para abrirla')}</div>
 	</div>
 
-	<section id="panel" bind:this={panel} aria-label="Detalle de la región" aria-hidden={!region} inert={!region}>
+	<section id="panel" bind:this={panel} aria-label={t('Detalle de la región')} aria-hidden={!region} inert={!region}>
 		{#if region && panelData}
 			{@const r = RG[region]}
 			<div class="p-head">
 				<div class="p-top">
-					<div style="flex:1"><div class="eyebrow">{mode === 'pipeline' ? 'Pipeline' : 'Miembros activos'} · Subregión</div><h2 class="bebas">{r.name}</h2></div>
-					<button class="close" aria-label="Cerrar región" onclick={closeRegion}><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+					<div style="flex:1"><div class="eyebrow">{mode === 'pipeline' ? 'Pipeline' : t('Miembros activos')} · {t('Subregión')}</div><h2 class="bebas">{t(r.name)}</h2></div>
+					<button class="close" aria-label={t('Cerrar región')} onclick={closeRegion}><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
 				</div>
-				<div class="p-sub">{Object.keys(r.cities).join(' · ')} — <b style="color:var(--ink)">{mode === 'pipeline' ? `${panelData.total} personas` : `${panelData.total} iglesias · ${panelData.pastors} pastores`}</b></div>
+				<div class="p-sub">{Object.keys(r.cities).map((c) => t(c)).join(' · ')} — <b style="color:var(--ink)">{mode === 'pipeline' ? cant(panelData.total, '1 persona', '{n} personas') : `${cant(panelData.total, '1 iglesia', '{n} iglesias')} · ${cant(panelData.pastors, '1 pastor', '{n} pastores')}`}</b></div>
 				{#key region + mode}
 					<div class="p-stack">{#each panelData.by as s, i}<i style="background:{s.hex};width:{panelData.total ? (100 * s.n) / panelData.total : 0}%;animation-delay:{i * 90}ms"></i>{/each}</div>
 				{/key}
-				{#if data.views.includes('acts')}<a class="chip fp" href="/actividades?region={region}" style="margin-top:12px;display:inline-flex;text-decoration:none">Actividades de {r.name} →</a>{/if}
+				{#if data.views.includes('acts')}<a class="chip fp" href="/actividades?region={region}" style="margin-top:12px;display:inline-flex;text-decoration:none">{t('Actividades de {region}', { region: t(r.name) })} →</a>{/if}
 			</div>
 			<div class="p-body">
 				{#key region + mode}
@@ -250,22 +254,22 @@
 							{@const g = regionPeople.filter((p) => p.stage === s.id)}
 							{#if g.length}
 								<div class="group">
-									<h4><i style="background:{s.hex}"></i>{s.name}<b>{g.length}</b></h4>
-									{#if s.id === 'c2'}<p class="g-note">Sus iglesias también aparecen en <b>Miembros activos</b> como plantaciones. Si dos personas plantan la misma iglesia, aquí cuentan como 2 personas y allá como 1 iglesia.</p>{/if}
+									<h4><i style="background:{s.hex}"></i>{t(s.name)}<b>{g.length}</b></h4>
+									{#if s.id === 'c2'}<p class="g-note">{t('Sus iglesias también aparecen en')} <b>{t('Miembros activos')}</b> {t('como plantaciones. Si dos personas plantan la misma iglesia, aquí cuentan como 2 personas y allá como 1 iglesia.')}</p>{/if}
 									<div class="cards">{#each g as p, i (p.id)}<PersonCard {p} {i} />{/each}</div>
 								</div>
 							{/if}
 						{/each}
-						{#if !regionPeople.length}<p class="p-sub">No hay personas en las etapas seleccionadas.</p>{/if}
+						{#if !regionPeople.length}<p class="p-sub">{t('No hay personas en las etapas seleccionadas.')}</p>{/if}
 					{:else}
 						{@const unloc = regionChurches.filter((c) => c.address_lat == null).length}
-						<p class="g-note">Todas son iglesias miembro de pacto. Se cuentan iglesias, no pastores: una iglesia con dos pastores miembro cuenta una vez. Toca una iglesia con dirección para verla en el mapa.{#if caps.admin && unloc} <b style="color:var(--gold-2)">{unloc} sin ubicar</b>: su dirección falta o no coincide con un lugar del mapa.{/if}</p>
-						{#each MEMBER_TYPES as t (t.id)}
-							{@const g = regionChurches.filter((c) => c.kind === t.id)}
+						<p class="g-note">{t('Todas son iglesias miembro de pacto. Se cuentan iglesias, no pastores: una iglesia con dos pastores miembro cuenta una vez. Toca una iglesia con dirección para verla en el mapa.')}{#if caps.admin && unloc} <b style="color:var(--gold-2)">{t('{n} sin ubicar', { n: unloc })}</b>{t(': su dirección falta o no coincide con un lugar del mapa.')}{/if}</p>
+						{#each MEMBER_TYPES as mt (mt.id)}
+							{@const g = regionChurches.filter((c) => c.kind === mt.id)}
 							{#if g.length}
 								<div class="group">
-									<h4><i style="background:{t.hex}"></i>{t.name}<b>{g.length}</b></h4>
-									{#if t.id === 'plantation'}<p class="g-note">Son las iglesias que están en <b>Cohort 2</b> del pipeline: siguen trabajando para ser autosustentables, autogobernadas y autorreplicantes.</p>{/if}
+									<h4><i style="background:{mt.hex}"></i>{t(mt.name)}<b>{g.length}</b></h4>
+									{#if mt.id === 'plantation'}<p class="g-note">{t('Son las iglesias que están en')} <b>Cohort 2</b> {t('del pipeline: siguen trabajando para ser autosustentables, autogobernadas y autorreplicantes.')}</p>{/if}
 									<div class="cards">
 										{#each g as c, i (c.id)}
 											<ChurchCard {c} {i} selected={selChurch === c.id} {caps} onfocus={() => focusChurch(c.id)} onaddress={() => (editing = c)} />
@@ -284,11 +288,11 @@
 <div id="tip" role="tooltip" bind:this={tip} class:show={!!tipData && !region}>
 	{#if tipData && tipRegion}
 		{@const r = RG[tipRegion]}
-		<h3><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:{r.color};margin-right:8px;vertical-align:2px"></span>{r.name}</h3>
-		<div class="sub">{Object.keys(r.cities).join(' · ')}</div>
+		<h3><span style="display:inline-block;width:12px;height:12px;border-radius:4px;background:{r.color};margin-right:8px;vertical-align:2px"></span>{t(r.name)}</h3>
+		<div class="sub">{Object.keys(r.cities).map((c) => t(c)).join(' · ')}</div>
 		<div class="stack">{#each tipData.by as s}<i style="background:{s.hex};width:{tipData.total ? (100 * s.n) / tipData.total : 0}%"></i>{/each}</div>
-		{#each tipData.by as s}<div class="row"><i style="background:{s.hex}"></i><span>{s.name}</span><b>{s.n}</b></div>{/each}
-		<div class="cta">{mode === 'pipeline' ? `${tipData.total} personas` : `${tipData.total} iglesias · ${tipData.pastors} pastores`} · clic para abrir</div>
+		{#each tipData.by as s}<div class="row"><i style="background:{s.hex}"></i><span>{t(s.name)}</span><b>{s.n}</b></div>{/each}
+		<div class="cta">{mode === 'pipeline' ? cant(tipData.total, '1 persona', '{n} personas') : `${cant(tipData.total, '1 iglesia', '{n} iglesias')} · ${cant(tipData.pastors, '1 pastor', '{n} pastores')}`} · {t('clic para abrir')}</div>
 	{/if}
 </div>
 

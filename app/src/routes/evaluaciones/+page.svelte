@@ -11,6 +11,7 @@
 	import { PLANTILLAS, sugerida, primerNombre, linkGmail } from '#lib/emails.js';
 	import { firmaLang } from '#lib/emails-ficha.js';
 	import AsistenteEvaluacion from '#lib/components/AsistenteEvaluacion.svelte';
+	import { t, loc } from '#lib/i18n.svelte.js';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -26,20 +27,19 @@
 
 	/** @param {string} iso @param {number} meses @param {number} [dias] */
 	function mover(iso, meses, dias = 0) { const d = new Date(iso + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + meses); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10); }
-	const fecha = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-	const f = (/** @type {string} */ iso) => fecha.format(new Date(iso + 'T12:00:00Z'));
+	const f = (/** @type {string} */ iso) => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T12:00:00Z'));
 	/** §9: cronograma hacia atrás desde la fecha de la evaluación */
 	const hitos = $derived(ev ? [
-		[mover(ev.start_date, -6), 'Selección de aplicantes'],
-		[mover(ev.start_date, -2), 'Formularios y tareas en línea completos'],
-		[mover(ev.start_date, -2), 'Entrevista telefónica con cada aplicante'],
-		[mover(ev.start_date, -2), 'Email «Invitación · 2 meses antes» a aplicantes'],
-		[mover(ev.start_date, -1), 'Email «Aplicantes · 1 mes antes»'],
-		[mover(ev.start_date, -1), 'Paquete y email «Evaluadores · 1 mes antes»'],
-		[mover(ev.start_date, 0, -14), 'Email «Recordatorio · semanas antes»'],
-		[ev.start_date, 'Evaluación presencial'],
-		[mover(ev.end_date, 0, 14), 'Informe, recomendación y condiciones'],
-		[mover(ev.end_date, 1), 'Email «Reporte» a un mes']
+		[mover(ev.start_date, -6), t('Selección de aplicantes')],
+		[mover(ev.start_date, -2), t('Formularios y tareas en línea completos')],
+		[mover(ev.start_date, -2), t('Entrevista telefónica con cada aplicante')],
+		[mover(ev.start_date, -2), t('Email «Invitación · 2 meses antes» a aplicantes')],
+		[mover(ev.start_date, -1), t('Email «Aplicantes · 1 mes antes»')],
+		[mover(ev.start_date, -1), t('Paquete y email «Evaluadores · 1 mes antes»')],
+		[mover(ev.start_date, 0, -14), t('Email «Recordatorio · semanas antes»')],
+		[ev.start_date, t('Evaluación presencial')],
+		[mover(ev.end_date, 0, 14), t('Informe, recomendación y condiciones')],
+		[mover(ev.end_date, 1), t('Email «Reporte» a un mes')]
 	] : []);
 	const siguiente = $derived(hitos.findIndex(([d]) => d >= hoy));
 	const dias = $derived(ev ? Math.max(0, Math.round((new Date(ev.start_date + 'T12:00:00Z').getTime() - new Date(hoy + 'T12:00:00Z').getTime()) / 864e5)) : 0);
@@ -102,17 +102,17 @@
 	}
 	/** @param {'borradores'|'enviados'} como */
 	async function gmail(como) {
-		if (!ev || !marcados.length) { toast('Elige al menos una persona con email.'); return; }
+		if (!ev || !marcados.length) { toast(t('Elige al menos una persona con email.')); return; }
 		const n = marcados.length;
 		gmailOcupado = como; resultado = {};
 		try {
 			// primero el permiso: la ventana de Google tiene que abrirse justo después del clic
 			const tk = await permisoGmail(data.cuenta);
-			if (como === 'enviados' && !confirm(`¿Enviar ahora ${n} ${n === 1 ? 'email' : 'emails'} de «${tpl.name}» desde ${data.cuenta}? Una vez enviados no se pueden deshacer.`)) return;
+			if (como === 'enviados' && !confirm(t(n === 1 ? '¿Enviar ahora 1 email de «{tpl}» desde {cuenta}? Una vez enviados no se pueden deshacer.' : '¿Enviar ahora {n} emails de «{tpl}» desde {cuenta}? Una vez enviados no se pueden deshacer.', { n, tpl: t(tpl.name), cuenta: data.cuenta }))) return;
 			const adjuntos = [];
 			if (tpl.id === 'ev1' && adjPaquete && data.seesPrivate && ev.applicants.length) {
 				const p = await bytesPaquete(ev);
-				if (!p) throw new Error('No se pudo armar el paquete para adjuntarlo.');
+				if (!p) throw new Error(t('No se pudo armar el paquete para adjuntarlo.'));
 				adjuntos.push(p);
 			}
 			let ok = 0;
@@ -125,12 +125,14 @@
 			}
 			if (ok) {
 				avisoGmail = como === 'borradores'
-					? { texto: `Listo: ${ok} ${ok === 1 ? 'borrador creado' : 'borradores creados'} de «${tpl.name}» en ${data.cuenta}. Revísalos en Gmail y envíalos desde ahí.`, link: linkBorradores(data.cuenta) }
-					: { texto: `Listo: ${ok} ${ok === 1 ? 'email enviado' : 'emails enviados'} de «${tpl.name}» desde ${data.cuenta}.`, link: '' };
+					? { texto: t(ok === 1 ? 'Listo: 1 borrador creado de «{tpl}» en {cuenta}. Revísalos en Gmail y envíalos desde ahí.' : 'Listo: {n} borradores creados de «{tpl}» en {cuenta}. Revísalos en Gmail y envíalos desde ahí.', { n: ok, tpl: t(tpl.name), cuenta: data.cuenta }), link: linkBorradores(data.cuenta) }
+					: { texto: t(ok === 1 ? 'Listo: 1 email enviado de «{tpl}» desde {cuenta}.' : 'Listo: {n} emails enviados de «{tpl}» desde {cuenta}.', { n: ok, tpl: t(tpl.name), cuenta: data.cuenta }), link: '' };
 				marcarComo = como; marcarN = ok;
 				await Promise.resolve(); formMarcar?.requestSubmit();
 			}
-			if (ok < n) toast(`${n - ok} no ${n - ok === 1 ? 'se pudo' : 'se pudieron'} ${como === 'borradores' ? 'crear' : 'enviar'}: mira el detalle en cada persona.`);
+			if (ok < n) toast(t(como === 'borradores'
+				? (n - ok === 1 ? '1 no se pudo crear: mira el detalle en cada persona.' : '{n} no se pudieron crear: mira el detalle en cada persona.')
+				: (n - ok === 1 ? '1 no se pudo enviar: mira el detalle en cada persona.' : '{n} no se pudieron enviar: mira el detalle en cada persona.'), { n: n - ok }));
 		} catch (err) { toast(/** @type {Error} */ (err).message); }
 		finally { gmailOcupado = ''; }
 	}
@@ -148,7 +150,7 @@
 	/** @param {{ first: string, to: string[], cc: string[] }} d */
 	const linkDe =(d) => linkGmail({ cuenta: data.cuenta, to: d.to, cc: d.cc, asunto: asunto.replaceAll('{nombre}', d.first), cuerpo: cuerpo.replaceAll('{nombre}', d.first) });
 	async function copiar() {
-		toast((await copiarTexto(`${asunto}\n\n${cuerpo}`)) ? 'Texto copiado.' : 'No se pudo copiar: selecciona el texto y cópialo a mano.');
+		toast((await copiarTexto(`${asunto}\n\n${cuerpo}`)) ? t('Texto copiado.') : t('No se pudo copiar: selecciona el texto y cópialo a mano.'));
 	}
 
 	let armando = $state(false);
@@ -158,13 +160,13 @@
 	 * @param {any} e
 	 */
 	async function descargarPaquete(e) {
-		if (!e.applicants.length) { toast('Agrega aplicantes antes de descargar el paquete.'); return; }
+		if (!e.applicants.length) { toast(t('Agrega aplicantes antes de descargar el paquete.')); return; }
 		armando = true;
 		const k = await datosPaquete(e);
 		armando = false;
 		if (!k) return;
 		downloadPDF(k.file, k.title, k.sub, k.blocks, undefined, k.footer);
-		toast('Se descargó el paquete para evaluadores en PDF.');
+		toast(t('Se descargó el paquete para evaluadores en PDF.'));
 	}
 	/** Lee las fichas y los datos «solo equipo» de los aplicantes y arma el contenido del paquete. @param {any} e */
 	async function datosPaquete(e) {
@@ -173,12 +175,12 @@
 			sb().from('people').select('id, first_name, last_name, city, country, birth_date, spouse_name, church_name, is_example').in('id', ids),
 			sb().from('person_private').select('person_id, bio_summary, form_highlights, strengths, growth_areas, questions_eval').in('person_id', ids)
 		]);
-		if (pr.error || pv.error) { toast('No se pudo armar el paquete: ' + (pr.error ?? pv.error)?.message); return null; }
+		if (pr.error || pv.error) { toast(t('No se pudo armar el paquete: {e}', { e: String((pr.error ?? pv.error)?.message) })); return null; }
 		return armarPaquete(e, pr.data ?? [], pv.data ?? [], today());
 	}
 </script>
 
-<svelte:head><title>Evaluaciones presenciales · Pipeline A29</title></svelte:head>
+<svelte:head><title>{t('Evaluaciones presenciales · Pipeline A29')}</title></svelte:head>
 
 {#if asistente}
 	<AsistenteEvaluacion hoy={data.hoy} nombre={(data.yo.name ?? '').split(' ')[0]} candidatos={data.candidatos} eventos={data.eventos} conAcceso={data.conAcceso} onCerrar={() => (asistente = false)} />
@@ -187,125 +189,125 @@
 <section class="view active ev-view">
 	<div class="ev">
 		<div class="ev-list">
-			<div class="eyebrow">Assessment</div>
-			<h1 class="bebas">Evaluaciones presenciales</h1>
+			<div class="eyebrow">{t('Assessment')}</div>
+			<h1 class="bebas">{t('Evaluaciones presenciales')}</h1>
 			{#if data.admin}
-				<button class="btn new-eval" type="button" onclick={() => (asistente = true)}>＋ Organizar nueva evaluación presencial</button>
-				<button class="link chico cargar-mano" type="button" onclick={() => (modo = 'nueva')}>O cargarla a mano (por ejemplo, una ya realizada)</button>
+				<button class="btn new-eval" type="button" onclick={() => (asistente = true)}>＋ {t('Organizar nueva evaluación presencial')}</button>
+				<button class="link chico cargar-mano" type="button" onclick={() => (modo = 'nueva')}>{t('O cargarla a mano (por ejemplo, una ya realizada)')}</button>
 			{/if}
-			<div class="ev-group">Próximas</div>
-			{#each proximas as e (e.id)}{@render tarjeta(e)}{:else}<p class="p-sub">No hay evaluaciones planificadas.</p>{/each}
-			<div class="ev-group">Realizadas</div>
-			{#each pasadas as e (e.id)}{@render tarjeta(e)}{:else}<p class="p-sub">Todavía no hay evaluaciones realizadas.</p>{/each}
+			<div class="ev-group">{t('Próximas')}</div>
+			{#each proximas as e (e.id)}{@render tarjeta(e)}{:else}<p class="p-sub">{t('No hay evaluaciones planificadas.')}</p>{/each}
+			<div class="ev-group">{t('Realizadas')}</div>
+			{#each pasadas as e (e.id)}{@render tarjeta(e)}{:else}<p class="p-sub">{t('Todavía no hay evaluaciones realizadas.')}</p>{/each}
 		</div>
 
 		<div class="ev-detail">
 			{#if form?.error}<p class="ev-aviso mal" role="alert">{form.error}</p>
-			{:else if avisoGmail}<p class="ev-aviso" role="status">{avisoGmail.texto}{#if avisoGmail.link} <a href={avisoGmail.link} target="_blank" rel="noopener noreferrer">Abrir Borradores de Gmail</a>{/if}</p>
+			{:else if avisoGmail}<p class="ev-aviso" role="status">{avisoGmail.texto}{#if avisoGmail.link} <a href={avisoGmail.link} target="_blank" rel="noopener noreferrer">{t('Abrir Borradores de Gmail')}</a>{/if}</p>
 			{:else if form?.ok}<p class="ev-aviso" role="status">{form.ok}</p>{/if}
 
 			{#if modo === 'nueva' || (modo === 'editar' && ev)}
 				{@const x = modo === 'editar' ? ev : null}
 				<form class="box ev-form" method="POST" action="?/guardar" use:enhance={enviar}>
-					<h5>{x ? 'Editar evaluación presencial' : 'Nueva evaluación presencial'}</h5>
+					<h5>{x ? t('Editar evaluación presencial') : t('Nueva evaluación presencial')}</h5>
 					{#if x}<input type="hidden" name="id" value={x.id} />{/if}
 					<div class="dos">
-						<label>País<select class="field" name="country" value={x?.country ?? ''} required><option value="" disabled>Elige…</option>{#each Object.keys(COUNTRY_REGION) as c (c)}<option value={c}>{c}</option>{/each}</select></label>
-						<label>Ciudad<input class="field" name="city" value={x?.city ?? ''} required /></label>
-						<label>Desde<input class="field" type="date" name="start_date" value={x?.start_date ?? ''} required /></label>
-						<label>Hasta<input class="field" type="date" name="end_date" value={x?.end_date ?? ''} /></label>
-						<label>Tipo de lugar<select class="field" name="venue_type" value={x?.venue_type ?? ''}><option value="">Todavía no</option>{#each Object.entries(LUGAR) as [k, t] (k)}<option value={k}>{t}</option>{/each}</select></label>
-						<label>Nombre del lugar<input class="field" name="venue_name" value={x?.venue_name ?? ''} /></label>
-						<label class="ancho">Dirección<input class="field" name="venue_address" value={x?.venue_address ?? ''} /></label>
-						<label>Estado<select class="field" name="status" value={x?.status ?? 'draft'}>{#each Object.entries(ESTADO) as [k, [t]] (k)}<option value={k}>{t}</option>{/each}</select></label>
-						<label class="ancho">Notas<textarea class="field" name="notes" rows="2">{x?.notes ?? ''}</textarea></label>
+						<label>{t('País')}<select class="field" name="country" value={x?.country ?? ''} required><option value="" disabled>{t('Elige…')}</option>{#each Object.keys(COUNTRY_REGION) as c (c)}<option value={c}>{t(c)}</option>{/each}</select></label>
+						<label>{t('Ciudad')}<input class="field" name="city" value={x?.city ?? ''} required /></label>
+						<label>{t('Desde')}<input class="field" type="date" name="start_date" value={x?.start_date ?? ''} required /></label>
+						<label>{t('Hasta')}<input class="field" type="date" name="end_date" value={x?.end_date ?? ''} /></label>
+						<label>{t('Tipo de lugar')}<select class="field" name="venue_type" value={x?.venue_type ?? ''}><option value="">{t('Todavía no')}</option>{#each Object.entries(LUGAR) as [k, nm] (k)}<option value={k}>{t(nm)}</option>{/each}</select></label>
+						<label>{t('Nombre del lugar')}<input class="field" name="venue_name" value={x?.venue_name ?? ''} /></label>
+						<label class="ancho">{t('Dirección')}<input class="field" name="venue_address" value={x?.venue_address ?? ''} /></label>
+						<label>{t('Estado')}<select class="field" name="status" value={x?.status ?? 'draft'}>{#each Object.entries(ESTADO) as [k, [nm]] (k)}<option value={k}>{t(nm)}</option>{/each}</select></label>
+						<label class="ancho">{t('Notas')}<textarea class="field" name="notes" rows="2">{x?.notes ?? ''}</textarea></label>
 					</div>
-					{#if !x}<p class="empty-note">Conviene planificarla con unos 6 meses de anticipación. Después de crearla agregas los aplicantes, los evaluadores y la logística.</p>{/if}
-					<div class="fila"><button class="btn" disabled={ocupado}>{x ? 'Guardar' : 'Crear evaluación'}</button><button type="button" class="btn ghost" onclick={() => (modo = '')}>Cancelar</button></div>
+					{#if !x}<p class="empty-note">{t('Conviene planificarla con unos 6 meses de anticipación. Después de crearla agregas los aplicantes, los evaluadores y la logística.')}</p>{/if}
+					<div class="fila"><button class="btn" disabled={ocupado}>{x ? t('Guardar') : t('Crear evaluación')}</button><button type="button" class="btn ghost" onclick={() => (modo = '')}>{t('Cancelar')}</button></div>
 				</form>
 			{:else if !ev}
-				<p class="p-sub">Elige una evaluación de la lista.</p>
+				<p class="p-sub">{t('Elige una evaluación de la lista.')}</p>
 			{:else}
 				{@const [estT, estC] = ESTADO[/** @type {keyof typeof ESTADO} */ (ev.status)]}
 				<div class="ev-hero">
 					<div>
-						<div class="eyebrow">Evaluación presencial · <span class="pillst {estC}">{estT}</span></div>
-						<h2 class="bebas">{ev.city}, {ev.country}</h2>
-						<div class="meta">{rangeTxt(ev.start_date, ev.end_date)} · {ev.venue_name ? `${ev.venue_type ? LUGAR[/** @type {keyof typeof LUGAR} */ (ev.venue_type)] + ': ' : ''}${ev.venue_name}` : 'Lugar a definir'}</div>
+						<div class="eyebrow">{t('Evaluación presencial')} · <span class="pillst {estC}">{t(estT)}</span></div>
+						<h2 class="bebas">{ev.city}, {t(ev.country)}</h2>
+						<div class="meta">{rangeTxt(ev.start_date, ev.end_date)} · {ev.venue_name ? `${ev.venue_type ? t(LUGAR[/** @type {keyof typeof LUGAR} */ (ev.venue_type)]) + ': ' : ''}${ev.venue_name}` : t('Lugar a definir')}</div>
 					</div>
-					{#if !yaPaso && ev.status !== 'cancelled'}<div class="count"><b>{dias}</b><span>días para la evaluación</span></div>{/if}
+					{#if !yaPaso && ev.status !== 'cancelled'}<div class="count"><b>{dias}</b><span>{t('días para la evaluación')}</span></div>{/if}
 				</div>
 
 				{#if data.admin || data.seesPrivate}
 					<div class="ev-actions">
-						{#if data.seesPrivate && ev.status !== 'cancelled'}<button class="btn" onclick={() => descargarPaquete(ev)} disabled={armando}>{armando ? 'Armando el paquete…' : 'Descargar paquete para evaluadores (PDF)'}</button>{/if}
+						{#if data.seesPrivate && ev.status !== 'cancelled'}<button class="btn" onclick={() => descargarPaquete(ev)} disabled={armando}>{armando ? t('Armando el paquete…') : t('Descargar paquete para evaluadores (PDF)')}</button>{/if}
 						{#if data.admin}
-							<button class="btn ghost" onclick={() => (modo = 'editar')}>Editar datos</button>
-							{#if ev.status !== 'done'}<button class="btn ghost" onclick={() => (modo = modo === 'logistica' ? '' : 'logistica')}>Editar logística</button>{/if}
-							{#if ev.status !== 'cancelled'}<button class="btn ghost" onclick={() => (modo === 'email' ? (modo = '') : abrirEmails())} aria-expanded={modo === 'email'}>Emails tipo</button>{/if}
+							<button class="btn ghost" onclick={() => (modo = 'editar')}>{t('Editar datos')}</button>
+							{#if ev.status !== 'done'}<button class="btn ghost" onclick={() => (modo = modo === 'logistica' ? '' : 'logistica')}>{t('Editar logística')}</button>{/if}
+							{#if ev.status !== 'cancelled'}<button class="btn ghost" onclick={() => (modo === 'email' ? (modo = '') : abrirEmails())} aria-expanded={modo === 'email'}>{t('Emails tipo')}</button>{/if}
 						{/if}
 					</div>
 				{/if}
 
 				{#if modo === 'logistica'}
 					<form class="box ev-form" method="POST" action="?/logistica" use:enhance={enviar}>
-						<h5>Logística</h5>
+						<h5>{t('Logística')}</h5>
 						<input type="hidden" name="id" value={ev.id} /><input type="hidden" name="items" value={JSON.stringify(logi)} />
 						{#each logi as l, i (i)}
 							<div class="logi-fila">
-								<input class="field" bind:value={l.n} aria-label="Necesidad" />
-								<select class="field" bind:value={l.estado} aria-label="Estado">{#each Object.entries(LOG_EST) as [k, t] (k)}<option value={k}>{t}</option>{/each}</select>
-								<input class="field" bind:value={l.detalle} placeholder="Proveedor, costo, contacto…" aria-label="Detalle" />
-								<button type="button" class="link chico" onclick={() => logi.splice(i, 1)}>Quitar</button>
+								<input class="field" bind:value={l.n} aria-label={t('Necesidad')} />
+								<select class="field" bind:value={l.estado} aria-label={t('Estado')}>{#each Object.entries(LOG_EST) as [k, nm] (k)}<option value={k}>{t(nm)}</option>{/each}</select>
+								<input class="field" bind:value={l.detalle} placeholder={t('Proveedor, costo, contacto…')} aria-label={t('Detalle')} />
+								<button type="button" class="link chico" onclick={() => logi.splice(i, 1)}>{t('Quitar')}</button>
 							</div>
 						{/each}
-						<button type="button" class="link" onclick={() => logi.push({ n: '', estado: 'pendiente', detalle: '' })}>＋ Agregar otra necesidad (por ejemplo, visas)</button>
-						<div class="fila"><button class="btn" disabled={ocupado}>Guardar logística</button><button type="button" class="btn ghost" onclick={() => (modo = '')}>Cancelar</button></div>
+						<button type="button" class="link" onclick={() => logi.push({ n: '', estado: 'pendiente', detalle: '' })}>＋ {t('Agregar otra necesidad (por ejemplo, visas)')}</button>
+						<div class="fila"><button class="btn" disabled={ocupado}>{t('Guardar logística')}</button><button type="button" class="btn ghost" onclick={() => (modo = '')}>{t('Cancelar')}</button></div>
 					</form>
 				{/if}
 
 				{#if modo === 'email'}
 					<div class="box ev-form">
-						<h5>Emails tipo</h5>
-						<div class="tpls" role="group" aria-label="Plantilla">
-							{#each PLANTILLAS as t (t.id)}
-								<button type="button" class="tpl" aria-pressed={t.id === tplId} onclick={() => cargar(t.id)}>{t.name}{enviados[t.id] ? ' ✓' : ''}{t.id === sug ? ' · sugerida' : ''}</button>
+						<h5>{t('Emails tipo')}</h5>
+						<div class="tpls" role="group" aria-label={t('Plantilla')}>
+							{#each PLANTILLAS as pl (pl.id)}
+								<button type="button" class="tpl" aria-pressed={pl.id === tplId} onclick={() => cargar(pl.id)}>{t(pl.name)}{enviados[pl.id] ? ' ✓' : ''}{pl.id === sug ? ` · ${t('sugerida')}` : ''}</button>
 							{/each}
 						</div>
-						<div class="tpls" role="group" aria-label="Idioma del email">
-							{#each [['es', 'Español'], ['en', 'Inglés']] as [k, n] (k)}<button type="button" class="tpl" aria-pressed={lang === k} onclick={() => cargar(tplId, /** @type {'es'|'en'} */ (k))}>{n}</button>{/each}
+						<div class="tpls" role="group" aria-label={t('Idioma del email')}>
+							{#each [['es', 'Español'], ['en', 'Inglés']] as [k, n] (k)}<button type="button" class="tpl" aria-pressed={lang === k} onclick={() => cargar(tplId, /** @type {'es'|'en'} */ (k))}>{t(n)}</button>{/each}
 						</div>
-						{#if enviados[tplId]}{@const m = marcaDe(enviados[tplId])}<p class="empty-note">Ya hecho el {f(m.fecha)}: {COMO[/** @type {keyof typeof COMO} */ (m.como)] ?? 'marcado como enviado'}{m.n ? ` (${m.n})` : ''}.</p>{/if}
-						<label>Asunto<input class="field" bind:value={asunto} /></label>
-						<label><span>Mensaje <span class="nota">· {'{nombre}'} se reemplaza por el nombre de cada persona</span></span><textarea class="field" rows="16" bind:value={cuerpo}></textarea></label>
+						{#if enviados[tplId]}{@const m = marcaDe(enviados[tplId])}<p class="empty-note">{t('Ya hecho el {fecha}: {como}{n}.', { fecha: f(m.fecha), como: t(COMO[/** @type {keyof typeof COMO} */ (m.como)] ?? 'marcado como enviado'), n: m.n ? ` (${m.n})` : '' })}</p>{/if}
+						<label>{t('Asunto')}<input class="field" bind:value={asunto} /></label>
+						<label><span>{t('Mensaje')} <span class="nota">· {t('{nombre} se reemplaza por el nombre de cada persona')}</span></span><textarea class="field" rows="16" bind:value={cuerpo}></textarea></label>
 						{#if tpl.id === 'ev1' && data.seesPrivate}
-							<label class="chk"><input type="checkbox" bind:checked={adjPaquete} /> Adjuntar el paquete para evaluadores (PDF){ev.applicants.length ? '' : ' · todavía no hay aplicantes'}</label>
-						{:else if tpl.adjunto}<p class="adj"><b>Adjunto:</b> {tpl.adjunto}</p>{/if}
+							<label class="chk"><input type="checkbox" bind:checked={adjPaquete} /> {t('Adjuntar el paquete para evaluadores (PDF)')}{ev.applicants.length ? '' : ` · ${t('todavía no hay aplicantes')}`}</label>
+						{:else if tpl.adjunto}<p class="adj"><b>{t('Adjunto:')}</b> {t(tpl.adjunto)}</p>{/if}
 						<div>
-							<div class="lbl">Para · {tpl.to === 'ev' ? 'evaluadores' : 'aplicantes'}</div>
+							<div class="lbl">{t('Para')} · {tpl.to === 'ev' ? t('evaluadores') : t('aplicantes')}</div>
 							{#each dest as d (d.key)}
 								{@const r = resultado[d.key]}
 								<div class="dest">
-									<input type="checkbox" value={d.key} bind:group={elegidos} disabled={!d.to.length || !!gmailOcupado} aria-label="Incluir a {d.name}" />
-									<span><b>{d.name}</b><small>{d.to[0] ?? 'Sin email: complétalo en la ficha'}{d.cc.length ? ` · con copia a ${d.cc.join(', ')}` : ''}</small>
-										{#if r}<small class={r === 'ok' ? 'r-ok' : 'r-mal'}>{r === 'ok' ? (gmailOcupado === 'enviados' || marcarComo === 'enviados' ? 'Enviado ✓' : 'Borrador creado ✓') : r}</small>{/if}</span>
-									<a class="link chico" href={linkDe(d)} target="_blank" rel="noopener noreferrer" onclick={() => { if (!abiertos.includes(d.key)) abiertos.push(d.key); }}>{abiertos.includes(d.key) ? 'Abierto en Gmail ✓' : 'Abrir en Gmail'}</a>
+									<input type="checkbox" value={d.key} bind:group={elegidos} disabled={!d.to.length || !!gmailOcupado} aria-label={t('Incluir a {nombre}', { nombre: d.name })} />
+									<span><b>{d.name}</b><small>{d.to[0] ?? t('Sin email: complétalo en la ficha')}{d.cc.length ? ` · ${t('con copia a {cc}', { cc: d.cc.join(', ') })}` : ''}</small>
+										{#if r}<small class={r === 'ok' ? 'r-ok' : 'r-mal'}>{r === 'ok' ? (gmailOcupado === 'enviados' || marcarComo === 'enviados' ? t('Enviado ✓') : t('Borrador creado ✓')) : r}</small>{/if}</span>
+									<a class="link chico" href={linkDe(d)} target="_blank" rel="noopener noreferrer" onclick={() => { if (!abiertos.includes(d.key)) abiertos.push(d.key); }}>{abiertos.includes(d.key) ? t('Abierto en Gmail ✓') : t('Abrir en Gmail')}</a>
 								</div>
-							{:else}<p class="empty-note">Todavía no hay {tpl.to === 'ev' ? 'evaluadores' : 'aplicantes'} en esta evaluación.</p>{/each}
+							{:else}<p class="empty-note">{tpl.to === 'ev' ? t('Todavía no hay evaluadores en esta evaluación.') : t('Todavía no hay aplicantes en esta evaluación.')}</p>{/each}
 						</div>
-						<p class="empty-note"><b>Crear borradores</b> deja un borrador por persona en el Gmail de {data.cuenta || 'tu cuenta'}, con todo completo: lo revisas y lo envías desde Gmail. <b>Enviar ahora</b> lo envía directo desde la app, sin pasar por borradores. La primera vez Google te pide permiso para usar tu Gmail. En los dos casos queda registrado y se tilda «{tpl.check}» en el checklist.</p>
+						<p class="empty-note"><b>{t('Crear borradores')}</b> {t('deja un borrador por persona en el Gmail de {cuenta}, con todo completo: lo revisas y lo envías desde Gmail.', { cuenta: data.cuenta || t('tu cuenta') })} <b>{t('Enviar ahora')}</b> {t('lo envía directo desde la app, sin pasar por borradores. La primera vez Google te pide permiso para usar tu Gmail. En los dos casos queda registrado y se tilda «{check}» en el checklist.', { check: t(tpl.check) })}</p>
 						<div class="fila">
-							<button type="button" class="btn" disabled={!!gmailOcupado || !marcados.length} onclick={() => gmail('borradores')}>{gmailOcupado === 'borradores' ? 'Creando borradores…' : `Crear ${marcados.length === 1 ? 'borrador' : `${marcados.length} borradores`} en Gmail`}</button>
-							<button type="button" class="btn ghost" disabled={!!gmailOcupado || !marcados.length || tpl.id === 'rep'} title={tpl.id === 'rep' ? 'El reporte lleva un PDF por aplicante: créalo como borrador y adjúntalo en Gmail' : undefined} onclick={() => gmail('enviados')}>{gmailOcupado === 'enviados' ? 'Enviando…' : 'Enviar ahora'}</button>
-							<button type="button" class="btn ghost" onclick={copiar}>Copiar texto</button>
-							<button type="button" class="btn ghost" onclick={() => (modo = '')}>Cerrar</button>
+							<button type="button" class="btn" disabled={!!gmailOcupado || !marcados.length} onclick={() => gmail('borradores')}>{gmailOcupado === 'borradores' ? t('Creando borradores…') : marcados.length === 1 ? t('Crear borrador en Gmail') : t('Crear {n} borradores en Gmail', { n: marcados.length })}</button>
+							<button type="button" class="btn ghost" disabled={!!gmailOcupado || !marcados.length || tpl.id === 'rep'} title={tpl.id === 'rep' ? t('El reporte lleva un PDF por aplicante: créalo como borrador y adjúntalo en Gmail') : undefined} onclick={() => gmail('enviados')}>{gmailOcupado === 'enviados' ? t('Enviando…') : t('Enviar ahora')}</button>
+							<button type="button" class="btn ghost" onclick={copiar}>{t('Copiar texto')}</button>
+							<button type="button" class="btn ghost" onclick={() => (modo = '')}>{t('Cerrar')}</button>
 						</div>
 						<!-- registra lo hecho en Gmail sin cerrar el panel (así se ve el resultado de cada persona) -->
 						<form bind:this={formMarcar} method="POST" action="?/email" use:enhance={() => async ({ update }) => { await update({ reset: false, invalidateAll: true }); }} hidden>
 							<input type="hidden" name="id" value={ev.id} /><input type="hidden" name="tpl" value={tplId} /><input type="hidden" name="como" value={marcarComo} /><input type="hidden" name="n" value={marcarN} />
 						</form>
-						<details class="manual"><summary>¿Lo enviaste por otro lado?</summary>
-							<form method="POST" action="?/email" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="tpl" value={tplId} /><input type="hidden" name="como" value="manual" /><button class="link chico">Marcar «{tpl.name}» como enviado</button></form>
+						<details class="manual"><summary>{t('¿Lo enviaste por otro lado?')}</summary>
+							<form method="POST" action="?/email" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="tpl" value={tplId} /><input type="hidden" name="como" value="manual" /><button class="link chico">{t('Marcar «{tpl}» como enviado', { tpl: t(tpl.name) })}</button></form>
 						</details>
 					</div>
 				{/if}
@@ -313,111 +315,111 @@
 				<div class="ev-grid">
 					{#if ev.status === 'done'}
 						{@const recs = ev.applicants.filter((/** @type {any} */ a) => a.recommendation)}
-						<div class="box span2"><h5>Resultado</h5>
+						<div class="box span2"><h5>{t('Resultado')}</h5>
 							<div class="stat3">
-								<div><b>{ev.applicants.length}</b>Aplicantes</div>
-								<div><b style="color:var(--ok)">{recs.filter((/** @type {any} */ a) => a.recommendation !== 'not_recommended').length}</b>Recomendados</div>
-								<div><b style="color:var(--s-c1)">{recs.filter((/** @type {any} */ a) => a.recommendation === 'not_recommended').length}</b>No recomendados</div>
+								<div><b>{ev.applicants.length}</b>{t('Aplicantes')}</div>
+								<div><b style="color:var(--ok)">{recs.filter((/** @type {any} */ a) => a.recommendation !== 'not_recommended').length}</b>{t('Recomendados')}</div>
+								<div><b style="color:var(--s-c1)">{recs.filter((/** @type {any} */ a) => a.recommendation === 'not_recommended').length}</b>{t('No recomendados')}</div>
 							</div>
-							{#if !ev.applicants.length}<p class="empty-note" style="margin-top:8px">Todavía no se cargó quiénes participaron. {data.admin ? 'Agrégalos abajo, en Aplicantes.' : ''}</p>{/if}
+							{#if !ev.applicants.length}<p class="empty-note" style="margin-top:8px">{t('Todavía no se cargó quiénes participaron.')} {data.admin ? t('Agrégalos abajo, en Aplicantes.') : ''}</p>{/if}
 						</div>
-						<div class="box"><h5>Seguimiento</h5><div class="checks">
-							{#each [['informes', 'Informes subidos a Drive'], ['comunicadas', 'Recomendaciones comunicadas'], ['reporte', 'Email «Reporte» a un mes enviado'], ['formulario', 'Formulario de evaluación del evento']] as [k, t] (k)}
+						<div class="box"><h5>{t('Seguimiento')}</h5><div class="checks">
+							{#each [['informes', 'Informes subidos a Drive'], ['comunicadas', 'Recomendaciones comunicadas'], ['reporte', 'Email «Reporte» a un mes enviado'], ['formulario', 'Formulario de evaluación del evento']] as [k, nm] (k)}
 								<form method="POST" action="?/seguimiento" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="k" value={k} /><input type="hidden" name="v" value={String(!ev.seguimiento?.[k])} />
-									<label><input type="checkbox" checked={!!ev.seguimiento?.[k]} disabled={!data.admin} onchange={auto} /><span>{t}</span></label></form>
+									<label><input type="checkbox" checked={!!ev.seguimiento?.[k]} disabled={!data.admin} onchange={auto} /><span>{t(nm)}</span></label></form>
 							{/each}
 						</div></div>
 					{:else}
-						<div class="box"><h5>Cronograma</h5><ul class="tl">
-							{#each hitos as [d, t], i (i)}
-								<li class={i < siguiente || siguiente < 0 ? 'done' : i === siguiente ? 'nx' : ''}>{#if i === siguiente}<b>{t}</b>{:else}{t}{/if}<small>{f(d)}{i === siguiente ? ' · próximo paso' : ''}</small></li>
+						<div class="box"><h5>{t('Cronograma')}</h5><ul class="tl">
+							{#each hitos as [d, h], i (i)}
+								<li class={i < siguiente || siguiente < 0 ? 'done' : i === siguiente ? 'nx' : ''}>{#if i === siguiente}<b>{h}</b>{:else}{h}{/if}<small>{f(d)}{i === siguiente ? ` · ${t('próximo paso')}` : ''}</small></li>
 							{/each}
 						</ul></div>
-						<div class="box"><h5>Checklist</h5><div class="checks">
+						<div class="box"><h5>{t('Checklist')}</h5><div class="checks">
 							{#each ev.checklist as c, i (i)}
 								<form method="POST" action="?/check" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="i" value={i} /><input type="hidden" name="hecho" value={String(!c.hecho)} />
-									<label><input type="checkbox" checked={c.hecho} disabled={!data.admin} onchange={auto} /><span>{c.t}</span></label></form>
+									<label><input type="checkbox" checked={c.hecho} disabled={!data.admin} onchange={auto} /><span>{t(c.t)}</span></label></form>
 							{/each}
 						</div></div>
 					{/if}
 
-					<div class="box"><h5>Aplicantes · {ev.applicants.length}</h5><div class="mini">
+					<div class="box"><h5>{t('Aplicantes')} · {ev.applicants.length}</h5><div class="mini">
 						{#each ev.applicants as a (a.person_id)}
 							{@const p = a.person}
 							{@const fm = data.formularios[a.person_id]}
 							<div class="ap">
 								<button type="button" onclick={() => openFicha(p.id)}>
 									<span class="av" style="background:{ST[p.stage]?.hex ?? 'var(--dim)'}"><span style="color:var(--deep)">{initials(p)}</span></span>
-									<span style="flex:1"><b>{shortName(p)}</b><small>{p.city}, {p.country}{fm ? ` · ${fm.aprobados}/${fm.total} formularios` : ''}{p.stage === 'ass' && p.assessment_step ? ` · ${ASS_STEPS[p.assessment_step - 1]}` : ''}</small></span>
-									{#if a.recommendation}<span class="chip {a.recommendation === 'not_recommended' ? '' : 'ok'}">{REC[/** @type {keyof typeof REC} */ (a.recommendation)]}</span>
-									{:else if fm}<span class="chip {fm.aprobados === fm.total ? 'ok' : 'soon'}">{fm.aprobados === fm.total ? 'Listo' : 'Faltan formularios'}</span>{/if}
+									<span style="flex:1"><b>{shortName(p)}</b><small>{p.city}, {t(p.country)}{fm ? ` · ${t('{a}/{b} formularios', { a: fm.aprobados, b: fm.total })}` : ''}{p.stage === 'ass' && p.assessment_step ? ` · ${t(ASS_STEPS[p.assessment_step - 1])}` : ''}</small></span>
+									{#if a.recommendation}<span class="chip {a.recommendation === 'not_recommended' ? '' : 'ok'}">{t(REC[/** @type {keyof typeof REC} */ (a.recommendation)])}</span>
+									{:else if fm}<span class="chip {fm.aprobados === fm.total ? 'ok' : 'soon'}">{fm.aprobados === fm.total ? t('Listo') : t('Faltan formularios')}</span>{/if}
 								</button>
 								{#if data.admin}
 									<div class="ap-acc">
-										{#if yaPaso}<button type="button" class="link chico" onclick={() => { recAbierta = recAbierta === p.id ? null : p.id; recElegida = a.recommendation ?? 'recommended'; }}>{a.recommendation ? 'Cambiar recomendación' : 'Registrar recomendación'}</button>{/if}
-										<form method="POST" action="?/aplicante" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="person" value={p.id} /><input type="hidden" name="quitar" value="1" /><button class="link chico">Quitar</button></form>
+										{#if yaPaso}<button type="button" class="link chico" onclick={() => { recAbierta = recAbierta === p.id ? null : p.id; recElegida = a.recommendation ?? 'recommended'; }}>{a.recommendation ? t('Cambiar recomendación') : t('Registrar recomendación')}</button>{/if}
+										<form method="POST" action="?/aplicante" use:enhance={enviar}><input type="hidden" name="id" value={ev.id} /><input type="hidden" name="person" value={p.id} /><input type="hidden" name="quitar" value="1" /><button class="link chico">{t('Quitar')}</button></form>
 									</div>
 									{#if recAbierta === p.id}
 										<form class="rec" method="POST" action="?/recomendacion" use:enhance={enviar}>
 											<input type="hidden" name="id" value={ev.id} /><input type="hidden" name="person" value={p.id} />
-											<select class="field" name="rec" bind:value={recElegida}>{#each Object.entries(REC) as [k, t] (k)}<option value={k}>{t}</option>{/each}</select>
-											{#if recElegida === 'recommended_with_conditions'}<textarea class="field" name="condiciones" rows="2" placeholder="Condiciones">{p.recommendation_conditions ?? ''}</textarea>{/if}
-											{#if recElegida === 'not_recommended'}<label>Fecha posible de reevaluación (opcional)<input class="field" type="date" name="reevaluacion" /></label>{/if}
+											<select class="field" name="rec" bind:value={recElegida}>{#each Object.entries(REC) as [k, nm] (k)}<option value={k}>{t(nm)}</option>{/each}</select>
+											{#if recElegida === 'recommended_with_conditions'}<textarea class="field" name="condiciones" rows="2" placeholder={t('Condiciones')}>{p.recommendation_conditions ?? ''}</textarea>{/if}
+											{#if recElegida === 'not_recommended'}<label>{t('Fecha posible de reevaluación (opcional)')}<input class="field" type="date" name="reevaluacion" /></label>{/if}
 											{#if p.pipeline_status === 'active'}
-												<label class="chk"><input type="checkbox" name="mover" checked /> {recElegida === 'not_recommended' ? 'Sacarlo del pipeline como «no recomendado» (queda en el Archivo)' : p.stage === 'c1' || p.stage === 'c2' ? 'Ya está en Cohort' : 'Pasarlo a Cohort 1'}</label>
+												<label class="chk"><input type="checkbox" name="mover" checked /> {recElegida === 'not_recommended' ? t('Sacarlo del pipeline como «no recomendado» (queda en el Archivo)') : p.stage === 'c1' || p.stage === 'c2' ? t('Ya está en Cohort') : t('Pasarlo a Cohort 1')}</label>
 											{/if}
-											<div class="fila"><button class="btn" disabled={ocupado}>Guardar recomendación</button><button type="button" class="btn ghost" onclick={() => (recAbierta = null)}>Cancelar</button></div>
+											<div class="fila"><button class="btn" disabled={ocupado}>{t('Guardar recomendación')}</button><button type="button" class="btn ghost" onclick={() => (recAbierta = null)}>{t('Cancelar')}</button></div>
 										</form>
 									{/if}
 								{/if}
 							</div>
-						{:else}<p class="empty-note">Todavía sin aplicantes.</p>{/each}
+						{:else}<p class="empty-note">{t('Todavía sin aplicantes.')}</p>{/each}
 						{#if data.admin && sumables.length}
 							<form class="sumar" method="POST" action="?/aplicante" use:enhance={enviar}>
 								<input type="hidden" name="id" value={ev.id} />
-								<select class="field" name="person" required aria-label="Aplicante para agregar">
-									<option value="">{ev.status === 'done' ? 'Agregar quién participó…' : 'Agregar aplicante en Assessment…'}</option>
-									{#each sumables as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · {p.stage === 'ass' ? `paso ${p.assessment_step ?? 1}${p.assessment_step === 3 ? ' (pronto)' : ''}` : ST[p.stage]?.name}</option>{/each}
+								<select class="field" name="person" required aria-label={t('Aplicante para agregar')}>
+									<option value="">{ev.status === 'done' ? t('Agregar quién participó…') : t('Agregar aplicante en Assessment…')}</option>
+									{#each sumables as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · {p.stage === 'ass' ? `${t('paso {n}', { n: p.assessment_step ?? 1 })}${p.assessment_step === 3 ? ` ${t('(pronto)')}` : ''}` : t(ST[p.stage]?.name ?? '')}</option>{/each}
 								</select>
-								<button class="btn ghost" disabled={ocupado}>Agregar</button>
+								<button class="btn ghost" disabled={ocupado}>{t('Agregar')}</button>
 							</form>
 						{/if}
 					</div></div>
 
-					<div class="box"><h5>Evaluadores · {ev.evaluators.length}</h5><div class="mini">
+					<div class="box"><h5>{t('Evaluadores')} · {ev.evaluators.length}</h5><div class="mini">
 						{#each ev.evaluators as v (v.id)}
 							<div class="ap">
 								<div class="evr">
 									<span class="av" style="background:var(--navy-3);color:var(--ink)">{v.name.replace(/^Pr\.?\s*/i, '').split(' ').slice(0, 2).map((/** @type {string} */ w) => w[0]).join('')}</span>
-									<span style="flex:1"><b>{v.name}</b><small>{#if accesoEv(v)}Con acceso a la app{:else}<span style="color:var(--gold-2)">Sin acceso a la app{v.email ? '' : ' · falta su email'}</span>{/if}</small></span>
+									<span style="flex:1"><b>{v.name}</b><small>{#if accesoEv(v)}{t('Con acceso a la app')}{:else}<span style="color:var(--gold-2)">{t('Sin acceso a la app')}{v.email ? '' : ` · ${t('falta su email')}`}</span>{/if}</small></span>
 									{#if data.admin}
 										<form method="POST" action="?/evaluador" use:enhance={enviar}><input type="hidden" name="evaluador" value={v.id} />
-											<select class="field mini-sel" name="status" value={v.status} onchange={auto} aria-label="Confirmación"><option value="invited">Invitado</option><option value="confirmed">Confirmado</option><option value="declined">No puede</option></select></form>
-										<form method="POST" action="?/evaluador" use:enhance={enviar}><input type="hidden" name="evaluador" value={v.id} /><input type="hidden" name="quitar" value="1" /><button class="link chico" aria-label="Quitar a {v.name}">Quitar</button></form>
-									{:else}<span class="chip {v.status === 'confirmed' ? 'ok' : 'soon'}">{{ invited: 'Invitado', confirmed: 'Confirmado', declined: 'No puede' }[/** @type {'invited'} */ (v.status)]}</span>{/if}
+											<select class="field mini-sel" name="status" value={v.status} onchange={auto} aria-label={t('Confirmación')}><option value="invited">{t('Invitado')}</option><option value="confirmed">{t('Confirmado')}</option><option value="declined">{t('No puede')}</option></select></form>
+										<form method="POST" action="?/evaluador" use:enhance={enviar}><input type="hidden" name="evaluador" value={v.id} /><input type="hidden" name="quitar" value="1" /><button class="link chico" aria-label={t('Quitar a {nombre}', { nombre: v.name })}>{t('Quitar')}</button></form>
+									{:else}<span class="chip {v.status === 'confirmed' ? 'ok' : 'soon'}">{t({ invited: 'Invitado', confirmed: 'Confirmado', declined: 'No puede' }[/** @type {'invited'} */ (v.status)])}</span>{/if}
 								</div>
 							</div>
-						{:else}<p class="empty-note">Todavía sin evaluadores. Se recomiendan al menos 3.</p>{/each}
+						{:else}<p class="empty-note">{t('Todavía sin evaluadores. Se recomiendan al menos 3.')}</p>{/each}
 						{#if data.admin}
 							<form class="sumar" method="POST" action="?/evaluador" use:enhance={enviar}>
 								<input type="hidden" name="id" value={ev.id} />
-								<input class="field" name="name" placeholder="Nombre (Pr. …)" required aria-label="Nombre del evaluador" />
-								<input class="field" name="email" type="email" placeholder="Email (para darle acceso)" aria-label="Email del evaluador" />
-								<button class="btn ghost" disabled={ocupado}>Agregar</button>
+								<input class="field" name="name" placeholder={t('Nombre (Pr. …)')} required aria-label={t('Nombre del evaluador')} />
+								<input class="field" name="email" type="email" placeholder={t('Email (para darle acceso)')} aria-label={t('Email del evaluador')} />
+								<button class="btn ghost" disabled={ocupado}>{t('Agregar')}</button>
 							</form>
-							{#if ev.evaluators.length && ev.evaluators.length < 3}<p class="empty-note">Se recomiendan al menos 3 evaluadores.</p>{/if}
+							{#if ev.evaluators.length && ev.evaluators.length < 3}<p class="empty-note">{t('Se recomiendan al menos 3 evaluadores.')}</p>{/if}
 						{/if}
 					</div></div>
 
-					<div class="box"><h5>Programa · 2 días</h5><table class="prog"><tbody>{#each PROGRAMA as [t, d], i (i)}<tr><td>{i + 1}</td><td>{t}</td><td>{d}</td></tr>{/each}</tbody></table></div>
+					<div class="box"><h5>{t('Programa · 2 días')}</h5><table class="prog"><tbody>{#each PROGRAMA as [nm, d], i (i)}<tr><td>{i + 1}</td><td>{t(nm)}</td><td>{d}</td></tr>{/each}</tbody></table></div>
 
 					{#if ev.status !== 'done'}
-						<div class="box"><h5>Logística</h5><dl>
-							<dt>Lugar</dt><dd>{ev.venue_name ?? 'A definir'}{ev.venue_address ? ` · ${ev.venue_address}` : ''}</dd>
-							{#each ev.logistica as l (l.n)}<dt>{l.n}</dt><dd>{l.detalle ? l.detalle + ' ' : ''}<span class="chip {l.estado === 'resuelto' ? 'apg' : l.estado === 'proceso' ? 'soon' : ''}">{LOG_EST[/** @type {keyof typeof LOG_EST} */ (l.estado)] ?? l.estado}</span></dd>{/each}
+						<div class="box"><h5>{t('Logística')}</h5><dl>
+							<dt>{t('Lugar')}</dt><dd>{ev.venue_name ?? t('A definir')}{ev.venue_address ? ` · ${ev.venue_address}` : ''}</dd>
+							{#each ev.logistica as l (l.n)}<dt>{t(l.n)}</dt><dd>{l.detalle ? l.detalle + ' ' : ''}<span class="chip {l.estado === 'resuelto' ? 'apg' : l.estado === 'proceso' ? 'soon' : ''}">{LOG_EST[/** @type {keyof typeof LOG_EST} */ (l.estado)] ? t(LOG_EST[/** @type {keyof typeof LOG_EST} */ (l.estado)]) : l.estado}</span></dd>{/each}
 						</dl></div>
 					{/if}
-					{#if ev.notes}<div class="box"><h5>Notas</h5><p class="p-sub" style="white-space:pre-line">{ev.notes}</p></div>{/if}
+					{#if ev.notes}<div class="box"><h5>{t('Notas')}</h5><p class="p-sub" style="white-space:pre-line">{ev.notes}</p></div>{/if}
 				</div>
 			{/if}
 		</div>
@@ -425,11 +427,11 @@
 </section>
 
 {#snippet tarjeta(/** @type {any} */ e)}
-	{@const [t, c] = ESTADO[/** @type {keyof typeof ESTADO} */ (e.status)]}
+	{@const [et, c] = ESTADO[/** @type {keyof typeof ESTADO} */ (e.status)]}
 	<a class="ev-card" href="?id={e.id}" data-sveltekit-noscroll aria-current={e.id === data.elegida}
 		onclick={() => { if (innerWidth <= 900) setTimeout(() => document.querySelector('.ev-detail')?.scrollIntoView({ behavior: 'smooth' }), 350); }}>
-		<div class="t">{e.city}, {e.country}</div>
-		<div class="m"><span class="pillst {c}">{t}</span>{rangeTxt(e.start_date, e.end_date)} · {e.applicants.length} aplicantes · {e.evaluators.length} evaluadores</div>
+		<div class="t">{e.city}, {t(e.country)}</div>
+		<div class="m"><span class="pillst {c}">{t(et)}</span>{rangeTxt(e.start_date, e.end_date)} · {t('{n} aplicantes', { n: e.applicants.length })} · {t('{n} evaluadores', { n: e.evaluators.length })}</div>
 	</a>
 {/snippet}
 

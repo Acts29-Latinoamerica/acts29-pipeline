@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
 import { RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO } from '$app/env/private';
 import { enviarResend } from '#lib/server/recordatorios.js';
+import { tr } from '#lib/i18n/core.js';
 
 // §6.2 Mi perfil: el pastor de una iglesia miembro actualiza sus datos y los de su iglesia.
 /** @type {import('./$types').PageServerLoad} */
@@ -33,22 +34,22 @@ export const actions = {
 			personal_address: t('personal_address', 300), spouse_name: t('spouse_name', 120), spouse_email: t('spouse_email', 160), spouse_phone: t('spouse_phone', 40),
 			children: hijos, social: redes(f, 'p')
 		};
-		if (persona.spouse_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(persona.spouse_email)) return fail(400, { error: 'Revisa el email de tu esposa: parece incompleto.' });
+		if (persona.spouse_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(persona.spouse_email)) return fail(400, { error: tr(locals.lang, 'Revisa el email de tu esposa: parece incompleto.') });
 		const num = (/** @type {string} */ k) => { const v = t(k, 8); return v === '' ? '' : String(Math.max(0, Math.round(Number(v) || 0))); };
 		const iglesia = f.get('tiene_iglesia') ? {
 			name: t('c_name', 160), city: t('c_city', 80), phone: t('c_phone', 40), website: t('c_website', 200),
 			meeting_schedule: t('c_schedule', 200), avg_attendance: num('c_attendance'), elders_count: num('c_elders'), social: redes(f, 'c')
 		} : {};
 		const { data: cambios, error } = await locals.supabase.rpc('guardar_mi_perfil', { p_persona: persona, p_iglesia: iglesia });
-		if (error) return fail(400, { error: error.message });
+		if (error) return fail(400, { error: tr(locals.lang, error.message) });
 		const lista = /** @type {string[]} */ (cambios ?? []);
-		if (!lista.length) return { ok: 'No había cambios para guardar.' };
+		if (!lista.length) return { ok: tr(locals.lang, 'No había cambios para guardar.') };
 		// §6.2: el equipo recibe un aviso (al coordinador, por email)
 		if (RESEND_API_KEY && RESEND_REPLY_TO) {
 			const nombre = `${persona.first_name} ${persona.last_name}`;
 			const texto = `${nombre} actualizó su perfil en la app.\n\nCambió: ${lista.join(', ')}.\n\nEl cambio ya está aplicado y queda en el historial de su ficha. Llega a Notion en la próxima sincronización.`;
 			await enviarResend({ clave: RESEND_API_KEY, from: RESEND_FROM, to: [RESEND_REPLY_TO], asunto: `Perfil actualizado: ${nombre}`, texto, html: `<p>${texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>` }).catch(() => {});
 		}
-		return { ok: `Guardado: ${lista.join(', ')}.` };
+		return { ok: tr(locals.lang, 'Guardado: {cambios}.', { cambios: lista.map((x) => tr(locals.lang, x)).join(', ') }) };
 	}
 };

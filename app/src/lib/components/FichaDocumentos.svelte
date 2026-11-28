@@ -6,6 +6,7 @@
 	import { sb } from '#lib/supabase-browser.js';
 	import { toast } from '#lib/ui.svelte.js';
 	import { fmtYear } from '#lib/format.js';
+	import { t } from '#lib/i18n.svelte.js';
 
 	/** @type {{ personId: number, admin: boolean }} */
 	let { personId, admin } = $props();
@@ -26,46 +27,46 @@
 	/** @param {any} d */
 	async function abrir(d) {
 		const { data, error } = await sb().storage.from('documentos').createSignedUrl(d.path, 120);
-		if (error || !data) { toast('No se pudo abrir el documento.'); return; }
+		if (error || !data) { toast(t('No se pudo abrir el documento.')); return; }
 		window.open(data.signedUrl, '_blank', 'noopener');
 	}
 	async function subir() {
 		const f = archivo?.files?.[0];
-		if (!f) { toast('Elige un archivo.'); return; }
-		if (f.size > 15 * 1024 * 1024) { toast('El archivo pesa más de 15 MB.'); return; }
+		if (!f) { toast(t('Elige un archivo.')); return; }
+		if (f.size > 15 * 1024 * 1024) { toast(t('El archivo pesa más de 15 MB.')); return; }
 		subiendo = true;
 		const limpio = f.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '-').slice(-80);
 		const path = `${personId}/equipo/${Date.now()}-${limpio}`;
 		const up = await sb().storage.from('documentos').upload(path, f, { contentType: f.type || undefined });
-		if (up.error) { subiendo = false; toast('No se pudo subir: ' + up.error.message); return; }
+		if (up.error) { subiendo = false; toast(t('No se pudo subir: {e}', { e: up.error.message })); return; }
 		const { data: u } = await sb().auth.getUser();
 		const ins = await sb().from('person_documents').insert({ person_id: personId, kind: tipo, title: titulo.trim() || TIPOS[/** @type {keyof typeof TIPOS} */ (tipo)], path, file_name: f.name, size_bytes: f.size, uploaded_by: u.user?.id, uploaded_at: new Date().toISOString() });
-		if (ins.error) { await sb().storage.from('documentos').remove([path]); subiendo = false; toast('No se pudo guardar: ' + ins.error.message); return; }
+		if (ins.error) { await sb().storage.from('documentos').remove([path]); subiendo = false; toast(t('No se pudo guardar: {e}', { e: ins.error.message })); return; }
 		await sb().from('person_events').insert({ person_id: personId, kind: 'document', summary: `Documento subido: ${titulo.trim() || TIPOS[/** @type {keyof typeof TIPOS} */ (tipo)]}.` });
 		subiendo = false; titulo = ''; if (archivo) archivo.value = '';
-		toast('Documento subido.');
+		toast(t('Documento subido.'));
 		cargar();
 	}
 	const peso = (/** @type {number} */ b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 	const conArchivo = $derived(docs.filter((d) => d.path));
 </script>
 
-<div class="docs"><h6>Documentos</h6>
+<div class="docs"><h6>{t('Documentos')}</h6>
 	{#each conArchivo as d (d.id)}
 		<div class="fd-doc">
-			<span class="tx"><b>{d.title}</b><small>{TIPOS[/** @type {keyof typeof TIPOS} */ (d.kind)]} · {d.file_name ?? ''}{d.size_bytes ? ` · ${peso(d.size_bytes)}` : ''} · {fmtYear.format(new Date(d.uploaded_at))}</small></span>
-			<button class="btn ghost" onclick={() => abrir(d)}>Ver</button>
+			<span class="tx"><b>{d.title}</b><small>{TIPOS[/** @type {keyof typeof TIPOS} */ (d.kind)] ? t(TIPOS[/** @type {keyof typeof TIPOS} */ (d.kind)]) : ''} · {d.file_name ?? ''}{d.size_bytes ? ` · ${peso(d.size_bytes)}` : ''} · {fmtYear.format(new Date(d.uploaded_at))}</small></span>
+			<button class="btn ghost" onclick={() => abrir(d)}>{t('Ver')}</button>
 		</div>
-	{:else}<p class="empty">Todavía no hay documentos.</p>{/each}
-	{#if docs.some((d) => d.kind === 'pedido' && !d.path)}<p class="empty-note">Pendientes de que los suba el plantador: {docs.filter((d) => d.kind === 'pedido' && !d.path).map((d) => d.title).join(', ')}.</p>{/if}
+	{:else}<p class="empty">{t('Todavía no hay documentos.')}</p>{/each}
+	{#if docs.some((d) => d.kind === 'pedido' && !d.path)}<p class="empty-note">{t('Pendientes de que los suba el plantador: {list}.', { list: docs.filter((d) => d.kind === 'pedido' && !d.path).map((d) => d.title).join(', ') })}</p>{/if}
 	{#if admin}
 		<div class="subir">
-			<select class="field" bind:value={tipo} aria-label="Tipo de documento">{#each ['portal', 'informe', 'otro'] as k (k)}<option value={k}>{TIPOS[/** @type {keyof typeof TIPOS} */ (k)]}</option>{/each}</select>
-			<input class="field" placeholder="Título (opcional)" aria-label="Título del documento" bind:value={titulo} />
-			<input class="field" type="file" accept=".pdf,.doc,.docx,image/*" bind:this={archivo} aria-label="Archivo" />
-			<button class="btn" disabled={subiendo} onclick={subir}>{subiendo ? 'Subiendo…' : 'Subir documento'}</button>
+			<select class="field" bind:value={tipo} aria-label={t('Tipo de documento')}>{#each ['portal', 'informe', 'otro'] as k (k)}<option value={k}>{t(TIPOS[/** @type {keyof typeof TIPOS} */ (k)])}</option>{/each}</select>
+			<input class="field" placeholder={t('Título (opcional)')} aria-label={t('Título del documento')} bind:value={titulo} />
+			<input class="field" type="file" accept=".pdf,.doc,.docx,image/*" bind:this={archivo} aria-label={t('Archivo a subir')} />
+			<button class="btn" disabled={subiendo} onclick={subir}>{subiendo ? t('Subiendo…') : t('Subir documento')}</button>
 		</div>
-		<p class="empty-note">Solo los ven administradores y evaluadores. El plantador nunca ve estos documentos.</p>
+		<p class="empty-note">{t('Solo los ven administradores y evaluadores. El plantador nunca ve estos documentos.')}</p>
 	{/if}
 </div>
 

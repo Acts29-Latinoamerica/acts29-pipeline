@@ -1,4 +1,6 @@
 import { fail } from '@sveltejs/kit';
+import { tr } from '#lib/i18n/core.js';
+import { guardarIdioma } from '#lib/server/idioma.js';
 
 /** «Mi cuenta»: cada persona edita su propio perfil (la base solo deja tocar el propio). */
 /** @type {import('./$types').PageServerLoad} */
@@ -18,16 +20,17 @@ const limpio = (/** @type {FormDataEntryValue | null} */ v, max = 120) => String
 
 /** @type {import('./$types').Actions} */
 export const actions = {
-	guardar: async ({ locals, request }) => {
-		if (!locals.user) return fail(401, { error: 'Tu sesión venció. Vuelve a entrar.' });
+	guardar: async ({ locals, request, cookies }) => {
+		if (!locals.user) return fail(401, { error: tr(locals.lang, 'Tu sesión venció. Vuelve a entrar.') });
 		const f = await request.formData();
 		const full_name = limpio(f.get('full_name'));
-		if (!full_name) return fail(400, { error: 'Escribe tu nombre.' });
+		if (!full_name) return fail(400, { error: tr(locals.lang, 'Escribe tu nombre.') });
 		const language = f.get('language') === 'en' ? 'en' : 'es';
 		const { error } = await locals.supabase.from('profiles')
 			.update({ full_name, phone: limpio(f.get('phone'), 40), title: limpio(f.get('title')), language })
 			.eq('id', locals.user.id);
-		if (error) return fail(400, { error: 'No se pudo guardar: ' + error.message });
-		return { ok: 'Listo, tus datos quedaron guardados.' };
+		if (error) return fail(400, { error: tr(locals.lang, 'No se pudo guardar: {e}', { e: error.message }) });
+		guardarIdioma(cookies, language);
+		return { ok: tr(language, 'Listo, tus datos quedaron guardados.') };
 	}
 };

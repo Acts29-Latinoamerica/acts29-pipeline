@@ -8,6 +8,7 @@ declare global {
 			safeGetSession: () => Promise<{ session: Session | null; user: User | null }>;
 			configured: boolean;
 			user: User | null;
+			lang: 'es' | 'en';
 		}
 		// interface Error {}
 		// interface PageData {}

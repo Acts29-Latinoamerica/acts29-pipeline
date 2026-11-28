@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
+import { tr } from '#lib/i18n/core.js';
 import { contexto, contextoNotion, robot, notionConectado, sincronizarTodo } from '#lib/server/sheet/conexion.js';
 import { resolverConflicto, accionPendiente } from '#lib/server/sheet/sync.js';
 import { resolverConflictoNotion, accionNotion } from '#lib/server/notion/sync.js';
@@ -26,7 +27,7 @@ export async function load({ locals, parent }) {
 		vinculadasNotion: nlinks.count ?? 0,
 		runs: runs.data ?? [],
 		conflicts: (conflicts.data ?? []).map((k) => k.source === 'notion'
-			? { ...k, campo: CAMPO_NOTION[/** @type {keyof typeof CAMPO_NOTION} */ (k.field)] ?? k.field, app: k.app_value || '(vacío)', sheet: k.sheet_value || '(vacío)' }
+			? { ...k, campo: CAMPO_NOTION[/** @type {keyof typeof CAMPO_NOTION} */ (k.field)] ?? k.field, app: k.app_value || tr(locals.lang, '(vacío)'), sheet: k.sheet_value || tr(locals.lang, '(vacío)') }
 			: { ...k, campo: CAMPO_NOMBRE[/** @type {keyof typeof CAMPO_NOMBRE} */ (k.field)] ?? k.field, app: mostrar(k.field, k.app_value), sheet: mostrar(k.field, k.sheet_value) }),
 		pending: (pending.data ?? []).map((x) => ({ ...x, etapa: x.data?.etapa ? mostrar('etapa', x.data.etapa) : null })),
 		notionPending: npending.data ?? []
@@ -60,11 +61,13 @@ const LISTO_NOTION = {
 	mantener: 'Listo: queda como en la app; la próxima sincronización corrige el Status en Notion.'
 };
 
-/** @param {any} r */
-function resumen(r) {
+/** @param {any} r @param {import('#lib/i18n/core.js').Lang} lang */
+function resumen(r, lang) {
 	const partes = [];
-	if (r.sheet) partes.push(`Sheet: ${r.sheet.vinculadas} personas comparadas, ${r.sheet.actualizadas} cambios en la app, ${r.sheet.celdas_escritas} celdas escritas, ${r.sheet.conflictos} conflictos${r.sheet.sacar ? `, ${r.sheet.sacar} para sacar` : ''}${r.sheet.quitadas ? `, ${r.sheet.quitadas} quitadas por otra persona` : ''}.`);
-	if (r.notion) partes.push(`Notion: ${r.notion.vinculadas} fichas comparadas, ${r.notion.actualizadas} cambios en la app, ${r.notion.paginas_escritas} páginas actualizadas, ${r.notion.paginas_creadas} creadas allá, ${r.notion.fichas_creadas} fichas nuevas en la app, ${r.notion.conflictos} conflictos${r.notion.quedan_para_notion ? `. Quedan ${r.notion.quedan_para_notion} cambios para Notion: vuelve a presionar el botón` : ''}.`);
+	if (r.sheet) partes.push(tr(lang, 'Sheet: {a} personas comparadas, {b} cambios en la app, {c} celdas escritas, {d} conflictos', { a: r.sheet.vinculadas, b: r.sheet.actualizadas, c: r.sheet.celdas_escritas, d: r.sheet.conflictos })
+		+ (r.sheet.sacar ? tr(lang, ', {n} para sacar', { n: r.sheet.sacar }) : '') + (r.sheet.quitadas ? tr(lang, ', {n} quitadas por otra persona', { n: r.sheet.quitadas }) : '') + '.');
+	if (r.notion) partes.push(tr(lang, 'Notion: {a} fichas comparadas, {b} cambios en la app, {c} páginas actualizadas, {d} creadas allá, {e} fichas nuevas en la app, {f} conflictos', { a: r.notion.vinculadas, b: r.notion.actualizadas, c: r.notion.paginas_escritas, d: r.notion.paginas_creadas, e: r.notion.fichas_creadas, f: r.notion.conflictos })
+		+ (r.notion.quedan_para_notion ? tr(lang, '. Quedan {n} cambios para Notion: vuelve a presionar el botón', { n: r.notion.quedan_para_notion }) : '') + '.');
 	return partes.join(' ');
 }
 
@@ -72,37 +75,36 @@ function resumen(r) {
 export const actions = {
 	sincronizar: async ({ locals }) => {
 		const r = await sincronizarTodo(locals.supabase, 'boton');
-		if (r.errores.length) return fail(400, { error: r.errores.join(' · '), ok: resumen(r) || undefined });
-		return { ok: `Listo. ${resumen(r)}` };
+		if (r.errores.length) return fail(400, { error: r.errores.join(' · '), ok: resumen(r, locals.lang) || undefined });
+		return { ok: tr(locals.lang, 'Listo. {resumen}', { resumen: resumen(r, locals.lang) }) };
 	},
 	resolver: async ({ locals, request }) => {
 		const f = await request.formData();
 		const eleccion = String(f.get('eleccion'));
-		if (!['app', 'sheet', 'dismissed'].includes(eleccion)) return fail(400, { error: 'Elección inválida.' });
+		if (!['app', 'sheet', 'dismissed'].includes(eleccion)) return fail(400, { error: tr(locals.lang, 'Elección inválida.') });
 		const deNotion = f.get('source') === 'notion';
 		try {
 			if (deNotion) await resolverConflictoNotion(contextoNotion(locals.supabase), Number(f.get('id')), /** @type {any} */ (eleccion));
 			else await resolverConflicto(contexto(locals.supabase), Number(f.get('id')), /** @type {any} */ (eleccion));
-			const otro = deNotion ? 'Notion' : 'el Sheet';
-			return { ok: eleccion === 'app' ? `Listo: se escribió en ${otro}.` : eleccion === 'sheet' ? `Listo: la app tomó el valor de ${otro}.` : 'Listo: cada lado queda como está.' };
+			return { ok: tr(locals.lang, eleccion === 'app' ? (deNotion ? 'Listo: se escribió en Notion.' : 'Listo: se escribió en el Sheet.') : eleccion === 'sheet' ? (deNotion ? 'Listo: la app tomó el valor de Notion.' : 'Listo: la app tomó el valor de el Sheet.') : 'Listo: cada lado queda como está.') };
 		} catch (e) { return fail(400, { error: mensaje(e) }); }
 	},
 	pendiente: async ({ locals, request }) => {
 		const f = await request.formData();
 		const accion = String(f.get('accion'));
-		if (!(accion in LISTO)) return fail(400, { error: 'Acción inválida.' });
+		if (!(accion in LISTO)) return fail(400, { error: tr(locals.lang, 'Acción inválida.') });
 		try {
 			await accionPendiente(contexto(locals.supabase), Number(f.get('id')), accion, hoy());
-			return { ok: LISTO[/** @type {keyof typeof LISTO} */ (accion)] };
+			return { ok: tr(locals.lang, LISTO[/** @type {keyof typeof LISTO} */ (accion)]) };
 		} catch (e) { return fail(400, { error: mensaje(e) }); }
 	},
 	notion: async ({ locals, request }) => {
 		const f = await request.formData();
 		const accion = String(f.get('accion'));
-		if (!(accion in LISTO_NOTION)) return fail(400, { error: 'Acción inválida.' });
+		if (!(accion in LISTO_NOTION)) return fail(400, { error: tr(locals.lang, 'Acción inválida.') });
 		try {
 			await accionNotion(contextoNotion(locals.supabase), Number(f.get('id')), accion, hoy());
-			return { ok: LISTO_NOTION[/** @type {keyof typeof LISTO_NOTION} */ (accion)] };
+			return { ok: tr(locals.lang, LISTO_NOTION[/** @type {keyof typeof LISTO_NOTION} */ (accion)]) };
 		} catch (e) { return fail(400, { error: mensaje(e) }); }
 	}
 };

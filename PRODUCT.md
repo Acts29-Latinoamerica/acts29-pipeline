@@ -824,6 +824,13 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - Las fichas de ejemplo quedan afuera.
   - **Probado:** en la base (lectura sin «Solo equipo», escritura bloqueada, llave falsa rechazada, el anónimo no ve las llaves) y de punta a punta contra la app local, con 10 pruebas de MCP y API usando una llave temporal de lectura, «Prueba técnica (se borra)». Quedó **revocada** (comprobado: la API la rechaza con 403).
   - **Falta:** crear las llaves reales y configurarlas en cada bot. Las herramientas del programador de publicaciones se suman cuando exista (§9e).
+- [x] Arreglo (28 nov 2026): los botones de copiar (llave y configuración de bots, emails tipo, colores de marca) tienen un método de respaldo cuando el navegador bloquea el portapapeles. En Bots, la llave y la configuración quedan además en cuadros que se seleccionan al tocarlos.
+- [x] App en español e inglés (28 nov 2026, §14):
+  - **Cómo se elige:** cada persona elige su idioma en *Mi cuenta › Idioma de la app*. Antes de entrar, la pantalla de ingreso usa el idioma del navegador y tiene el botón «View in English / Ver en español».
+  - **Qué se traduce:** todas las pantallas, la ficha, el asistente, los avisos y los mensajes de error; también las fechas, los montos, las etapas, las regiones y los países.
+  - **Qué queda como se cargó:** los datos (nombres, notas, próximas acciones, títulos de actividades), las muestras de tipografía de Medios y los emails internos al coordinador. Los emails tipo y el reporte anual siguen eligiendo su idioma aparte, en cada envío o descarga.
+  - **Falta:** el PDF del paquete para evaluadores sale solo en español; los recordatorios automáticos al equipo, también.
+  - **Cómo funciona:** el texto en español es la llave y las traducciones están en `app/src/lib/i18n/en/` (un archivo por área, unas 1.550). Si falta una traducción, se ve el español.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.

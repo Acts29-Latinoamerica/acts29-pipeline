@@ -1,8 +1,12 @@
-// Fechas y textos cortos que se repiten en varias vistas.
+// Fechas y textos cortos que se repiten en varias vistas. Siguen el idioma de la cuenta.
+import { t, loc } from '#lib/i18n.svelte.js';
 
-export const fmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-export const fmtYear = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-export const fmtLong = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
+/** Formateador que usa el idioma actual cada vez @param {Intl.DateTimeFormatOptions} o */
+const porIdioma = (o) => ({ format: (/** @type {Date | number} */ d) => new Intl.DateTimeFormat(loc(), o).format(d) });
+
+export const fmt = porIdioma({ day: 'numeric', month: 'short', timeZone: 'UTC' });
+export const fmtYear = porIdioma({ day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+export const fmtLong = porIdioma({ weekday: 'long', day: 'numeric', month: 'long' });
 
 /** Fecha 'AAAA-MM-DD' como Date (mediodía UTC, sin saltos por zona horaria) */
 /** @param {string | null | undefined} s */
@@ -24,10 +28,10 @@ export function daysTo(s) {
 /** @param {string | null | undefined} s */
 export function dueChip(s) {
 	const n = daysTo(s);
-	if (n === null) return { cls: 'ok', text: 'Sin fecha' };
-	if (n < 0) return { cls: 'late', text: `Vencido hace ${-n} d` };
-	if (n === 0) return { cls: 'soon', text: 'Vence hoy' };
-	if (n <= 7) return { cls: 'soon', text: `Vence en ${n} d` };
+	if (n === null) return { cls: 'ok', text: t('Sin fecha') };
+	if (n < 0) return { cls: 'late', text: t('Vencido hace {n} d', { n: -n }) };
+	if (n === 0) return { cls: 'soon', text: t('Vence hoy') };
+	if (n <= 7) return { cls: 'soon', text: t('Vence en {n} d', { n }) };
 	return { cls: 'ok', text: fmt.format(/** @type {Date} */ (D(s))) };
 }
 
@@ -37,7 +41,7 @@ export const initials = (p) => ((p.first_name[0] ?? '') + (p.last_name[0] ?? '')
 /** @param {{ first_name: string, last_name: string }} p */
 export const shortName = (p) => `${p.first_name} ${p.last_name.split(' ')[0]}`;
 
-const monthShort = (/** @type {Date} */ d) => new Intl.DateTimeFormat('es', { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '');
+const monthShort = (/** @type {Date} */ d) => new Intl.DateTimeFormat(loc(), { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '');
 /** Rango de fechas corto: «11–12 feb 2027» */
 /** @param {string} a @param {string} b */
 export function rangeTxt(a, b) {
@@ -52,9 +56,9 @@ export function rangeTxt(a, b) {
 /** Texto de pastores: «Pr. A, Pr. B y Pr. C» */
 /** @param {{ name: string }[]} ps */
 export function pastorsTxt(ps) {
-	if (!ps.length) return 'Sin pastor cargado';
+	if (!ps.length) return t('Sin pastor cargado');
 	const n = ps.map((p) => 'Pr. ' + p.name);
-	return n.length > 1 ? n.slice(0, -1).join(', ') + ' y ' + n.at(-1) : n[0];
+	return n.length > 1 ? n.slice(0, -1).join(', ') + t(' y ') + n.at(-1) : n[0];
 }
 
 /** Para buscar sin tildes ni mayúsculas */

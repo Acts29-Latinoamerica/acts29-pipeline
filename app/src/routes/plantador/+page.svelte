@@ -6,6 +6,7 @@
 	import { openFicha } from '#lib/ui.svelte.js';
 	import VistaPlantador from '#lib/components/VistaPlantador.svelte';
 	import PlantadorAjustes from '#lib/components/PlantadorAjustes.svelte';
+	import { t } from '#lib/i18n.svelte.js';
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
@@ -36,12 +37,12 @@
 	});
 </script>
 
-<svelte:head><title>Vista del plantador · Pipeline A29</title></svelte:head>
+<svelte:head><title>{t('Vista del plantador')} · Pipeline A29</title></svelte:head>
 
 {#if data.modo === 'sin-ficha'}
 	<section class="view scroll active pl">
-		<div class="pcard" style="width:min(520px,100%)"><h5>Tu cuenta</h5>
-			<p style="font-size:14.5px;line-height:1.6">Entraste como <b>{data.cuenta}</b>, pero tu cuenta todavía no está vinculada a tu proceso. Escríbele al coordinador y avísale con qué email entraste.</p>
+		<div class="pcard" style="width:min(520px,100%)"><h5>{t('Tu cuenta')}</h5>
+			<p style="font-size:14.5px;line-height:1.6">{t('Entraste como')} <b>{data.cuenta}</b>{t(', pero tu cuenta todavía no está vinculada a tu proceso. Escríbele al coordinador y avísale con qué email entraste.')}</p>
 		</div>
 	</section>
 {:else if data.modo === 'propio'}
@@ -52,32 +53,32 @@
 	<section class="view scroll active vp">
 		<aside class="vp-lista">
 			<div class="eyebrow">Pipeline</div>
-			<h1 class="bebas">Vista del plantador</h1>
-			<p class="p-sub">Lo que ve cada plantador en la app, sus mensajes y los documentos que se le piden.{noLeidos ? ` Tienes ${noLeidos} ${noLeidos === 1 ? 'mensaje nuevo' : 'mensajes nuevos'}.` : ''}</p>
-			<input class="field" type="search" placeholder="Buscar persona" aria-label="Buscar persona" bind:value={q} />
-			<label class="solo"><input type="checkbox" bind:checked={soloMensajes} /> Solo con mensajes</label>
+			<h1 class="bebas">{t('Vista del plantador')}</h1>
+			<p class="p-sub">{t('Lo que ve cada plantador en la app, sus mensajes y los documentos que se le piden.')}{noLeidos ? ' ' + (noLeidos === 1 ? t('Tienes 1 mensaje nuevo.') : t('Tienes {n} mensajes nuevos.', { n: noLeidos })) : ''}</p>
+			<input class="field" type="search" placeholder={t('Buscar persona')} aria-label={t('Buscar persona')} bind:value={q} />
+			<label class="solo"><input type="checkbox" bind:checked={soloMensajes} /> {t('Solo con mensajes')}</label>
 			<ul>
 				{#each lista as x (x.id)}
 					{@const c = conv[x.id]}
 					<li><button type="button" class:on={x.id === data.elegido} onclick={() => elegir(x.id)}>
 						<span class="av" style="background:{ST[x.stage]?.hex ?? 'var(--dim)'}"><span style="color:var(--deep)">{initials(x)}</span></span>
-						<span class="tx"><b>{shortName(x)}</b><small>{c ? `${c.deEl ? '' : 'Tú: '}${c.texto}` : `${x.city} · ${x.stage === 'ass' ? ASS_STEPS[(x.assessment_step ?? 1) - 1] : ST[x.stage]?.name}`}</small></span>
-						{#if c?.noLeidos}<span class="nuevo" aria-label="{c.noLeidos} sin leer">{c.noLeidos}</span>{:else if c}<small class="fecha">{fmt.format(new Date(c.ultimo))}</small>{/if}
-						{#if x.user_id}<span class="vp-acc" title="Tiene acceso a la app">●</span>{/if}
+						<span class="tx"><b>{shortName(x)}</b><small>{c ? `${c.deEl ? '' : t('Tú: ')}${c.texto}` : `${x.city} · ${x.stage === 'ass' ? t(ASS_STEPS[(x.assessment_step ?? 1) - 1]) : t(ST[x.stage]?.name ?? '')}`}</small></span>
+						{#if c?.noLeidos}<span class="nuevo" aria-label={t('{n} sin leer', { n: c.noLeidos })}>{c.noLeidos}</span>{:else if c}<small class="fecha">{fmt.format(new Date(c.ultimo))}</small>{/if}
+						{#if x.user_id}<span class="vp-acc" title={t('Tiene acceso a la app')}>●</span>{/if}
 					</button></li>
-				{:else}<li class="p-sub">No hay personas con ese filtro.</li>{/each}
+				{:else}<li class="p-sub">{t('No hay personas con ese filtro.')}</li>{/each}
 			</ul>
 		</aside>
 
 		<div class="vp-det" bind:this={det}>
 			{#if p}
-				<div class="pl-note"><span>Así ve la app <b>{p.first_name} {p.last_name}</b>. Solo ve lo suyo: nunca ve notas internas, informes ni red flags. Desde acá puedes escribirle.</span>
-					<button class="btn ghost" onclick={() => openFicha(p.id)}>Abrir ficha</button></div>
+				<div class="pl-note"><span>{t('Así ve la app')} <b>{p.first_name} {p.last_name}</b>{t('. Solo ve lo suyo: nunca ve notas internas, informes ni red flags. Desde acá puedes escribirle.')}</span>
+					<button class="btn ghost" onclick={() => openFicha(p.id)}>{t('Abrir ficha')}</button></div>
 				<div class="vp-cols">
 					{#key p.id}<VistaPlantador {p} forms={data.forms} docs={data.docs} equipo cuenta={data.cuenta} onLeido={() => invalidateAll()} />{/key}
 					<PlantadorAjustes {p} docs={data.docs} {crecimiento} onCambio={() => invalidateAll()} />
 				</div>
-			{:else}<p class="p-sub">Elige una persona de la lista.</p>{/if}
+			{:else}<p class="p-sub">{t('Elige una persona de la lista.')}</p>{/if}
 		</div>
 	</section>
 {/if}
