@@ -8,7 +8,7 @@ const SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
 const API = 'https://sheets.googleapis.com/v4/spreadsheets';
 
 /** @param {ArrayBuffer | Uint8Array | string} x */
-const b64url = (x) => {
+export const b64url = (x) => {
 	const bytes = typeof x === 'string' ? new TextEncoder().encode(x) : new Uint8Array(x);
 	let s = '';
 	for (const b of bytes) s += String.fromCharCode(b);
@@ -16,7 +16,7 @@ const b64url = (x) => {
 };
 
 /** @param {string} pem */
-function pemABytes(pem) {
+export function pemABytes(pem) {
 	const b64 = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
 	const bin = atob(b64);
 	const out = new Uint8Array(bin.length);

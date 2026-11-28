@@ -1,0 +1,156 @@
+// §9b: conexión con el Drive de Acts 29 (carpeta de eventos) con la misma cuenta de servicio del
+// Sheet. La carpeta de eventos se comparte con el robot como editor. La llave vive solo en el
+// servidor; el navegador nunca habla con Google con permisos propios: pide miniaturas y archivos
+// a la app, y para subir recibe un enlace de subida de un solo uso que arma el servidor.
+import { GOOGLE_SERVICE_ACCOUNT_KEY, DRIVE_EVENTOS_ID } from '$app/env/private';
+import { b64url, pemABytes } from './sheet/google.js';
+
+const SCOPE = 'https://www.googleapis.com/auth/drive';
+const API = 'https://www.googleapis.com/drive/v3';
+const CARPETA = 'application/vnd.google-apps.folder';
+
+/** @type {{ token: string, vence: number } | null} */
+let cache = null;
+
+export const driveConfigurado = () => !!(GOOGLE_SERVICE_ACCOUNT_KEY && DRIVE_EVENTOS_ID);
+export const carpetaEventos = () => DRIVE_EVENTOS_ID ?? null;
+
+async function token() {
+	if (!GOOGLE_SERVICE_ACCOUNT_KEY) throw new Error('Falta la cuenta de servicio de Google (GOOGLE_SERVICE_ACCOUNT_KEY).');
+	const ahora = Math.floor(Date.now() / 1000);
+	if (cache && cache.vence > ahora + 60) return cache.token;
+	const sa = JSON.parse(GOOGLE_SERVICE_ACCOUNT_KEY);
+	const cuerpo = `${b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))}.${b64url(JSON.stringify({ iss: sa.client_email, scope: SCOPE, aud: 'https://oauth2.googleapis.com/token', iat: ahora, exp: ahora + 3600 }))}`;
+	const clave = await crypto.subtle.importKey('pkcs8', pemABytes(sa.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+	const firma = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', clave, new TextEncoder().encode(cuerpo));
+	const r = await fetch('https://oauth2.googleapis.com/token', {
+		method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+		body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${cuerpo}.${b64url(firma)}` })
+	});
+	if (!r.ok) throw new Error(`Google no aceptó la cuenta de servicio (${r.status}).`);
+	const j = await r.json();
+	cache = { token: j.access_token, vence: ahora + (j.expires_in ?? 3600) };
+	return cache.token;
+}
+
+/** @param {Response} r @param {string} que */
+async function revisar(r, que) {
+	if (r.ok) return;
+	const j = await r.json().catch(() => ({}));
+	const m = String(j?.error?.message ?? '');
+	if (r.status === 403 && /has not been used|disabled/i.test(m)) throw new Error('Falta habilitar la API de Google Drive en Google Cloud (proyecto pipeline-a29-latinoamerica).');
+	if (r.status === 404 || r.status === 403) throw new Error(`El Drive no deja ${que}: comparte la carpeta de eventos con la cuenta de servicio como editor.`);
+	throw new Error(`Error del Drive al ${que} (${r.status}${m ? `: ${m}` : ''}).`);
+}
+
+/**
+ * Hijos directos de una carpeta (carpetas y archivos), con paginación.
+ * @param {string} carpeta
+ * @returns {Promise<{ id: string, name: string, mimeType: string, imageMediaMetadata?: { width?: number, height?: number }, videoMediaMetadata?: { width?: number, height?: number } }[]>}
+ */
+export async function listar(carpeta) {
+	/** @type {any[]} */ const out = [];
+	let page = '';
+	do {
+		const q = new URLSearchParams({
+			q: `'${carpeta.replace(/'/g, "\\'")}' in parents and trashed = false`,
+			fields: 'nextPageToken, files(id, name, mimeType, imageMediaMetadata(width,height), videoMediaMetadata(width,height))',
+			pageSize: '1000', supportsAllDrives: 'true', includeItemsFromAllDrives: 'true', orderBy: 'name'
+		});
+		if (page) q.set('pageToken', page);
+		const r = await fetch(`${API}/files?${q}`, { headers: { Authorization: `Bearer ${await token()}` } });
+		await revisar(r, 'leer la carpeta');
+		const j = await r.json();
+		out.push(...(j.files ?? []));
+		page = j.nextPageToken ?? '';
+	} while (page);
+	return out;
+}
+/**
+ * Hijos de varias carpetas a la vez, en pocas consultas (Cloudflare permite ~50 llamadas por pedido).
+ * @param {string[]} carpetas
+ * @returns {Promise<{ id: string, name: string, mimeType: string, parents: string[], imageMediaMetadata?: any, videoMediaMetadata?: any }[]>}
+ */
+export async function listarVarios(carpetas) {
+	/** @type {any[]} */ const out = [];
+	for (let i = 0; i < carpetas.length; i += 30) {
+		const grupo = carpetas.slice(i, i + 30);
+		let page = '';
+		do {
+			const q = new URLSearchParams({
+				q: `(${grupo.map((c) => `'${c.replace(/'/g, "\\'")}' in parents`).join(' or ')}) and trashed = false`,
+				fields: 'nextPageToken, files(id, name, mimeType, parents, imageMediaMetadata(width,height), videoMediaMetadata(width,height))',
+				pageSize: '1000', supportsAllDrives: 'true', includeItemsFromAllDrives: 'true'
+			});
+			if (page) q.set('pageToken', page);
+			const r = await fetch(`${API}/files?${q}`, { headers: { Authorization: `Bearer ${await token()}` } });
+			await revisar(r, 'leer las carpetas');
+			const j = await r.json();
+			out.push(...(j.files ?? []));
+			page = j.nextPageToken ?? '';
+		} while (page);
+	}
+	return out;
+}
+export const esCarpeta =(/** @type {{ mimeType: string }} */ f) => f.mimeType === CARPETA;
+export const esMedio = (/** @type {{ mimeType: string }} */ f) => /^(image|video)\//.test(f.mimeType);
+
+/** Busca una carpeta por nombre dentro de otra, o la crea. @param {string} padre @param {string} nombre */
+export async function carpeta(padre, nombre) {
+	const hijos = await listar(padre);
+	const ya = hijos.find((h) => esCarpeta(h) && h.name.trim().toLowerCase() === nombre.trim().toLowerCase());
+	if (ya) return ya.id;
+	const r = await fetch(`${API}/files?supportsAllDrives=true&fields=id`, {
+		method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+		body: JSON.stringify({ name: nombre, mimeType: CARPETA, parents: [padre] })
+	});
+	await revisar(r, 'crear la carpeta');
+	return /** @type {string} */ ((await r.json()).id);
+}
+
+/**
+ * Abre una subida «reanudable»: devuelve la dirección a la que el navegador manda el archivo
+ * directamente (sin pasar por la app ni ver la llave). Sirve una sola vez para ese archivo.
+ * @param {{ carpeta: string, nombre: string, tipo: string, tamano: number, origen: string }} o
+ */
+export async function abrirSubida({ carpeta: padre, nombre, tipo, tamano, origen }) {
+	const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,mimeType,imageMediaMetadata(width,height),videoMediaMetadata(width,height)', {
+		method: 'POST',
+		headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': tipo, 'X-Upload-Content-Length': String(tamano), Origin: origen },
+		body: JSON.stringify({ name: nombre, parents: [padre] })
+	});
+	await revisar(r, 'subir archivos');
+	const url = r.headers.get('location');
+	if (!url) throw new Error('El Drive no devolvió la dirección de subida.');
+	return url;
+}
+
+/** Datos de un archivo. @param {string} id */
+export async function archivo(id) {
+	const r = await fetch(`${API}/files/${encodeURIComponent(id)}?supportsAllDrives=true&fields=id,name,mimeType,parents,thumbnailLink,imageMediaMetadata(width,height),videoMediaMetadata(width,height)`, { headers: { Authorization: `Bearer ${await token()}` } });
+	await revisar(r, 'leer el archivo');
+	return /** @type {any} */ (await r.json());
+}
+
+/** Miniatura de una foto o video (tamaño en píxeles del lado mayor). @param {string} id @param {number} tam */
+export async function miniatura(id, tam) {
+	const a = await archivo(id);
+	if (a.thumbnailLink) {
+		const r = await fetch(String(a.thumbnailLink).replace(/=s\d+$/, `=s${tam}`), { headers: { Authorization: `Bearer ${await token()}` } });
+		if (r.ok) return r;
+	}
+	if (String(a.mimeType).startsWith('image/')) return contenido(id, null);
+	return null;
+}
+
+/** El archivo completo (o un tramo, para que los videos se puedan adelantar). @param {string} id @param {string | null} rango */
+export async function contenido(id, rango) {
+	const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, {
+		headers: { Authorization: `Bearer ${await token()}`, ...(rango ? { Range: rango } : {}) }
+	});
+	if (!r.ok && r.status !== 206) await revisar(r, 'leer el archivo');
+	return r;
+}
+
+/** Enlace para abrir una carpeta en el Drive. @param {string} id */
+export const linkCarpeta = (id) => `https://drive.google.com/drive/folders/${id}`;

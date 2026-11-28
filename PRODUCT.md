@@ -759,6 +759,24 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - verificar el dominio `acts29latinos.com` con los registros DNS en Squarespace;
   - crear la API key y cargarla en Cloudflare como secreto `RESEND_API_KEY`;
   - mandarse una prueba y prender el interruptor.
+- [x] Actividades (28 nov 2026, §9b, entrega 7), con el diseño de la maqueta.
+  - **Vistas:** por región (tarjetas con portada) y línea de tiempo por año y mes, con búsqueda, filtros por región y tipo, y resumen arriba. Las evaluaciones presenciales realizadas aparecen solas.
+  - **Detalle:** datos, lugar, galería y visor (flechas, teclado, deslizar en el celular, «Foto 3 de 12», videos que se reproducen ahí). El administrador marca cada foto como «Apta para redes» y elige la portada.
+  - **Registrar actividad:** lo hacen los administradores y cada líder en su región. Al guardarla, la app crea su carpeta en el Drive («Año / MM - País Ciudad Tipo»).
+  - **Subir fotos y videos:** el navegador los manda directo al Drive con un enlace de un solo uso que abre la app, sin pasar la llave. Hasta 1 GB por archivo.
+  - **Importar desde Drive** (`/actividades/importar`, solo administradores):
+    - recorre la carpeta de eventos: años, el Archivo, carpetas de mes con subcarpetas;
+    - lee el nombre de cada carpeta (mes, país, región, ciudad y tipo) y la deja «Lista» o «Para revisar»;
+    - se completa, corrige o ignora cada una, y se importa de a 12 (límite de Cloudflare).
+    Las evaluaciones se vinculan con la que ya existe, no se duplican. Las fotos quedan enlazadas, no copiadas. Probado con 13 nombres reales de carpetas.
+  - Las miniaturas, fotos y videos pasan por la app (`/api/drive/medio/…`): solo los ven quienes tienen acceso a Actividades.
+  - **Quién ve Actividades:** administradores, líderes y miembros. Los evaluadores y los plantadores no (decisión por defecto, a confirmar con Facundo).
+- [ ] Conectar el Drive de eventos (Facundo):
+  - habilitar la **Google Drive API** en Google Cloud (proyecto `pipeline-a29-latinoamerica`);
+  - compartir la carpeta de eventos con la cuenta de servicio como **Editor**;
+  - cargar su ID en Cloudflare como `DRIVE_EVENTOS_ID` y volver a publicar.
+
+  **Ojo:** para subir fotos desde la app, la carpeta tiene que estar en una **unidad compartida**, porque Google no deja que una cuenta de servicio guarde archivos en «Mi unidad» de una persona. Leer e importar funciona igual.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.

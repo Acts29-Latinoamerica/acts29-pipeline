@@ -36,6 +36,10 @@ export const variables = defineEnvVars({
 		schema: (v) => optional(v) ?? '1ad1a53e-22ab-81aa-bb74-000b97a9dc65',
 		description: 'ID de la fuente de datos de Notion «Partners, Candidates & Aplicants»'
 	},
+	DRIVE_EVENTOS_ID: {
+		schema: optional,
+		description: 'ID de la carpeta de eventos del Drive de Acts 29 (compartida con la cuenta de servicio como editor)'
+	},
 	RESEND_API_KEY: {
 		schema: optional,
 		description: 'Clave de Resend para los recordatorios automáticos y el reporte semanal (solo servidor, secreto)'

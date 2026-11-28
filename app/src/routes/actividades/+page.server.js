@@ -1,7 +1,93 @@
+import { fail } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
+import { COUNTRY_REGION } from '#lib/catalog.js';
+import { TIPO_ACT, nombreCarpeta } from '#lib/actividades.js';
+import { driveConfigurado, carpetaEventos, carpeta, linkCarpeta } from '#lib/server/drive.js';
 
 /** @type {import('./$types').PageServerLoad} */
-export async function load({ parent }) {
-	await requireView(parent, 'acts');
-	return {};
+export async function load({ locals, parent }) {
+	const { caps } = await requireView(parent, 'acts');
+	const db = locals.supabase;
+	const [{ data: acts }, { data: evs }] = await Promise.all([
+		db.from('activities').select('id, name, type, region_id, country, city, venue_type, venue_name, venue_address, start_date, end_date, attendees, description, drive_folder_id, source, assessment_event_id, cover_media_id, created_by, is_example, media:activity_media(id, drive_file_id, kind, name, apta_redes)')
+			.order('start_date', { ascending: false }),
+		// las evaluaciones presenciales realizadas aparecen solas en la línea de tiempo (si no tienen actividad propia)
+		caps.team ? db.from('assessment_events').select('id, city, country, region_id, start_date, end_date').eq('status', 'done') : Promise.resolve({ data: [] })
+	]);
+	const vinculadas = new Set((acts ?? []).map((a) => a.assessment_event_id).filter(Boolean));
+	return {
+		actividades: /** @type {any[]} */ (acts ?? []),
+		evaluaciones: (evs ?? []).filter((e) => !vinculadas.has(e.id)),
+		puede: { admin: caps.admin, regiones: /** @type {string[]} */ (caps.leaderRegions ?? []) },
+		drive: driveConfigurado() ? linkCarpeta(/** @type {string} */ (carpetaEventos())) : null
+	};
 }
+
+const txt = (/** @type {FormDataEntryValue | null} */ v, max = 200) => String(v ?? '').trim().slice(0, max) || null;
+const fecha = (/** @type {FormDataEntryValue | null} */ v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? String(v) : null);
+
+/** @type {import('./$types').Actions} */
+export const actions = {
+	guardar: async ({ locals, request }) => {
+		const f = await request.formData();
+		const country = String(f.get('country') ?? '');
+		const region_id = COUNTRY_REGION[/** @type {keyof typeof COUNTRY_REGION} */ (country)];
+		const type = String(f.get('type') ?? '');
+		const d = {
+			name: txt(f.get('name'), 160), type, region_id, country, city: txt(f.get('city'), 80),
+			venue_type: ['church', 'hotel', 'rented', 'retreat_center', 'other'].includes(String(f.get('venue_type'))) ? String(f.get('venue_type')) : null,
+			venue_name: txt(f.get('venue_name')), venue_address: txt(f.get('venue_address')),
+			start_date: fecha(f.get('start_date')), end_date: fecha(f.get('end_date')),
+			attendees: f.get('attendees') ? Math.max(0, Math.round(Number(f.get('attendees')) || 0)) : null,
+			description: txt(f.get('description'), 3000), updated_at: new Date().toISOString()
+		};
+		if (!d.name) return fail(400, { error: 'Ponle un nombre a la actividad.' });
+		if (!region_id) return fail(400, { error: 'Elige un país de la red.' });
+		if (!d.city) return fail(400, { error: 'Escribe la ciudad donde se hizo.' });
+		if (!TIPO_ACT[type]) return fail(400, { error: 'Elige el tipo de actividad.' });
+		if (!d.start_date) return fail(400, { error: 'Elige la fecha.' });
+		if (d.end_date && d.end_date < d.start_date) return fail(400, { error: 'La fecha de cierre no puede ser anterior a la de inicio.' });
+		const id = Number(f.get('id'));
+		if (id) {
+			const r = await locals.supabase.from('activities').update(d).eq('id', id).select('id');
+			if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'No tienes permiso para editar esta actividad.' });
+			return { ok: 'Actividad guardada.', id };
+		}
+		const r = await locals.supabase.from('activities').insert({ ...d, created_by: locals.user?.id }).select('id').single();
+		if (r.error) return fail(400, { error: r.error.message });
+		// §9b: carpeta nueva en el Drive con el mismo formato («Año / MM - País Ciudad Tipo»)
+		let aviso = '';
+		if (driveConfigurado()) {
+			try {
+				const anio = await carpeta(/** @type {string} */ (carpetaEventos()), d.start_date.slice(0, 4));
+				const cid = await carpeta(anio, nombreCarpeta({ start_date: d.start_date, country, city: /** @type {string} */ (d.city), type }));
+				await locals.supabase.from('activities').update({ drive_folder_id: cid, source: 'app' }).eq('id', r.data.id);
+			} catch (e) { aviso = ` No se pudo crear la carpeta en el Drive: ${/** @type {Error} */ (e).message}`; }
+		} else aviso = ' Las fotos se podrán subir cuando esté conectado el Drive.';
+		return { ok: 'Actividad registrada.' + aviso, id: r.data.id };
+	},
+	borrar: async ({ locals, request }) => {
+		const id = Number((await request.formData()).get('id'));
+		const r = await locals.supabase.from('activities').delete().eq('id', id).select('id');
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'Solo un administrador puede borrar actividades.' });
+		return { ok: 'Actividad borrada. Las fotos siguen en el Drive.', borrada: id };
+	},
+	portada: async ({ locals, request }) => {
+		const f = await request.formData();
+		const r = await locals.supabase.from('activities').update({ cover_media_id: Number(f.get('medio')) }).eq('id', Number(f.get('id'))).select('id');
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'No tienes permiso para cambiar la portada.' });
+		return { ok: 'Portada cambiada.', id: Number(f.get('id')) };
+	},
+	apta: async ({ locals, request }) => {
+		const f = await request.formData();
+		const r = await locals.supabase.from('activity_media').update({ apta_redes: f.get('v') === 'true' }).eq('id', Number(f.get('medio'))).select('id');
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'Solo un administrador marca las fotos aptas para redes.' });
+		return { ok: '', id: Number(f.get('id')) };
+	},
+	quitar: async ({ locals, request }) => {
+		const f = await request.formData();
+		const r = await locals.supabase.from('activity_media').delete().eq('id', Number(f.get('medio'))).select('id');
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? 'Solo un administrador quita fotos.' });
+		return { ok: 'Quitada de la galería. El archivo sigue en el Drive.', id: Number(f.get('id')) };
+	}
+};
