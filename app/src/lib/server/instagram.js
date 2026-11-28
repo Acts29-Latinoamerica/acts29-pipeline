@@ -1,7 +1,8 @@
-// API de Instagram con ingreso de Instagram (graph.instagram.com). Solo servidor.
+// API de Instagram con inicio de sesión unificado (graph.facebook.com). Solo servidor.
+// Al conectar, Meta entrega una llave «de usuario del sistema» del portfolio de Acts 29 que no vence.
 // Publicar es en dos pasos: se crea un «contenedor» con la foto o el video (Instagram lo baja
 // desde la dirección pública) y, cuando está listo, se publica.
-const GRAPH = 'https://graph.instagram.com/v21.0';
+const GRAPH = 'https://graph.facebook.com/v27.0';
 
 /** Error de Instagram con su mensaje @param {Response} r @param {string} que */
 async function revisar(r, que) {
@@ -24,31 +25,28 @@ async function get(ruta, params, token, f) {
 
 // ---------- ingreso (conectar la cuenta) ----------
 
-export const ALCANCE = 'instagram_business_basic,instagram_business_content_publish';
-
-/** Dirección a la que se manda al administrador para conectar @param {{ appId: string, vuelta: string, estado: string }} o */
-export const linkIngreso = ({ appId, vuelta, estado }) =>
-	`https://www.instagram.com/oauth/authorize?${new URLSearchParams({ enable_fb_login: '0', force_authentication: '1', client_id: appId, redirect_uri: vuelta, response_type: 'code', scope: ALCANCE, state: estado })}`;
+/** Dirección del ingreso (Instagram o Facebook, a elección) @param {{ appId: string, configId: string, vuelta: string, estado: string }} o */
+export const linkIngreso = ({ appId, configId, vuelta, estado }) =>
+	`https://www.facebook.com/v27.0/dialog/oauth?${new URLSearchParams({ client_id: appId, config_id: configId, redirect_uri: vuelta, response_type: 'code', override_default_response_type: 'true', prompt: 'login', state: estado })}`;
 
 /**
- * Cambia el código de la vuelta por una llave de 60 días y los datos de la cuenta.
- * @param {{ appId: string, secreto: string, vuelta: string, codigo: string }} o @param {typeof fetch} [f]
+ * Cambia el código de la vuelta por la llave (no vence) y busca la cuenta de Instagram compartida.
+ * Si se compartió más de una, se queda con `preferida` (por nombre de usuario) o con la primera.
+ * @param {{ appId: string, secreto: string, vuelta: string, codigo: string, preferida?: string }} o @param {typeof fetch} [f]
  */
-export async function canjear({ appId, secreto, vuelta, codigo }, f = fetch) {
-	const r1 = await f('https://api.instagram.com/oauth/access_token', { method: 'POST', body: new URLSearchParams({ client_id: appId, client_secret: secreto, grant_type: 'authorization_code', redirect_uri: vuelta, code: codigo }) });
-	const corto = await revisar(r1, 'ingreso');
-	const c = corto?.data?.[0] ?? corto;
-	const r2 = await f(`https://graph.instagram.com/access_token?${new URLSearchParams({ grant_type: 'ig_exchange_token', client_secret: secreto, access_token: c.access_token })}`);
-	const largo = await revisar(r2, 'llave de 60 días');
-	const yo = await get('me', { fields: 'user_id,username,account_type' }, largo.access_token, f);
-	return { token: /** @type {string} */ (largo.access_token), vence: new Date(Date.now() + Number(largo.expires_in ?? 5184000) * 1000).toISOString(), cuenta: String(yo.user_id ?? c.user_id), usuario: String(yo.username ?? '') };
+export async function canjear({ appId, secreto, vuelta, codigo, preferida }, f = fetch) {
+	const r = await f(`${GRAPH}/oauth/access_token?${new URLSearchParams({ client_id: appId, client_secret: secreto, redirect_uri: vuelta, code: codigo })}`);
+	const j = await revisar(r, 'ingreso');
+	const token = /** @type {string} */ (j.access_token);
+	const cuentas = /** @type {{ id: string, username: string }[]} */ ((await get('me/assigned_instagram_accounts', { fields: 'id,username' }, token, f)).data ?? []);
+	if (!cuentas.length) throw new Error('Instagram (ingreso): no se compartió ninguna cuenta de Instagram.');
+	const c = cuentas.find((x) => x.username === preferida) ?? cuentas[0];
+	return { token, vence: j.expires_in ? new Date(Date.now() + Number(j.expires_in) * 1000).toISOString() : null, cuenta: String(c.id), usuario: String(c.username ?? '') };
 }
 
-/** Renueva la llave (vale si tiene más de 24 horas y no venció) @param {string} token @param {typeof fetch} [f] */
-export async function renovar(token, f = fetch) {
-	const r = await f(`https://graph.instagram.com/refresh_access_token?${new URLSearchParams({ grant_type: 'ig_refresh_token', access_token: token })}`);
-	const j = await revisar(r, 'renovar la llave');
-	return { token: /** @type {string} */ (j.access_token), vence: new Date(Date.now() + Number(j.expires_in ?? 5184000) * 1000).toISOString() };
+/** Renovar no hace falta con esta llave; queda por si Meta algún día la entrega con vencimiento @param {string} token */
+export async function renovar(token) {
+	return { token, vence: /** @type {string | null} */ (null) };
 }
 
 // ---------- publicar ----------

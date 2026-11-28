@@ -85,7 +85,7 @@ export async function correr(db, o, f = fetch) {
 	let token = conexion.token;
 	if (conexion.vence && new Date(conexion.vence).getTime() - Date.now() < RENOVAR_DIAS * 864e5) {
 		try {
-			const n = await ig.renovar(token, f);
+			const n = await ig.renovar(token);
 			await db.rpc('publicador_renovar', { p_token: o.token, p_red: 'instagram', p_nuevo: n.token, p_vence: n.vence });
 			token = n.token;
 			resumen.renovada = true;

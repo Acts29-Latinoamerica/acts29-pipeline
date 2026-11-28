@@ -1,5 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
-import { INSTAGRAM_APP_ID } from '$app/env/private';
+import { META_APP_SECRET } from '$app/env/private';
 import { requireView } from '#lib/server/guard.js';
 import { tr } from '#lib/i18n/core.js';
 
@@ -22,7 +22,7 @@ export async function load({ locals, parent, url }) {
 		publicaciones: /** @type {any[]} */ (pubs ?? []),
 		conexion: /** @type {{ red: string, usuario: string, vence: string | null }[]} */ (conexion ?? []).find((c) => c.red === 'instagram') ?? null,
 		banco: /** @type {any[]} */ (banco ?? []),
-		appLista: !!INSTAGRAM_APP_ID,
+		appLista: !!META_APP_SECRET,
 		aviso: url.searchParams.get('aviso')
 	};
 }

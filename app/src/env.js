@@ -53,13 +53,19 @@ export const variables = defineEnvVars({
 		schema: (v) => optional(v) ?? 'americalatina@acts29.com',
 		description: 'A dónde llegan las respuestas a los emails automáticos'
 	},
-	INSTAGRAM_APP_ID: {
-		schema: optional,
-		description: 'Identificador de la app de Instagram de «Pipeline A29» (Meta for Developers › Casos de uso › API de Instagram)'
+	META_APP_ID: {
+		// app «Pipeline A29» de Meta for Developers (portfolio «Acts 29 America Latina»)
+		schema: (v) => optional(v) ?? '2063410164233411',
+		description: 'Identificador de la app de Meta «Pipeline A29» (no es secreto)'
 	},
-	INSTAGRAM_APP_SECRET: {
+	META_CONFIG_ID: {
+		// configuración «API de Instagram (inicio de sesión unificado)»
+		schema: (v) => optional(v) ?? '1500517146471691',
+		description: 'Identificador de la configuración de ingreso unificado de Instagram (no es secreto)'
+	},
+	META_APP_SECRET: {
 		schema: optional,
-		description: 'Clave secreta de la app de Instagram de «Pipeline A29» (solo servidor, secreto)'
+		description: 'Clave secreta de la app de Meta «Pipeline A29» (Configuración de la app › Básica; solo servidor, secreto)'
 	},
 	SHEET_SYNC_TOKEN: {
 		schema: optional,

@@ -17,7 +17,7 @@
 		cancelado: 'Se canceló la conexión con Instagram.',
 		vencido: 'La conexión tardó demasiado o no se pudo comprobar. Vuelve a intentarlo.',
 		fallo: 'Instagram no aceptó la conexión. Revisa que la cuenta sea profesional y vuelve a intentarlo.',
-		'falta-app': 'Falta cargar en Cloudflare los datos de la app de Instagram (INSTAGRAM_APP_ID e INSTAGRAM_APP_SECRET).'
+		'falta-app': 'Falta cargar en Cloudflare la clave secreta de la app de Meta (META_APP_SECRET).'
 	};
 
 	const urlDe = (/** @type {string} */ ruta) => `${PUBLIC_SUPABASE_URL}/storage/v1/object/public/publicaciones/${ruta}`;
@@ -165,10 +165,10 @@
 		<div class="pg-conexion" class:ok={!!data.conexion}>
 			<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
 			{#if data.conexion}
-				<div class="pg-tx"><b>Instagram · @{data.conexion.usuario}</b><small>{t('Conectado. La llave se renueva sola antes de vencer.')}</small></div>
+				<div class="pg-tx"><b>Instagram · @{data.conexion.usuario}</b><small>{t('Conectado. La llave no vence; se puede desconectar cuando quieras.')}</small></div>
 				<form method="POST" action="?/desconectar" use:enhance={() => { if (!confirm(t('¿Desconectar Instagram? Lo programado no va a salir hasta que lo vuelvas a conectar.'))) return; return simple(); }}><button class="btn ghost">{t('Desconectar')}</button></form>
 			{:else}
-				<div class="pg-tx"><b>{t('Instagram sin conectar')}</b><small>{data.appLista ? t('Conecta la cuenta de la red para que las publicaciones salgan solas. Puedes ir armándolas igual.') : t('Falta terminar la app de Meta y cargar sus datos en Cloudflare. Mientras tanto puedes ir armando publicaciones.')}</small></div>
+				<div class="pg-tx"><b>{t('Instagram sin conectar')}</b><small>{data.appLista ? t('Conecta la cuenta de la red para que las publicaciones salgan solas. Puedes ir armándolas igual.') : t('Falta cargar en Cloudflare la clave secreta de la app de Meta. Mientras tanto puedes ir armando publicaciones.')}</small></div>
 				{#if data.appLista}<a class="btn" href="/medios/programador/conectar" data-sveltekit-reload>{t('Conectar Instagram')}</a>{/if}
 			{/if}
 		</div>
