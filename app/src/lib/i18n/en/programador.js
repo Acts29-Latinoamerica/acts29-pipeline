@@ -1,6 +1,16 @@
 // Inglés: Programador de publicaciones.
 export default {
 	'Programador': 'Scheduler',
+	'Listo: el canal de YouTube quedó conectado.': 'Done: the YouTube channel is connected.',
+	'Falta cargar en Cloudflare los datos del cliente de Google para YouTube (YOUTUBE_CLIENT_ID y YOUTUBE_CLIENT_SECRET).': 'The Google client details for YouTube still need to be added in Cloudflare (YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET).',
+	'Canal conectado. Hasta que Google apruebe la auditoría, los videos suben como privados.': 'Channel connected. Until Google approves the audit, videos are uploaded as private.',
+	'¿Desconectar YouTube? Los videos programados para el canal no van a salir hasta que lo vuelvas a conectar.': "Disconnect YouTube? Videos scheduled for the channel won't go out until you connect it again.",
+	'Canal de YouTube sin conectar': 'YouTube channel not connected',
+	'Se conecta con la cuenta de Google que administra el canal «Acts 29 Latinoamerica».': 'Connect it with the Google account that manages the «Acts 29 Latinoamerica» channel.',
+	'Falta crear el cliente de Google para YouTube y cargarlo en Cloudflare.': 'The Google client for YouTube still needs to be created and added in Cloudflare.',
+	'Conectar YouTube': 'Connect YouTube',
+	'A YouTube solo va un video (tipo «Reel»).': 'Only a single video (type «Reel») can go to YouTube.',
+	'YouTube desconectado. Los videos programados para el canal no van a salir hasta que lo vuelvas a conectar.': "YouTube disconnected. Videos scheduled for the channel won't go out until you connect it again.",
 	'Publicar en': 'Post to',
 	'Elige al menos una red.': 'Choose at least one network.',
 	'Listo: la página de Facebook quedó conectada.': 'Done: the Facebook Page is connected.',

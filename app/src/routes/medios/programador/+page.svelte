@@ -15,6 +15,8 @@
 	const AVISOS = {
 		conectado: 'Listo: Instagram quedó conectado.',
 		'conectado-fb': 'Listo: la página de Facebook quedó conectada.',
+		'conectado-yt': 'Listo: el canal de YouTube quedó conectado.',
+		'falta-google': 'Falta cargar en Cloudflare los datos del cliente de Google para YouTube (YOUTUBE_CLIENT_ID y YOUTUBE_CLIENT_SECRET).',
 		cancelado: 'Se canceló la conexión con Instagram.',
 		vencido: 'La conexión tardó demasiado o no se pudo comprobar. Vuelve a intentarlo.',
 		fallo: 'Instagram no aceptó la conexión. Revisa que la cuenta sea profesional y vuelve a intentarlo.',
@@ -204,7 +206,17 @@
 			{/if}
 		</div>
 
-		{#if data.aviso && data.aviso !== 'conectado' && data.aviso !== 'conectado-fb' && data.aviso in AVISOS}<p class="pg-aviso" role="alert">{t(AVISOS[/** @type {keyof typeof AVISOS} */ (data.aviso)])}{#if data.detalle}<br /><small>{t('Detalle de Meta:')} {data.detalle}</small>{/if}</p>{/if}
+		<div class="pg-conexion" class:ok={!!data.conexionYt}>
+			<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4" /><path d="M10 9.5v5l4.5-2.5z" fill="currentColor" /></svg>
+			{#if data.conexionYt}
+				<div class="pg-tx"><b>YouTube · {data.conexionYt.usuario}</b><small>{t('Canal conectado. Hasta que Google apruebe la auditoría, los videos suben como privados.')}</small></div>
+				<form method="POST" action="?/desconectar" use:enhance={() => { if (!confirm(t('¿Desconectar YouTube? Los videos programados para el canal no van a salir hasta que lo vuelvas a conectar.'))) return; return simple(); }}><input type="hidden" name="red" value="youtube" /><button class="btn ghost">{t('Desconectar')}</button></form>
+			{:else}
+				<div class="pg-tx"><b>{t('Canal de YouTube sin conectar')}</b><small>{data.googleListo ? t('Se conecta con la cuenta de Google que administra el canal «Acts 29 Latinoamerica».') : t('Falta crear el cliente de Google para YouTube y cargarlo en Cloudflare.')}</small></div>
+				{#if data.googleListo}<a class="btn" href="/medios/programador/conectar?red=youtube" data-sveltekit-reload>{t('Conectar YouTube')}</a>{/if}
+			{/if}
+		</div>
+		{#if data.aviso && data.aviso !== 'conectado' && data.aviso !== 'conectado-fb' && data.aviso !== 'conectado-yt' && data.aviso in AVISOS}<p class="pg-aviso" role="alert">{t(AVISOS[/** @type {keyof typeof AVISOS} */ (data.aviso)])}{#if data.detalle}<br /><small>{t('Detalle de Meta:')} {data.detalle}</small>{/if}</p>{/if}
 
 		{#if vista === 'cola'}
 			{#each grupos as [estado, lista] (estado)}
@@ -217,7 +229,7 @@
 								{#if p.medios?.length > 1}<i>{p.medios.length}</i>{/if}
 							</button>
 							<div class="pg-cuerpo">
-								<div class="pg-chips"><span class="chip pg-red {p.red}">{p.red === 'facebook' ? 'Facebook' : 'Instagram'}</span><span class="chip">{t(TIPOS.find((x) => x[0] === p.tipo)?.[1] ?? p.tipo)}</span><span class="pg-estado {p.estado}">{t(ESTADO[/** @type {keyof typeof ESTADO} */ (p.estado)])}</span>{#if p.bot_keys?.nombre}<span class="chip">🤖 {p.bot_keys.nombre}</span>{/if}</div>
+								<div class="pg-chips"><span class="chip pg-red {p.red}">{p.red === 'facebook' ? 'Facebook' : p.red === 'youtube' ? 'YouTube' : 'Instagram'}</span><span class="chip">{t(TIPOS.find((x) => x[0] === p.tipo)?.[1] ?? p.tipo)}</span><span class="pg-estado {p.estado}">{t(ESTADO[/** @type {keyof typeof ESTADO} */ (p.estado)])}</span>{#if p.bot_keys?.nombre}<span class="chip">🤖 {p.bot_keys.nombre}</span>{/if}</div>
 								<b class="pg-fecha">{fechaHora(p.publicada_at ?? p.programada_para)}</b>
 								<p class="pg-texto">{p.texto || t('(sin texto)')}</p>
 								{#if p.estado === 'error' && p.error}<p class="pg-error">{p.error}</p>{/if}
@@ -246,7 +258,7 @@
 					{#if d}
 						<div class="pg-dia" class:hoy={d.fecha.toDateString() === new Date().toDateString()}>
 							<button type="button" class="pg-n" onclick={() => nueva(d.fecha)} aria-label={t('Nueva publicación el {d}', { d: d.n })}>{d.n}</button>
-							{#each d.pubs as p (p.id)}<button type="button" class="pg-ev {p.estado}" onclick={() => (p.estado === 'publicada' && p.permalink ? window.open(p.permalink, '_blank', 'noopener') : editar(p))}>{new Intl.DateTimeFormat(loc(), { hour: '2-digit', minute: '2-digit' }).format(new Date(p.publicada_at ?? p.programada_para))} {p.red === 'facebook' ? 'FB' : 'IG'} · {t(TIPOS.find((x) => x[0] === p.tipo)?.[1] ?? '')}</button>{/each}
+							{#each d.pubs as p (p.id)}<button type="button" class="pg-ev {p.estado}" onclick={() => (p.estado === 'publicada' && p.permalink ? window.open(p.permalink, '_blank', 'noopener') : editar(p))}>{new Intl.DateTimeFormat(loc(), { hour: '2-digit', minute: '2-digit' }).format(new Date(p.publicada_at ?? p.programada_para))} {p.red === 'facebook' ? 'FB' : p.red === 'youtube' ? 'YT' : 'IG'} · {t(TIPOS.find((x) => x[0] === p.tipo)?.[1] ?? '')}</button>{/each}
 						</div>
 					{:else}<div class="pg-dia vacio"></div>{/if}
 				{/each}
@@ -262,11 +274,11 @@
 			<div class="pg-ed-grid">
 				<div class="pg-ed-form">
 					<fieldset class="pg-redes"><legend>{t('Publicar en')}</legend>
-						{#if ed.id}<span class="chip">{ed.red === 'facebook' ? 'Facebook' : 'Instagram'}</span>
-						{:else}{#each [['instagram', 'Instagram'], ['facebook', 'Facebook']] as [k, n] (k)}<label><input type="checkbox" checked={ed.redes.includes(k)} onchange={(e) => { if (!ed) return; const si = /** @type {HTMLInputElement} */ (e.currentTarget).checked; ed.redes = si ? [...new Set([...ed.redes, k])] : ed.redes.filter((x) => x !== k); }} />{n}</label>{/each}{/if}
+						{#if ed.id}<span class="chip">{ed.red === 'facebook' ? 'Facebook' : ed.red === 'youtube' ? 'YouTube' : 'Instagram'}</span>
+						{:else}{#each [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube']] as [k, n] (k)}<label class:pg-off={k === 'youtube' && ed.tipo !== 'reel'}><input type="checkbox" disabled={k === 'youtube' && ed.tipo !== 'reel'} checked={ed.redes.includes(k)} onchange={(e) => { if (!ed) return; const si = /** @type {HTMLInputElement} */ (e.currentTarget).checked; ed.redes = si ? [...new Set([...ed.redes, k])] : ed.redes.filter((x) => x !== k); }} />{n}</label>{/each}{/if}
 					</fieldset>
 					<fieldset class="pg-tipos"><legend>{t('Tipo')}</legend>
-						{#each TIPOS as [k, n, d] (k)}<label class:sel={ed.tipo === k}><input type="radio" name="tipo-ui" value={k} checked={ed.tipo === k} disabled={ed.medios.length > 0 && ((k === 'reel' && ed.medios.some((m) => m.tipo === 'img')) || (k === 'post' && ed.medios.some((m) => m.tipo === 'video')))} onchange={() => { if (ed) { ed.tipo = k; if (k !== 'carrusel') ed.medios = ed.medios.slice(0, 1); } }} /><b>{t(n)}</b><small>{t(d)}</small></label>{/each}
+						{#each TIPOS as [k, n, d] (k)}<label class:sel={ed.tipo === k}><input type="radio" name="tipo-ui" value={k} checked={ed.tipo === k} disabled={ed.medios.length > 0 && ((k === 'reel' && ed.medios.some((m) => m.tipo === 'img')) || (k === 'post' && ed.medios.some((m) => m.tipo === 'video')))} onchange={() => { if (ed) { ed.tipo = k; if (k !== 'carrusel') ed.medios = ed.medios.slice(0, 1); if (k !== 'reel' && !ed.id) ed.redes = ed.redes.filter((x) => x !== 'youtube'); } }} /><b>{t(n)}</b><small>{t(d)}</small></label>{/each}
 					</fieldset>
 
 					<div class="pg-lbl">{t('Fotos y videos')} <small>{ed.medios.length}/{maximo}</small></div>
@@ -405,6 +417,8 @@
 	.pg-redes label { display: flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 36px; }
 	.pg-redes input { accent-color: var(--gold); width: 18px; height: 18px; }
 	.pg-red.facebook { color: #9cc8ff; }
+	.pg-red.youtube { color: #ff9b8f; }
+	.pg-redes label.pg-off { opacity: .45; cursor: not-allowed; }
 	.pg-tipos { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 	.pg-tipos legend { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 	.pg-tipos label { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; display: grid; gap: 1px; cursor: pointer; }

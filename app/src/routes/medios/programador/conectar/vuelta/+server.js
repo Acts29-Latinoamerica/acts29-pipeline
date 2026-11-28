@@ -3,7 +3,8 @@
 // Sirve para Instagram y para la página de Facebook: la red viaja en la cookie de la marca de seguridad.
 // Si algo falla, la pantalla muestra el motivo que dio Meta (sin la llave ni el código).
 import { redirect } from '@sveltejs/kit';
-import { META_APP_ID, META_APP_SECRET } from '$app/env/private';
+import { META_APP_ID, META_APP_SECRET, YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET } from '$app/env/private';
+import { canjear as canjearYoutube } from '#lib/server/youtube.js';
 import { canjear } from '#lib/server/instagram.js';
 import { canjearPagina } from '#lib/server/facebook.js';
 
@@ -22,6 +23,20 @@ export async function GET({ locals, url, cookies }) {
 	if (!codigo) volver('vencido', 'Meta no devolvió el código de ingreso.');
 	if (!esperado) volver('vencido', 'No se encontró la marca de seguridad de la conexión (cookie). Vuelve a tocar «Conectar» desde esta misma ventana.');
 	if (url.searchParams.get('state') !== esperado) volver('vencido', 'La marca de seguridad no coincide. Vuelve a tocar «Conectar».');
+	if (red === 'youtube') {
+		if (!YOUTUBE_CLIENT_ID || !YOUTUBE_CLIENT_SECRET) volver('falta-google');
+		/** @type {Awaited<ReturnType<typeof canjearYoutube>>} */
+		let y;
+		try {
+			y = await canjearYoutube({ clientId: /** @type {string} */ (YOUTUBE_CLIENT_ID), secreto: /** @type {string} */ (YOUTUBE_CLIENT_SECRET), vuelta: `${url.origin}/medios/programador/conectar/vuelta`, codigo });
+		} catch (e) {
+			console.error('youtube: no se pudo conectar', /** @type {Error} */ (e).message);
+			volver('fallo', /** @type {Error} */ (e).message);
+		}
+		const { error: ey } = await locals.supabase.rpc('redes_guardar', { p_red: 'youtube', p_cuenta: y.cuenta, p_usuario: y.usuario, p_token: y.token, p_vence: y.vence });
+		if (ey) volver('fallo', `No se pudo guardar la conexión: ${ey.message}`);
+		volver('conectado-yt');
+	}
 	if (!META_APP_ID || !META_APP_SECRET) volver('falta-app');
 	const datos = { appId: /** @type {string} */ (META_APP_ID), secreto: /** @type {string} */ (META_APP_SECRET), vuelta: `${url.origin}/medios/programador/conectar/vuelta`, codigo };
 	/** @type {{ token: string, vence: string | null, cuenta: string, usuario: string }} */

@@ -68,6 +68,14 @@ export const variables = defineEnvVars({
 		schema: (v) => optional(v) ?? '979594044899795',
 		description: 'Identificador de la configuración de ingreso para la página de Facebook (no es secreto)'
 	},
+	YOUTUBE_CLIENT_ID: {
+		schema: optional,
+		description: 'Identificador del cliente OAuth «Pipeline A29 · YouTube» del proyecto de Google pipeline-a29-latinoamerica (no es secreto)'
+	},
+	YOUTUBE_CLIENT_SECRET: {
+		schema: optional,
+		description: 'Clave secreta del cliente OAuth «Pipeline A29 · YouTube» (solo servidor, secreto)'
+	},
 	META_APP_SECRET: {
 		schema: optional,
 		description: 'Clave secreta de la app de Meta «Pipeline A29» (Configuración de la app › Básica; solo servidor, secreto)'

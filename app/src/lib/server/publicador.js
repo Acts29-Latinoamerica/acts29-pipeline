@@ -8,6 +8,7 @@
 // Si algo falla, queda en «Error» con el motivo y se avisa por email a los administradores.
 import * as ig from '#lib/server/instagram.js';
 import * as fb from '#lib/server/facebook.js';
+import * as yt from '#lib/server/youtube.js';
 import { enviarResend } from '#lib/server/recordatorios.js';
 
 const POR_CORRIDA = 2; // límite de pedidos por corrida en el plan gratis de Cloudflare
@@ -60,12 +61,12 @@ export async function paso(p, c, f) {
 }
 
 /** @param {string} red */
-const nombreRed = (red) => (red === 'facebook' ? 'Facebook' : 'Instagram');
+const nombreRed = (red) => (red === 'facebook' ? 'Facebook' : red === 'youtube' ? 'YouTube' : 'Instagram');
 
 /**
  * Una corrida completa.
  * @param {import('@supabase/supabase-js').SupabaseClient} db
- * @param {{ token: string, base: string, app: string, resend?: { clave?: string, from?: string, replyTo?: string } }} o
+ * @param {{ token: string, base: string, app: string, resend?: { clave?: string, from?: string, replyTo?: string }, youtube?: { clientId?: string, secreto?: string } }} o
  * @param {typeof fetch} [f]
  */
 export async function correr(db, o, f = fetch) {
@@ -100,7 +101,13 @@ export async function correr(db, o, f = fetch) {
 			r = { estado: 'error', contenedor: p.contenedor, error: `${nombreRed(red)} no está conectado. Conéctalo en Medios › Programador y vuelve a programarla.` };
 		} else {
 			try {
-				if (red === 'facebook') {
+				if (red === 'youtube') {
+					const v = /** @type {any[]} */ (p.medios ?? []).find((m) => m.tipo === 'video');
+					if (!v?.ruta) throw new Error('YouTube: la publicación necesita un video.');
+					if (!o.youtube?.clientId || !o.youtube?.secreto) throw new Error('YouTube: faltan los datos del cliente de Google en Cloudflare.');
+					const x = await yt.publicar({ clientId: o.youtube.clientId, secreto: o.youtube.secreto, refresh: c.token, texto: p.texto ?? '', video: urlPublica(o.base, v.ruta) }, f);
+					r = { estado: 'publicada', contenedor: p.contenedor, media: x.media, enlace: x.enlace };
+				} else if (red === 'facebook') {
 					const archivos = /** @type {{ ruta: string, tipo: 'img' | 'video' }[]} */ (p.medios ?? []).map((m) => ({ url: urlPublica(o.base, m.ruta), tipo: m.tipo }));
 					if (!archivos.length) throw new Error('La publicación no tiene archivos.');
 					const x = await fb.publicar({ pagina: c.cuenta_id, token: c.token, tipo: p.tipo, texto: p.texto ?? '', archivos }, f);
