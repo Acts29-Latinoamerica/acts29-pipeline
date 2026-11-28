@@ -5,6 +5,7 @@
 	import { REGIONS, RG } from '#lib/catalog.js';
 	import { rangeTxt } from '#lib/format.js';
 	import { toast } from '#lib/ui.svelte.js';
+	import { copiarTexto } from '#lib/copiar.js';
 	import Visor from '#lib/components/Visor.svelte';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
@@ -28,8 +29,8 @@
 		goto(u, { reset: false });
 	}
 	/** @param {string} hex */
-	async function copiar(hex) { try { await navigator.clipboard.writeText(hex); toast(`Copiado ${hex}`); } catch { toast(hex); } }
-	async function copiarForm() { try { await navigator.clipboard.writeText(FORM_SHORT); toast('Link del formulario copiado.'); } catch { toast(FORM_SHORT); } }
+	async function copiar(hex) { toast((await copiarTexto(hex)) ? `Copiado ${hex}` : hex); }
+	async function copiarForm() { toast((await copiarTexto(FORM_SHORT)) ? 'Link del formulario copiado.' : FORM_SHORT); }
 	const simple = () => async (/** @type {any} */ { update, result }) => { await update({ reset: false }); if (result.type === 'failure') toast(result.data?.error ?? 'No se pudo.'); else if (result.data?.ok) { toast(result.data.ok); editarCanva = false; } };
 </script>
 

@@ -3,6 +3,7 @@
 	import { ST, COUNTRY_REGION, ASS_STEPS } from '#lib/catalog.js';
 	import { rangeTxt, initials, shortName, today } from '#lib/format.js';
 	import { openFicha, toast } from '#lib/ui.svelte.js';
+	import { copiarTexto } from '#lib/copiar.js';
 	import { sb } from '#lib/supabase-browser.js';
 	import { downloadPDF, buildPDF } from '#lib/pdf.js';
 	import { prepararGoogle, permisoGmail, armarEmail, crearBorrador, enviarEmail, linkBorradores } from '#lib/gmail.js';
@@ -147,8 +148,7 @@
 	/** @param {{ first: string, to: string[], cc: string[] }} d */
 	const linkDe =(d) => linkGmail({ cuenta: data.cuenta, to: d.to, cc: d.cc, asunto: asunto.replaceAll('{nombre}', d.first), cuerpo: cuerpo.replaceAll('{nombre}', d.first) });
 	async function copiar() {
-		try { await navigator.clipboard.writeText(`${asunto}\n\n${cuerpo}`); toast('Texto copiado.'); }
-		catch { toast('No se pudo copiar: selecciona el texto y cópialo a mano.'); }
+		toast((await copiarTexto(`${asunto}\n\n${cuerpo}`)) ? 'Texto copiado.' : 'No se pudo copiar: selecciona el texto y cópialo a mano.');
 	}
 
 	let armando = $state(false);

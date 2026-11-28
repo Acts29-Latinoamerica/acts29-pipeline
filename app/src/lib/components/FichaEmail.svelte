@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { sb } from '#lib/supabase-browser.js';
 	import { toast } from '#lib/ui.svelte.js';
+	import { copiarTexto } from '#lib/copiar.js';
 	import { PLANTILLAS_FICHA, GRUPOS, firmaLang, ordenadas } from '#lib/emails-ficha.js';
 	import { primerNombre, linkGmail } from '#lib/emails.js';
 	import { prepararGoogle, permisoGmail, armarEmail, crearBorrador, enviarEmail, linkBorradores } from '#lib/gmail.js';
@@ -110,8 +111,7 @@
 	}
 	async function marcar() { ocupado = 'manual'; await registrar('manual'); ocupado = ''; toast('Marcado como enviado. Queda en el historial.'); onCerrar(); }
 	async function copiar() {
-		try { await navigator.clipboard.writeText(`${asunto}\n\n${cuerpo}`); toast('Texto copiado.'); }
-		catch { toast('No se pudo copiar: selecciona el texto y cópialo a mano.'); }
+		toast((await copiarTexto(`${asunto}\n\n${cuerpo}`)) ? 'Texto copiado.' : 'No se pudo copiar: selecciona el texto y cópialo a mano.');
 	}
 </script>
 

@@ -1,6 +1,7 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { toast } from '#lib/ui.svelte.js';
+	import { copiarTexto } from '#lib/copiar.js';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -13,7 +14,9 @@
 	const f = $derived(/** @type {any} */ (form));
 	const mcpJson = $derived(f?.llave ? JSON.stringify({ mcpServers: { 'pipeline-a29': { type: 'http', url: `${data.origen}/api/mcp`, headers: { Authorization: `Bearer ${f.llave}` } } } }, null, 2) : '');
 	/** @param {string} t */
-	async function copiar(t) { try { await navigator.clipboard.writeText(t); toast('Copiado.'); } catch { toast('No se pudo copiar: selecciónalo y cópialo a mano.'); } }
+	async function copiar(t) { toast((await copiarTexto(t)) ? 'Copiado.' : 'El navegador no dejó copiar: toca el cuadro, que ya queda seleccionado, y cópialo con Ctrl+C.'); }
+	/** selecciona todo el contenido al tocar el cuadro, para copiarlo a mano si hace falta @param {Event} e */
+	const seleccionar = (e) => /** @type {HTMLInputElement | HTMLTextAreaElement} */ (e.currentTarget).select();
 </script>
 
 <svelte:head><title>Bots · Pipeline A29</title></svelte:head>
@@ -29,8 +32,8 @@
 			<div class="bt-caja bt-nueva" role="status">
 				<h2>Llave de {f.nombre}</h2>
 				<p>Cópiala ahora: <b>no se vuelve a mostrar</b>. Guárdala en el gestor de contraseñas o en la configuración del bot, nunca en un documento compartido.</p>
-				<div class="bt-llave"><code>{f.llave}</code><button class="btn" onclick={() => copiar(f.llave)}>Copiar llave</button></div>
-				<details><summary>Para Claude Code (MCP)</summary><pre>{mcpJson}</pre><button class="btn ghost" onclick={() => copiar(mcpJson)}>Copiar configuración</button></details>
+				<div class="bt-llave"><input class="field" readonly value={f.llave} aria-label="Llave del bot" onfocus={seleccionar} onclick={seleccionar} /><button type="button" class="btn" onclick={() => copiar(f.llave)}>Copiar llave</button></div>
+				<details><summary>Para Claude Code (MCP)</summary><textarea class="field bt-conf" readonly rows="9" aria-label="Configuración para Claude Code" onfocus={seleccionar} onclick={seleccionar}>{mcpJson}</textarea><button type="button" class="btn ghost" onclick={() => copiar(mcpJson)}>Copiar configuración</button></details>
 			</div>
 		{/if}
 
@@ -80,8 +83,8 @@
 	.bt-caja h2 { font-size: 15px; }
 	.bt-nueva { border-color: var(--gold); background: rgba(189, 149, 85, .1); }
 	.bt-llave { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-	.bt-llave code { flex: 1 1 280px; padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, .3); font-size: 13px; overflow-wrap: anywhere; }
-	.bt-nueva pre { font-size: 12px; background: rgba(0, 0, 0, .3); padding: 10px; border-radius: 10px; overflow-x: auto; margin: 8px 0; }
+	.bt-llave .field { flex: 1 1 280px; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+	.bt-conf { display: block; width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; margin: 8px 0; resize: vertical; }
 	.bt-nueva summary { cursor: pointer; font-weight: 700; color: var(--gold-2); min-height: 32px; }
 	.bt-crear { grid-template-columns: 1fr; }
 	.bt-crear label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
