@@ -14,6 +14,18 @@ export function fechasLargas(e) {
 	if (a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear()) return `del ${a.getUTCDate()} al ${fLarga.format(b)}`;
 	return `del ${fDia.format(a)} al ${fLarga.format(b)}`;
 }
+const fLargaEn = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const fDiaEn = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+/** «July 24–25, 2026» / «July 24, 2026» @param {any} e */
+export function fechasEn(e) {
+	const a = D(e.start_date), b = D(e.end_date);
+	if (e.start_date === e.end_date) return fLargaEn.format(a);
+	if (a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear()) return `${fDiaEn.format(a)}–${b.getUTCDate()}, ${b.getUTCFullYear()}`;
+	return `${fDiaEn.format(a)} – ${fLargaEn.format(b)}`;
+}
+/** @param {any} e */
+const lugarEn = (e) => (e.venue_name ? ` It will be held at ${e.venue_name}${e.venue_address ? `, ${e.venue_address}` : ''}.` : ' I will confirm the exact venue soon.');
+
 /** @param {string} iso @param {number} meses */
 function mover(iso, meses) { const d = D(iso); d.setUTCMonth(d.getUTCMonth() + meses); return d; }
 
@@ -22,7 +34,7 @@ const lugar = (e) => (e.venue_name ? ` Será en ${e.venue_name}${e.venue_address
 
 /**
  * @typedef {{ id: string, name: string, to: 'apl'|'ev', check: string, hito: number, adjunto?: string,
- *   subj: (e: any) => string, body: (e: any) => string }} Plantilla
+ *   subj: (e: any) => string, body: (e: any) => string, en: { subj: (e: any) => string, body: (e: any) => string } }} Plantilla
  * `hito` es el índice del paso en el cronograma de la evaluación (para sugerir la que toca).
  * @type {Plantilla[]}
  */
@@ -45,7 +57,26 @@ Para participar te pido:
 3. Confirmar tu asistencia respondiendo este email en las próximas dos semanas.
 4. Costos. La evaluación no tiene costo. Ustedes cubren el traslado y el alojamiento, y nosotros las comidas durante la evaluación. Si alguno de estos gastos es un problema, conversémoslo y buscamos juntos cómo ayudarte.
 
-Estamos orando para que este tiempo sea de bendición para ustedes y para la iglesia. Cualquier duda, escríbeme.`
+Estamos orando para que este tiempo sea de bendición para ustedes y para la iglesia. Cualquier duda, escríbeme.`,
+		en: {
+			subj: (e) => `Invitation to the Acts 29 in-person assessment in ${e.city}`,
+			body: (e) => `Hi {nombre},
+
+If you're receiving this email, it's because we believe you're ready for the next step: the in-person assessment for membership in Acts 29, together with your wife.
+
+The next in-person assessment in your region will be on ${fechasEn(e)} in ${e.city}, ${e.country}.${lugarEn(e)}
+
+It is not a test meant to disqualify anyone, nor a cold formality: it's a way to care for you, your family and the church that is about to be born.
+
+To take part, please:
+
+1. Finish the online application. If you have any tasks left, complete them before ${fLargaEn.format(mover(e.start_date, -1))}.
+2. Plan your trip. You and your wife need to be available for both full days, so request time off or clear your schedule early. If you need help with childcare, let me know.
+3. Confirm your attendance by replying to this email within the next two weeks.
+4. Costs. The assessment is free. You cover travel and lodging, and we cover meals during the assessment. If any of these costs is a problem, let's talk and find a way to help.
+
+We're praying that this time will be a blessing for you and for the church. If you have any questions, write to me.`
+		}
 	},
 	{
 		id: 'apl1', name: 'Aplicantes · 1 mes antes', to: 'apl', check: 'Comunicación con aplicantes', hito: 4,
@@ -68,7 +99,29 @@ Tú y tu esposa, los dos días completos. Si tienen un bebé de pecho, avísame 
 ¿Cuánto cuesta?
 La evaluación no tiene costo. Ustedes cubren el traslado y el alojamiento, y nosotros las comidas durante la evaluación.
 
-En los próximos días te confirmo los horarios.`
+En los próximos días te confirmo los horarios.`,
+		en: {
+			subj: (e) => `One month to go: in-person assessment details for ${e.city}`,
+			body: (e) => `Hi {nombre},
+
+The in-person assessment in ${e.city} is one month away. Here are the details so you can prepare ahead of time.
+
+Where and when?
+${fechasEn(e)}.${lugarEn(e)} I recommend arriving the day before so you start well rested.
+
+How to prepare
+1. Strategic presentation of your church plant: 15 minutes, plus 10 for questions.
+2. Preaching: 20 minutes, plus 10 for conversation, on the passage we will send you.
+3. There will be a coffee time with the wives, so it's important that your wife can be there both full days.
+
+Who comes?
+You and your wife, both full days. If you have a nursing baby, let me know and we'll work it out together.
+
+What does it cost?
+The assessment is free. You cover travel and lodging, and we cover meals during the assessment.
+
+I'll confirm the schedule in the next few days.`
+		}
 	},
 	{
 		id: 'ev1', name: 'Evaluadores · 1 mes antes', to: 'ev', check: 'Comunicación con evaluadores', hito: 5,
@@ -82,7 +135,19 @@ Te adjunto el paquete para evaluadores, con el programa y una página por aplica
 
 Te pido leerlo con tiempo y orar por cada aplicante y su familia. Si quieres repasar cómo es una evaluación presencial, avísame y te paso el material de capacitación para evaluadores.
 
-De parte de todo el equipo de Acts 29 América Latina, gracias por servir a la red de esta manera. Cualquier cosa que necesites, escríbeme.`
+De parte de todo el equipo de Acts 29 América Latina, gracias por servir a la red de esta manera. Cualquier cosa que necesites, escríbeme.`,
+		en: {
+			subj: (e) => `In-person assessment in ${e.city}: assessor packet and schedule`,
+			body: (e) => `Hi {nombre},
+
+Thank you for your time and for setting aside ${fechasEn(e)} to serve as an assessor at the in-person assessment in ${e.city}, ${e.country}.${lugarEn(e)}
+
+Attached is the assessor packet, with the schedule and one page per applicant: a summary, the highlights of their forms, strengths, growth areas and suggested questions. This material is confidential: please don't share it.
+
+Please read it ahead of time and pray for each applicant and their family. If you'd like to review how an in-person assessment works, let me know and I'll send you the assessor training material.
+
+On behalf of the whole Acts 29 Latin America team, thank you for serving the network this way. If you need anything, write to me.`
+		}
 	},
 	{
 		id: 'sem', name: 'Recordatorio · semanas antes', to: 'apl', check: 'Comunicación con aplicantes', hito: 6,
@@ -98,7 +163,22 @@ Algunos recordatorios:
 - Tú y tu esposa deben estar listos a primera hora del primer día; te confirmo el horario exacto.
 - Si te queda alguna tarea de la aplicación, termínala antes de la evaluación.
 
-Estamos orando por ti y por tu familia. Cualquier duda, escríbeme.`
+Estamos orando por ti y por tu familia. Cualquier duda, escríbeme.`,
+		en: {
+			subj: (e) => `See you soon in ${e.city}`,
+			body: (e) => `Hi {nombre},
+
+We're almost there. We look forward to seeing you on ${fechasEn(e)} in ${e.city}.${lugarEn(e)}
+
+A few reminders:
+- Read the schedule and assessment information carefully so you know what to prepare.
+- Prepare the 20-minute sermon on the assigned passage.
+- Bring comfortable clothes and your Bible.
+- You and your wife should be ready first thing on the first day; I'll confirm the exact time.
+- If you have any application tasks left, finish them before the assessment.
+
+We're praying for you and your family. If you have any questions, write to me.`
+		}
 	},
 	{
 		id: 'rep', name: 'Reporte de evaluación', to: 'apl', check: 'Reporte y condiciones', hito: 9,
@@ -110,7 +190,17 @@ Espero que estén bien y que el Señor haya seguido animándolos y desafiándolo
 
 Te adjunto el reporte oficial del equipo de evaluadores. Léanlo completo y con calma, y escríbeme cualquier pregunta que tengan. Al final del reporte están los datos de los evaluadores, por si quieren contactar a alguno.
 
-Te agradecería que respondas este email para confirmar que lo recibieron.`
+Te agradecería que respondas este email para confirmar que lo recibieron.`,
+		en: {
+			subj: () => 'Your in-person assessment report · Acts 29',
+			body: (e) => `Hi {nombre},
+
+I hope you're both well and that the Lord has kept encouraging and challenging you since your time with us in ${e.city}. Thank you both for your time and commitment to the Acts 29 process.
+
+Attached is the official report from the assessment team. Please read it in full and carefully, and send me any questions you have. The assessors' contact details are at the end of the report in case you'd like to reach any of them.
+
+I'd appreciate it if you reply to this email to confirm you received it.`
+		}
 	}
 ];
 
@@ -137,9 +227,9 @@ export const primerNombre = (n) => String(n ?? '').replace(/^(pr|pastor|pra|rev)
 
 /**
  * Link a la ventana «Redactar» de Gmail, en la cuenta indicada.
- * @param {{ cuenta?: string, to?: string[], cc?: string[], asunto: string, cuerpo: string }} m
+ * @param {{ cuenta?: string, to?: string[], cc?: string[], bcc?: string[], asunto: string, cuerpo: string }} m
  */
-export function linkGmail({ cuenta, to = [], cc = [], asunto, cuerpo }) {
+export function linkGmail({ cuenta, to = [], cc = [], bcc = [], asunto, cuerpo }) {
 	// encodeURIComponent (espacios como %20): con «+» Gmail a veces muestra el signo literal
 	const lista = (/** @type {string[]} */ a) => [...new Set(a.filter(Boolean).map((x) => x.trim()))].join(',');
 	/** @type {[string, string][]} */
@@ -147,6 +237,7 @@ export function linkGmail({ cuenta, to = [], cc = [], asunto, cuerpo }) {
 	if (cuenta) q.push(['authuser', cuenta]);
 	if (lista(to)) q.push(['to', lista(to)]);
 	if (lista(cc)) q.push(['cc', lista(cc)]);
+	if (lista(bcc)) q.push(['bcc', lista(bcc)]);
 	q.push(['su', asunto], ['body', cuerpo]);
 	return 'https://mail.google.com/mail/?' + q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 }

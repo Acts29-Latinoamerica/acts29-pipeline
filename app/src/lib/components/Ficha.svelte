@@ -6,6 +6,8 @@
 	import { closeFicha, openFicha, toast } from '#lib/ui.svelte.js';
 	import { downloadPDF } from '#lib/pdf.js';
 	import FichaAcciones from './FichaAcciones.svelte';
+	import FichaEmail from './FichaEmail.svelte';
+	import { LINKS } from '#lib/emails-ficha.js';
 	import { invalidateAll } from '$app/navigation';
 	import { alertasDe, TIPOS } from '#lib/alertas.js';
 
@@ -107,6 +109,8 @@
 	const SALIDA = { paused: 'en pausa', not_recommended: 'no recomendado', former_member: 'transición / ex pastor', archived: 'abandonó el pipeline' };
 	const MOTIVOS = { abandono: 'Abandonó el pipeline', transicion: 'Transición / ex pastor', establecida: 'Pasó a miembro de iglesia establecida', pausa: 'En pausa', no_recomendado: 'No recomendado' };
 	let guardando = $state(false);
+	let emailAbierto = $state(false);
+	$effect(() => { id; emailAbierto = false; });
 	/** @type {''|'accion'|'etapa'|'datos'} */
 	let modo = $state('');
 	let salidaAbierta = $state(false);
@@ -305,8 +309,12 @@
 					<div class="box"><h5>Acciones</h5>
 						<FichaAcciones {p} bind:modo onCambio={() => load(p.id).then(() => invalidateAll())} />
 						<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-							{#each ['Escribirle', 'Email tipo', 'Agendar llamada'] as a}<button class="btn ghost" aria-disabled="true" onclick={soon}>{a}</button>{/each}
-						</div><p class="empty-note" style="margin-top:8px">Escribirle, emails tipo y agenda llegan en las próximas entregas.</p></div>
+							<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) modo = ''; }}>Email tipo</button>
+							<a class="btn ghost" href={LINKS.agenda} target="_blank" rel="noopener">Agenda de llamadas</a>
+							<button class="btn ghost" aria-disabled="true" onclick={soon}>Escribirle</button>
+						</div>
+						{#if emailAbierto}<FichaEmail {p} onCambio={() => load(p.id)} onCerrar={() => (emailAbierto = false)} />{/if}
+						<p class="empty-note" style="margin-top:8px">Los mensajes dentro de la app llegan con la vista del plantador.</p></div>
 				{/if}
 
 				{#if caps.seesPrivate && priv}

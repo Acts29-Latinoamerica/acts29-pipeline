@@ -70,10 +70,10 @@ const lista = (a) => [...new Set((a ?? []).map((x) => String(x ?? '').trim()).fi
 
 /**
  * Arma el email listo para la API de Gmail (base64url del mensaje completo).
- * @param {{ to: string[], cc?: string[], asunto: string, cuerpo: string, adjuntos?: { nombre: string, tipo: string, bytes: Uint8Array }[] }} m
+ * @param {{ to: string[], cc?: string[], bcc?: string[], asunto: string, cuerpo: string, adjuntos?: { nombre: string, tipo: string, bytes: Uint8Array }[] }} m
  */
-export function armarEmail({ to, cc = [], asunto, cuerpo, adjuntos = [] }) {
-	const cab = [`To: ${lista(to)}`, ...(lista(cc) ? [`Cc: ${lista(cc)}`] : []), `Subject: ${enc(asunto)}`, 'MIME-Version: 1.0'];
+export function armarEmail({ to, cc = [], bcc = [], asunto, cuerpo, adjuntos = [] }) {
+	const cab = [`To: ${lista(to)}`, ...(lista(cc) ? [`Cc: ${lista(cc)}`] : []), ...(lista(bcc) ? [`Bcc: ${lista(bcc)}`] : []), `Subject: ${enc(asunto)}`, 'MIME-Version: 1.0'];
 	const texto = ['Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '', cortar(b64(cuerpo.replace(/\r?\n/g, '\r\n')))];
 	let msg;
 	if (!adjuntos.length) msg = [...cab, ...texto].join('\r\n');

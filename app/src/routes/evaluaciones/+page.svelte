@@ -7,7 +7,8 @@
 	import { downloadPDF, buildPDF } from '#lib/pdf.js';
 	import { prepararGoogle, permisoGmail, armarEmail, crearBorrador, enviarEmail, linkBorradores } from '#lib/gmail.js';
 	import { armarPaquete, PROGRAMA, LUGAR } from '#lib/paquete.js';
-	import { PLANTILLAS, firma, sugerida, primerNombre, linkGmail } from '#lib/emails.js';
+	import { PLANTILLAS, sugerida, primerNombre, linkGmail } from '#lib/emails.js';
+	import { firmaLang } from '#lib/emails-ficha.js';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -60,6 +61,7 @@
 
 	// ---------- Emails tipo (§9): borradores en Gmail (o envío directo) con la cuenta de quien usa la app ----------
 	let tplId = $state('inv2');
+	let lang = $state(/** @type {'es'|'en'} */ ('es'));
 	let asunto = $state('');
 	let cuerpo = $state('');
 	let abiertos = $state(/** @type {string[]} */ ([]));
@@ -80,10 +82,12 @@
 	const marcaDe = (/** @type {any} */ v) => (typeof v === 'string' ? { fecha: v, como: 'manual', n: 0 } : v);
 	const COMO = { borradores: 'borradores creados en Gmail', enviados: 'enviado desde la app', manual: 'marcado como enviado' };
 	const sug = $derived(ev ? sugerida(hitos.map(([d]) => d), enviados, hoy) : 'inv2');
-	/** @param {string} id */
-	function cargar(id) {
+	/** @param {string} id @param {'es'|'en'} [l] */
+	function cargar(id, l = lang) {
 		const t = PLANTILLAS.find((x) => x.id === id) ?? PLANTILLAS[0];
-		tplId = t.id; asunto = t.subj(ev); cuerpo = t.body(ev) + firma(data.yo); abiertos = []; resultado = {};
+		tplId = t.id; lang = l;
+		asunto = l === 'en' ? t.en.subj(ev) : t.subj(ev);
+		cuerpo = (l === 'en' ? t.en.body(ev) : t.body(ev)) + firmaLang(data.yo, l); abiertos = []; resultado = {};
 		queueMicrotask(() => { elegidos = dest.filter((d) => d.to.length).map((d) => d.key); });
 	}
 	function abrirEmails() { cargar(sug); modo = 'email'; prepararGoogle().catch(() => {}); }
@@ -258,6 +262,9 @@
 							{#each PLANTILLAS as t (t.id)}
 								<button type="button" class="tpl" aria-pressed={t.id === tplId} onclick={() => cargar(t.id)}>{t.name}{enviados[t.id] ? ' ✓' : ''}{t.id === sug ? ' · sugerida' : ''}</button>
 							{/each}
+						</div>
+						<div class="tpls" role="group" aria-label="Idioma del email">
+							{#each [['es', 'Español'], ['en', 'Inglés']] as [k, n] (k)}<button type="button" class="tpl" aria-pressed={lang === k} onclick={() => cargar(tplId, /** @type {'es'|'en'} */ (k))}>{n}</button>{/each}
 						</div>
 						{#if enviados[tplId]}{@const m = marcaDe(enviados[tplId])}<p class="empty-note">Ya hecho el {f(m.fecha)}: {COMO[/** @type {keyof typeof COMO} */ (m.como)] ?? 'marcado como enviado'}{m.n ? ` (${m.n})` : ''}.</p>{/if}
 						<label>Asunto<input class="field" bind:value={asunto} /></label>
