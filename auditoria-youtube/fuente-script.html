@@ -1,0 +1,72 @@
+<!doctype html><html><head><meta charset='utf-8'><title>Pipeline A29 - YouTube upload script</title><style>body{font-family:Segoe UI,Arial;margin:32px;color:#00263B}h1{font-size:20px}p{font-size:13px;color:#33475b}pre{font-family:Consolas,monospace;font-size:9.5px;line-height:1.35;white-space:pre-wrap;word-break:break-word;border:1px solid #ccc;padding:12px;border-radius:8px;background:#fafaf5}</style></head><body><h1>Pipeline A29 – complete YouTube upload module (server-side, JavaScript)</h1><p>File: app/src/lib/server/youtube.js. Used by the scheduled publisher (app/src/lib/server/publicador.js), which calls publicar() at the scheduled time for posts approved by an administrator. connect() flow: linkIngreso() → Google consent → canjear() (code → refresh token, channels.list mine=true). Upload: publicar() → refresh access token → videos.insert resumable session (snippet + status) → PUT of the video file from our own storage.</p><pre>// Canal de YouTube de la red (API de datos de YouTube v3). Solo servidor.
+// Se conecta una vez con la cuenta de Google que administra el canal; se guarda la llave de
+// renovaci&#243;n (refresh token) y, en cada publicaci&#243;n, se pide una llave de acceso nueva.
+// Mientras Google no apruebe la auditor&#237;a del proyecto, YouTube deja los videos en &#171;privado&#187;.
+const API = &#39;https://www.googleapis.com&#39;;
+export const ALCANCE = &#39;https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly&#39;;
+
+/** @param {Response} r @param {string} que */
+async function revisar(r, que) {
+	if (r.ok) return /** @type {any} */ (await r.json());
+	let msg = `${r.status}`;
+	try { const j = /** @type {any} */ (await r.json()); msg = j?.error?.message || j?.error_description || j?.error || msg; } catch { /* sin cuerpo */ }
+	throw new Error(`YouTube (${que}): ${msg}`);
+}
+
+/** Direcci&#243;n del ingreso con Google @param {{ clientId: string, vuelta: string, estado: string }} o */
+export const linkIngreso = ({ clientId, vuelta, estado }) =&gt;
+	`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: clientId, redirect_uri: vuelta, response_type: &#39;code&#39;, scope: ALCANCE, access_type: &#39;offline&#39;, prompt: &#39;consent select_account&#39;, include_granted_scopes: &#39;true&#39;, state: estado })}`;
+
+/**
+ * Cambia el c&#243;digo por la llave de renovaci&#243;n y busca el canal.
+ * @param {{ clientId: string, secreto: string, vuelta: string, codigo: string }} o @param {typeof fetch} [f]
+ */
+export async function canjear({ clientId, secreto, vuelta, codigo }, f = fetch) {
+	const t = await revisar(await f(&#39;https://oauth2.googleapis.com/token&#39;, { method: &#39;POST&#39;, body: new URLSearchParams({ client_id: clientId, client_secret: secreto, redirect_uri: vuelta, code: codigo, grant_type: &#39;authorization_code&#39; }) }), &#39;ingreso&#39;);
+	if (!t.refresh_token) throw new Error(&#39;YouTube (ingreso): Google no entreg&#243; la llave de renovaci&#243;n. Quita el acceso de &#171;Pipeline A29&#187; en tu cuenta de Google y vuelve a conectar.&#39;);
+	const c = await revisar(await f(`${API}/youtube/v3/channels?part=snippet&amp;mine=true`, { headers: { Authorization: `Bearer ${t.access_token}` } }), &#39;canal&#39;);
+	const canal = c.items?.[0];
+	if (!canal) throw new Error(&#39;YouTube (ingreso): esa cuenta de Google no tiene un canal. Elige la cuenta (o el canal de marca) de Acts 29 Latinoam&#233;rica.&#39;);
+	return { token: /** @type {string} */ (t.refresh_token), vence: /** @type {string | null} */ (null), cuenta: String(canal.id), usuario: String(canal.snippet?.title ?? &#39;&#39;) };
+}
+
+/** Llave de acceso de una hora a partir de la de renovaci&#243;n @param {{ clientId: string, secreto: string, refresh: string }} o @param {typeof fetch} f */
+async function acceso({ clientId, secreto, refresh }, f) {
+	const t = await revisar(await f(&#39;https://oauth2.googleapis.com/token&#39;, { method: &#39;POST&#39;, body: new URLSearchParams({ client_id: clientId, client_secret: secreto, refresh_token: refresh, grant_type: &#39;refresh_token&#39; }) }), &#39;llave&#39;);
+	return /** @type {string} */ (t.access_token);
+}
+
+/** T&#237;tulo (primera l&#237;nea, hasta 100) y descripci&#243;n (el resto) a partir del texto @param {string} texto */
+export function tituloYDescripcion(texto) {
+	const lineas = (texto ?? &#39;&#39;).trim().split(/\r?\n/);
+	const titulo = (lineas[0] ?? &#39;&#39;).replace(/[&lt;&gt;]/g, &#39;&#39;).trim().slice(0, 100) || &#39;Acts 29 Am&#233;rica Latina&#39;;
+	return { titulo, descripcion: lineas.slice(1).join(&#39;\n&#39;).replace(/[&lt;&gt;]/g, &#39;&#39;).trim().slice(0, 5000) };
+}
+
+/**
+ * Sube el video al canal (subida reanudable en dos pasos: abrir la sesi&#243;n y mandar el archivo).
+ * @param {{ clientId: string, secreto: string, refresh: string, texto: string, video: string }} o @param {typeof fetch} [f]
+ */
+export async function publicar({ clientId, secreto, refresh, texto, video }, f = fetch) {
+	const token = await acceso({ clientId, secreto, refresh }, f);
+	const archivo = await f(video);
+	if (!archivo.ok || !archivo.body) throw new Error(`YouTube: no se pudo leer el video (${archivo.status}).`);
+	const largo = archivo.headers.get(&#39;content-length&#39;) ?? &#39;&#39;;
+	const tipo = archivo.headers.get(&#39;content-type&#39;) || &#39;video/mp4&#39;;
+	const { titulo, descripcion } = tituloYDescripcion(texto);
+	const sesion = await f(`${API}/upload/youtube/v3/videos?uploadType=resumable&amp;part=snippet,status`, {
+		method: &#39;POST&#39;,
+		headers: { Authorization: `Bearer ${token}`, &#39;Content-Type&#39;: &#39;application/json; charset=UTF-8&#39;, &#39;X-Upload-Content-Type&#39;: tipo, ...(largo ? { &#39;X-Upload-Content-Length&#39;: largo } : {}) },
+		body: JSON.stringify({
+			snippet: { title: titulo, description: descripcion, categoryId: &#39;29&#39;, defaultLanguage: &#39;es&#39;, defaultAudioLanguage: &#39;es&#39; },
+			status: { privacyStatus: &#39;public&#39;, selfDeclaredMadeForKids: false, embeddable: true }
+		})
+	});
+	if (!sesion.ok) await revisar(sesion, &#39;abrir la subida&#39;);
+	const destino = sesion.headers.get(&#39;location&#39;);
+	if (!destino) throw new Error(&#39;YouTube: no devolvi&#243; la direcci&#243;n de subida.&#39;);
+	const r = await revisar(await f(destino, { method: &#39;PUT&#39;, headers: { &#39;Content-Type&#39;: tipo, ...(largo ? { &#39;Content-Length&#39;: largo } : {}) }, body: archivo.body, // @ts-ignore: hace falta para mandar el archivo sin cargarlo entero en memoria
+		duplex: &#39;half&#39; }), &#39;subir el video&#39;);
+	return { media: String(r.id), enlace: `https://youtu.be/${r.id}`, privado: r.status?.privacyStatus === &#39;private&#39; };
+}
+</pre></body></html>

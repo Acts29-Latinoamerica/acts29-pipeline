@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pipeline A29 – diagrams</title>
+<style>
+	body { margin: 0; font-family: Segoe UI, Arial, sans-serif; background: #fff; color: #00263B; }
+	.lamina { width: 1600px; height: 900px; padding: 48px 56px; box-sizing: border-box; display: none; }
+	.lamina.on { display: block; }
+	h1 { font-size: 34px; margin: 0 0 6px; }
+	.sub { font-size: 17px; color: #4a6272; margin: 0 0 36px; }
+	.fila { display: flex; gap: 26px; align-items: stretch; }
+	.caja { border: 2px solid #00263B; border-radius: 14px; padding: 16px 18px; background: #F0F0E8; font-size: 16px; line-height: 1.4; flex: 1; }
+	.caja b { display: block; font-size: 18px; margin-bottom: 6px; }
+	.caja.yt { border-color: #c4302b; background: #fff1f0; }
+	.caja.priv { border-color: #BD9555; background: #fbf5ea; }
+	.flecha { align-self: center; font-size: 34px; color: #BD9555; flex: none; }
+	.nota { margin-top: 30px; font-size: 15.5px; color: #33475b; line-height: 1.5; border-top: 1px solid #d9d9d0; padding-top: 16px; }
+	.pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+	.paso { border: 2px solid #00263B; border-radius: 14px; padding: 16px; background: #F0F0E8; font-size: 16px; line-height: 1.45; }
+	.paso i { font-style: normal; display: inline-block; width: 34px; height: 34px; border-radius: 50%; background: #BD9555; color: #fff; text-align: center; line-height: 34px; font-weight: 700; margin-bottom: 8px; }
+	.paso.yt { border-color: #c4302b; background: #fff1f0; }
+</style></head>
+<body>
+<section class="lamina" id="arquitectura">
+	<h1>Pipeline A29 – Architecture of the YouTube integration</h1>
+	<p class="sub">Internal tool of Acts 29 Latin America · app.acts29latinos.com · Google Cloud project 777051136888</p>
+	<div class="fila">
+		<div class="caja"><b>Team member (administrator)</b>Signs in to the web app. Prepares a video post in Media › Scheduler: video file, title, description. Approves it explicitly.</div>
+		<div class="flecha">→</div>
+		<div class="caja"><b>Web app (SvelteKit on Cloudflare)</b>Stores the post as «scheduled». Video file in a storage bucket of our own (Supabase Storage), random file names.</div>
+		<div class="flecha">→</div>
+		<div class="caja priv"><b>Database (Supabase, private table)</b>Holds the channel's OAuth refresh token. Never sent to the browser. Read only by the server-side publisher.</div>
+	</div>
+	<div class="fila" style="margin-top:30px">
+		<div class="caja"><b>Scheduler clock (pg_cron)</b>Every 5 minutes, only if a post is due, calls the publisher endpoint with a server-side secret.</div>
+		<div class="flecha">→</div>
+		<div class="caja"><b>Publisher (server-side code)</b>Exchanges the refresh token for an access token, then uploads the video with a resumable upload.</div>
+		<div class="flecha">→</div>
+		<div class="caja yt"><b>YouTube Data API v3</b>videos.insert (upload to our own channel «Acts 29 Latinoamerica»). channels.list (mine=true) once, when connecting.</div>
+	</div>
+	<p class="nota">Scopes: youtube.upload and youtube.readonly. Only our own channel is connected (one OAuth grant by the channel owner). We store the channel ID and name, the refresh token, and the ID and link of each uploaded video. No data from other users or channels is read or stored. Access can be revoked in the app (deletes the token immediately) or at security.google.com/settings/security/permissions.</p>
+</section>
+
+<section class="lamina" id="flujo">
+	<h1>Pipeline A29 – User flow for uploading a video to YouTube</h1>
+	<p class="sub">From connecting the channel (once) to the video live on YouTube</p>
+	<div class="pasos">
+		<div class="paso"><i>1</i><br><b>Connect the channel (once).</b> An administrator opens Media › Scheduler and clicks «Connect YouTube». Google's consent screen asks for youtube.upload and youtube.readonly; the owner picks the brand account «Acts 29 Latinoamerica».</div>
+		<div class="paso"><i>2</i><br><b>Prepare the post.</b> «New post» → type «Reel» (one video) → upload the file → check «YouTube». The first line of the text is the title; the rest, the description.</div>
+		<div class="paso"><i>3</i><br><b>Approve and schedule.</b> The administrator ticks «I checked the text, the files and the photo permissions», picks date and time, and clicks «Schedule». Nothing is published without this approval.</div>
+		<div class="paso yt"><i>4</i><br><b>Published.</b> At the scheduled time the server uploads the video with videos.insert (public, not made for kids). The post shows «Published» with the youtu.be link.</div>
+	</div>
+	<p class="nota">Disconnecting: «Disconnect» on the YouTube card deletes the stored refresh token immediately. Errors (for example, if Google rejects the file) are shown on the post with the reason, and administrators get an email.</p>
+</section>
+<script>document.getElementById(location.hash.slice(1) || 'arquitectura').classList.add('on');</script>
+</body></html>

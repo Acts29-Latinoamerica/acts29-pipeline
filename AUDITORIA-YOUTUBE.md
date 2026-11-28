@@ -31,6 +31,33 @@ Hay que entrar con **americalatina@acts29.com**, que es la dueña del proyecto d
 >
 > We request the audit so that videos uploaded through our API client are not locked as private, since all of them are our own public content.
 
+## Estado del formulario (28 nov 2026)
+Las secciones 1 a 5 ya están completas en el formulario abierto en el panel del navegador:
+- proyecto `777051136888`;
+- uso: «Video Uploading» e «Internal Company Tool»;
+- ingreso con Google: sí;
+- volumen: menos de 1000 pedidos por día;
+- funciones: `videos.insert` y `channels.list`;
+- cuota: la de siempre.
+
+No se dio cuenta de prueba: la app tiene datos confidenciales. En su lugar, el formulario lo explica y ofrece el video o el código.
+
+## Archivos para adjuntar (carpeta `auditoria-youtube/`)
+
+| Campo del formulario | Archivo |
+|---|---|
+| Privacy Policy Screenshots | `1-privacy-policy-youtube-section.png` |
+| Homepage Screenshot | `2-homepage-privacy-and-youtube-links.png` |
+| Terms of Service Documentation | `3-terms-of-service.pdf` |
+| Conditional evidence (OAuth / upload / dashboard) | un video de la pantalla (ver abajo) o, si no, `6-youtube-upload-script.pdf` |
+| Architecture Diagram | `4-architecture-diagram.png` |
+| User Flow Diagrams | `5-user-flow-diagram.png` |
+| Other Supporting Materials | el link al video de la pantalla, o `6-youtube-upload-script.pdf` |
+
+**Video de la pantalla (lo recomienda Google para herramientas internas):**
+1. Grabá unos 2 minutos: Medios › Programador › Conectar YouTube, la pantalla de permisos de Google, una nueva publicación tipo «Reel» con YouTube marcado, «Revisé…», Programar, y el video ya subido en el canal.
+2. Subilo como «no listado» a YouTube o a Drive con link, y pegá el link en «Other Supporting Materials».
+
 ## Antes de enviar
 - Puede pedir una **grabación de pantalla** del flujo. Si la pide, se graba en *Medios › Programador*: nueva publicación tipo «Reel», marcar YouTube, programar y ver el video en el canal.
 - Al enviar, aceptás los términos de los servicios de la API de YouTube en nombre de Acts 29. Por eso el envío lo hacés vos.
