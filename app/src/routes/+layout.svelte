@@ -34,6 +34,24 @@
 	const initials = $derived((data.me?.name || '?').replace(/[^\p{L}\s]/gu, '').split(/\s+/).filter(Boolean).slice(0, 2).map((/** @type {string} */ w) => w[0]).join('').toUpperCase());
 	let menuOpen = $state(false);
 
+	// «Instalar la app» (Chrome y Android): el navegador avisa cuando se puede instalar
+	/** @type {any} */ let pedidoInstalar = $state(null);
+	$effect(() => {
+		const guardar = (/** @type {Event} */ e) => { e.preventDefault(); pedidoInstalar = e; };
+		const listo = () => { pedidoInstalar = null; };
+		window.addEventListener('beforeinstallprompt', guardar);
+		window.addEventListener('appinstalled', listo);
+		return () => { window.removeEventListener('beforeinstallprompt', guardar); window.removeEventListener('appinstalled', listo); };
+	});
+	async function instalar() {
+		menuOpen = false;
+		const p = pedidoInstalar;
+		if (!p) return;
+		p.prompt();
+		await p.userChoice;
+		pedidoInstalar = null;
+	}
+
 	/** @type {HTMLElement | undefined} */
 	let headerEl = $state();
 	$effect(() => {
@@ -80,6 +98,7 @@
 				</div>
 				<a role="menuitem" href="/cuenta" onclick={() => (menuOpen = false)}>{t('Mi cuenta')}</a>
 				{#if data.views.includes('profile')}<a role="menuitem" href="/perfil">{t('Mi perfil en la red')}</a>{/if}
+				{#if pedidoInstalar}<button role="menuitem" type="button" onclick={instalar}>{t('Instalar la app')}</button>{/if}
 				{#if data.caps?.team}<a role="menuitem" href="/ayuda" onclick={() => (menuOpen = false)}>{t('Cómo usar la app')}</a>{/if}
 				<form method="POST" action="/auth/salir"><button role="menuitem" type="submit">{t('Salir')}</button></form>
 			</div>

@@ -1,0 +1,17 @@
+{
+	"name": "Pipeline A29 · Acts 29 América Latina",
+	"short_name": "Pipeline A29",
+	"description": "Pipeline, evaluaciones y actividades de Acts 29 América Latina.",
+	"lang": "es",
+	"start_url": "/",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "any",
+	"background_color": "#00263B",
+	"theme_color": "#00263B",
+	"icons": [
+		{ "src": "/iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "/iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "/iconos/icono-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+	]
+}

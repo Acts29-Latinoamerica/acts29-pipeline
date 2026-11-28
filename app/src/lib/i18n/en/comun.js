@@ -25,6 +25,7 @@ export default {
 	'Mi cuenta': 'My account',
 	'Mi perfil en la red': 'My network profile',
 	'Cómo usar la app': 'How to use the app',
+	'Instalar la app': 'Install the app',
 	'Salir': 'Sign out',
 	'{n} mensajes nuevos': '{n} new messages',
 	'Tu cuenta todavía no tiene acceso': "Your account doesn't have access yet",

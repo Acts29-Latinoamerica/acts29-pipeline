@@ -831,6 +831,10 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - **Qué queda como se cargó:** los datos (nombres, notas, próximas acciones, títulos de actividades), las muestras de tipografía de Medios y los emails internos al coordinador. Los emails tipo y el reporte anual siguen eligiendo su idioma aparte, en cada envío o descarga.
   - **Falta:** el PDF del paquete para evaluadores sale solo en español; los recordatorios automáticos al equipo, también.
   - **Cómo funciona:** el texto en español es la llave y las traducciones están en `app/src/lib/i18n/en/` (un archivo por área, unas 1.550). Si falta una traducción, se ve el español.
+- [x] App instalable (28 nov 2026, 17b Paso 6):
+  - Se instala desde Chrome o Android con «Instalar la app» (menú de la cuenta) o «Agregar a la pantalla de inicio»; en iPhone, desde Safari › Compartir › «Agregar a inicio».
+  - Tiene ícono propio (el logo dorado sobre azul) y se abre a pantalla completa.
+  - En el teléfono solo se guardan los archivos de la app (código, estilos, logos), nunca páginas ni datos de personas. Sin conexión muestra un aviso «Sin conexión» en lugar del error del navegador.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.
