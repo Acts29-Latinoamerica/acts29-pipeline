@@ -1,9 +1,11 @@
-// Vuelta del ingreso: cambia el código por la llave (no vence) y la guarda en la
-// tabla privada (la base comprueba que quien vuelve es administrador). La llave nunca llega al navegador.
+// Vuelta del ingreso de Meta: cambia el código por la llave y la guarda en la tabla privada
+// (la base comprueba que quien vuelve es administrador). La llave nunca llega al navegador.
+// Sirve para Instagram y para la página de Facebook: la red viaja en la cookie de la marca de seguridad.
 // Si algo falla, la pantalla muestra el motivo que dio Meta (sin la llave ni el código).
 import { redirect } from '@sveltejs/kit';
 import { META_APP_ID, META_APP_SECRET } from '$app/env/private';
 import { canjear } from '#lib/server/instagram.js';
+import { canjearPagina } from '#lib/server/facebook.js';
 
 /** @type {import('./$types').RequestHandler} */
 export async function GET({ locals, url, cookies }) {
@@ -13,23 +15,24 @@ export async function GET({ locals, url, cookies }) {
 		if (detalle) q.set('detalle', detalle.replace(/[A-Za-z0-9_-]{40,}/g, '…').slice(0, 240));
 		redirect(303, `/medios/programador?${q}`);
 	};
-	const esperado = cookies.get('ig_estado');
+	const [red, esperado] = (cookies.get('ig_estado') ?? '').split(':');
 	cookies.delete('ig_estado', { path: '/medios/programador' });
 	if (url.searchParams.get('error')) volver('cancelado', url.searchParams.get('error_description') ?? url.searchParams.get('error_reason') ?? url.searchParams.get('error') ?? '');
 	const codigo = url.searchParams.get('code') ?? '';
 	if (!codigo) volver('vencido', 'Meta no devolvió el código de ingreso.');
-	if (!esperado) volver('vencido', 'No se encontró la marca de seguridad de la conexión (cookie). Vuelve a tocar «Conectar Instagram» desde esta misma ventana.');
-	if (url.searchParams.get('state') !== esperado) volver('vencido', 'La marca de seguridad no coincide. Vuelve a tocar «Conectar Instagram».');
+	if (!esperado) volver('vencido', 'No se encontró la marca de seguridad de la conexión (cookie). Vuelve a tocar «Conectar» desde esta misma ventana.');
+	if (url.searchParams.get('state') !== esperado) volver('vencido', 'La marca de seguridad no coincide. Vuelve a tocar «Conectar».');
 	if (!META_APP_ID || !META_APP_SECRET) volver('falta-app');
-	/** @type {Awaited<ReturnType<typeof canjear>>} */
+	const datos = { appId: /** @type {string} */ (META_APP_ID), secreto: /** @type {string} */ (META_APP_SECRET), vuelta: `${url.origin}/medios/programador/conectar/vuelta`, codigo };
+	/** @type {{ token: string, vence: string | null, cuenta: string, usuario: string }} */
 	let c;
 	try {
-		c = await canjear({ appId: /** @type {string} */ (META_APP_ID), secreto: /** @type {string} */ (META_APP_SECRET), vuelta: `${url.origin}/medios/programador/conectar/vuelta`, codigo, preferida: 'acts29.latinoamerica' });
+		c = red === 'facebook' ? await canjearPagina(datos) : await canjear({ ...datos, preferida: 'acts29.latinoamerica' });
 	} catch (e) {
-		console.error('instagram: no se pudo conectar', /** @type {Error} */ (e).message);
+		console.error(`${red}: no se pudo conectar`, /** @type {Error} */ (e).message);
 		volver('fallo', /** @type {Error} */ (e).message);
 	}
-	const { error } = await locals.supabase.rpc('redes_guardar', { p_red: 'instagram', p_cuenta: c.cuenta, p_usuario: c.usuario, p_token: c.token, p_vence: c.vence });
+	const { error } = await locals.supabase.rpc('redes_guardar', { p_red: red === 'facebook' ? 'facebook' : 'instagram', p_cuenta: c.cuenta, p_usuario: c.usuario, p_token: c.token, p_vence: c.vence });
 	if (error) volver('fallo', `No se pudo guardar la conexión: ${error.message}`);
-	volver('conectado');
+	volver(red === 'facebook' ? 'conectado-fb' : 'conectado');
 }

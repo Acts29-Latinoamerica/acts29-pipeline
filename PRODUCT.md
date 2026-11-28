@@ -819,7 +819,17 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
     - **Meta:** se creó el portfolio comercial **«Acts 29 America Latina»** (sin verificar; no hace falta para publicar en cuentas propias) y se le asignó la app. Se agregó la cuenta de Instagram como «evaluador de Instagram», porque la app sigue en modo desarrollo.
     - **Cloudflare:** solo hace falta el secreto `META_APP_SECRET`. `META_APP_ID` y `META_CONFIG_ID` van por defecto en `env.js`.
     - **Pendiente:** Meta no acepta todavía el link de borrado de datos (`/borrar-datos`), aunque la página funciona; no hace falta en modo desarrollo. Falta subir el ícono de la app.
-  - **Después:** Facebook (americalatina@acts29.com ya tiene acceso a la página «Acts29 Latinoamérica»), YouTube y las herramientas para bots (listar y crear «para revisar»).
+- [x] Programador, segunda parte: **página de Facebook** (28 nov 2026).
+  - **Elegir redes:** en el editor se marca «Publicar en: Instagram / Facebook». Si se eligen las dos, se crean dos publicaciones unidas, y cada una sale o falla por su cuenta. En la cola y el calendario se ve la red de cada una.
+  - **Cómo sale en Facebook:**
+    - post: foto con texto;
+    - carrusel: varias fotos en una publicación (en Facebook no admite videos);
+    - reel: video de la página;
+    - historia: solo con foto.
+  - **Conexión:** botón «Conectar Facebook», con la configuración de Meta «Pagina de Facebook (publicar)» (`979594044899795`), que pide los permisos `pages_show_list`, `pages_read_engagement` y `pages_manage_posts`. Hay que entrar con una cuenta de Facebook que administre la página y tenga un rol en la app. La llave de la página no vence mientras esa cuenta siga administrándola.
+  - **Probado:** con un Facebook simulado, 10 pruebas (elegir la página, post, carrusel, video, historia, historia con video rechazada y cada fila por su red). Las 14 de Instagram siguen pasando.
+  - **Falta:** conectar la página. Hoy solo la administra la cuenta de americalatina@acts29.com; o esa cuenta le da acceso a la página al Facebook de Facundo (administrador de la app), o se suma esa cuenta como rol en la app.
+  - **Después:** YouTube y las herramientas para bots (listar y crear «para revisar»).
 - [x] Mi perfil (28 nov 2026, §6.2), para los pastores de iglesias miembro (establecidas y Cohort 2) con cuenta vinculada:
   - **Qué editan:** sus datos (nombre, WhatsApp, nacimiento, dirección), su familia (esposa con email y teléfono, e hijos que se agregan y quitan), su iglesia (nombre, ciudad, teléfono, web, horario, asistencia, ancianos y dirección con el buscador) y las redes (las suyas y las de la iglesia). País y región los define el equipo.
   - Si comparte la iglesia con otros pastores, lo avisa: los datos de la iglesia son de todos.

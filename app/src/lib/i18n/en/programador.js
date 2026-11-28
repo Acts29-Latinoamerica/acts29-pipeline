@@ -1,6 +1,17 @@
 // Inglés: Programador de publicaciones.
 export default {
 	'Programador': 'Scheduler',
+	'Publicar en': 'Post to',
+	'Elige al menos una red.': 'Choose at least one network.',
+	'Listo: la página de Facebook quedó conectada.': 'Done: the Facebook Page is connected.',
+	'Página conectada. Sigue funcionando mientras la cuenta que la conectó la administre.': 'Page connected. It keeps working while the account that connected it manages the Page.',
+	'¿Desconectar la página de Facebook? Lo programado para la página no va a salir hasta que la vuelvas a conectar.': "Disconnect the Facebook Page? Posts scheduled for the Page won't go out until you connect it again.",
+	'Página de Facebook sin conectar': 'Facebook Page not connected',
+	'Se conecta con una cuenta de Facebook que administre la página «Acts29 Latinoamérica» y tenga un rol en la app de Meta.': 'Connect it with a Facebook account that manages the «Acts29 Latinoamérica» Page and has a role in the Meta app.',
+	'Conectar Facebook': 'Connect Facebook',
+	'Facebook desconectado. Lo programado para la página no va a salir hasta que la vuelvas a conectar.': "Facebook disconnected. Posts scheduled for the Page won't go out until you connect it again.",
+	'En Facebook, una publicación con varias fotos no puede llevar videos.': "On Facebook, a multi-photo post can't include videos.",
+	'En Facebook, las historias se publican solo con foto.': 'On Facebook, stories can only be published with a photo.',
 	'Detalle de Meta:': 'Meta details:',
 	'Programador de publicaciones': 'Post scheduler',
 	'Cola': 'Queue',

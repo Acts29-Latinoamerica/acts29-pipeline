@@ -13,7 +13,7 @@ export async function load({ locals, parent, url }) {
 	if (!caps.admin) error(403, tr(locals.lang, 'El programador es solo para administradores.'));
 	const db = locals.supabase;
 	const [{ data: pubs }, { data: conexion }, { data: banco }] = await Promise.all([
-		db.from('publicaciones').select('id, tipo, texto, medios, programada_para, estado, error, permalink, publicada_at, bot_id, created_at, bot_keys(nombre)')
+		db.from('publicaciones').select('id, red, grupo, tipo, texto, medios, programada_para, estado, error, permalink, publicada_at, bot_id, created_at, bot_keys(nombre)')
 			.neq('estado', 'cancelada').order('programada_para', { ascending: true, nullsFirst: false }).limit(300),
 		db.rpc('redes_estado'),
 		db.from('activity_media').select('id, drive_file_id, activity_id, activities(name, start_date)').eq('kind', 'img').eq('apta_redes', true).order('id', { ascending: false }).limit(240)
@@ -21,6 +21,7 @@ export async function load({ locals, parent, url }) {
 	return {
 		publicaciones: /** @type {any[]} */ (pubs ?? []),
 		conexion: /** @type {{ red: string, usuario: string, vence: string | null }[]} */ (conexion ?? []).find((c) => c.red === 'instagram') ?? null,
+		conexionFb: /** @type {{ red: string, usuario: string, vence: string | null }[]} */ (conexion ?? []).find((c) => c.red === 'facebook') ?? null,
 		banco: /** @type {any[]} */ (banco ?? []),
 		appLista: !!META_APP_SECRET,
 		aviso: url.searchParams.get('aviso'),
@@ -28,13 +29,15 @@ export async function load({ locals, parent, url }) {
 	};
 }
 
-/** Revisa los archivos según el tipo @param {string} tipo @param {any[]} medios @param {'es'|'en'} lang */
-function revisarMedios(tipo, medios, lang) {
+/** Revisa los archivos según el tipo y la red @param {string} tipo @param {any[]} medios @param {'es'|'en'} lang @param {string[]} redes */
+function revisarMedios(tipo, medios, lang, redes) {
 	const img = medios.filter((m) => m.tipo === 'img').length, vid = medios.filter((m) => m.tipo === 'video').length;
 	if (tipo === 'post' && !(img === 1 && vid === 0)) return tr(lang, 'Un post lleva una sola foto.');
 	if (tipo === 'carrusel' && (medios.length < 2 || medios.length > 10)) return tr(lang, 'Un carrusel lleva entre 2 y 10 fotos o videos.');
 	if (tipo === 'reel' && !(vid === 1 && img === 0)) return tr(lang, 'Un reel lleva un solo video.');
 	if (tipo === 'historia' && medios.length !== 1) return tr(lang, 'Una historia lleva una sola foto o un solo video.');
+	if (redes.includes('facebook') && tipo === 'carrusel' && vid) return tr(lang, 'En Facebook, una publicación con varias fotos no puede llevar videos.');
+	if (redes.includes('facebook') && tipo === 'historia' && vid) return tr(lang, 'En Facebook, las historias se publican solo con foto.');
 	return null;
 }
 
@@ -51,6 +54,9 @@ export const actions = {
 		medios = medios.filter((m) => m && typeof m.ruta === 'string' && /^[\w/.-]+$/.test(m.ruta) && (m.tipo === 'img' || m.tipo === 'video'))
 			.map((m) => ({ ruta: m.ruta, tipo: m.tipo, origen: m.origen === 'banco' ? 'banco' : 'subida', ...(m.medio_id ? { medio_id: Number(m.medio_id) } : {}) })).slice(0, 10);
 		if (!TIPOS.includes(/** @type {any} */ (tipo))) return fail(400, { error: tr(locals.lang, 'Elige el tipo de publicación.') });
+		// redes: al crear se puede elegir una o las dos (una fila por red, unidas por «grupo»); al editar, la red no cambia
+		const redes = [...new Set(f.getAll('redes').map(String))].filter((r) => r === 'instagram' || r === 'facebook');
+		if (!id && !redes.length) return fail(400, { error: tr(locals.lang, 'Elige al menos una red.') });
 		const fechaTxt = String(f.get('fecha') ?? '');
 		const fecha = fechaTxt ? new Date(fechaTxt) : null;
 		if (fecha && Number.isNaN(fecha.getTime())) return fail(400, { error: tr(locals.lang, 'La fecha no es válida.') });
@@ -59,7 +65,7 @@ export const actions = {
 		const fila = { tipo, texto, medios, programada_para: fecha?.toISOString() ?? null, estado: 'borrador' };
 		if (accion === 'programar') {
 			if (f.get('confirmo') !== 'si') return fail(400, { error: tr(locals.lang, 'Para programar, confirma que revisaste el texto, los archivos y los permisos de las fotos.') });
-			const mal = revisarMedios(tipo, medios, locals.lang);
+			const mal = revisarMedios(tipo, medios, locals.lang, id ? [String(f.get('red') ?? 'instagram')] : redes);
 			if (mal) return fail(400, { error: mal });
 			if (!fecha) return fail(400, { error: tr(locals.lang, 'Elige la fecha y la hora.') });
 			if (fecha.getTime() < Date.now() - 5 * 60000) fila.programada_para = new Date().toISOString();
@@ -74,7 +80,8 @@ export const actions = {
 			const r = await locals.supabase.from('publicaciones').update(fila).eq('id', id).select('id');
 			if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(locals.lang, 'No se pudo guardar.') });
 		} else {
-			const r = await locals.supabase.from('publicaciones').insert(fila).select('id');
+			const grupo = redes.length > 1 ? crypto.randomUUID() : null;
+			const r = await locals.supabase.from('publicaciones').insert(redes.map((red) => ({ ...fila, red, grupo }))).select('id');
 			if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(locals.lang, 'No se pudo guardar.') });
 		}
 		return { ok: fila.estado === 'programada' ? tr(locals.lang, 'Programada. Sale sola a la hora elegida.') : tr(locals.lang, 'Borrador guardado.') };
@@ -94,9 +101,10 @@ export const actions = {
 		return { ok: tr(locals.lang, 'Vuelve a intentarse en los próximos minutos.') };
 	},
 
-	desconectar: async ({ locals }) => {
-		const { error: e } = await locals.supabase.rpc('redes_desconectar', { p_red: 'instagram' });
+	desconectar: async ({ locals, request }) => {
+		const red = (await request.formData()).get('red') === 'facebook' ? 'facebook' : 'instagram';
+		const { error: e } = await locals.supabase.rpc('redes_desconectar', { p_red: red });
 		if (e) return fail(400, { error: e.message });
-		return { ok: tr(locals.lang, 'Instagram desconectado. Lo programado no va a salir hasta que lo vuelvas a conectar.') };
+		return { ok: red === 'facebook' ? tr(locals.lang, 'Facebook desconectado. Lo programado para la página no va a salir hasta que la vuelvas a conectar.') : tr(locals.lang, 'Instagram desconectado. Lo programado no va a salir hasta que lo vuelvas a conectar.') };
 	}
 };

@@ -7,6 +7,7 @@
 //   3. publicar y guardar el enlace.
 // Si algo falla, queda en «Error» con el motivo y se avisa por email a los administradores.
 import * as ig from '#lib/server/instagram.js';
+import * as fb from '#lib/server/facebook.js';
 import { enviarResend } from '#lib/server/recordatorios.js';
 
 const POR_CORRIDA = 2; // límite de pedidos por corrida en el plan gratis de Cloudflare
@@ -58,6 +59,9 @@ export async function paso(p, c, f) {
 	return { estado: 'publicada', contenedor: k, media: r.media, enlace: r.enlace };
 }
 
+/** @param {string} red */
+const nombreRed = (red) => (red === 'facebook' ? 'Facebook' : 'Instagram');
+
 /**
  * Una corrida completa.
  * @param {import('@supabase/supabase-js').SupabaseClient} db
@@ -68,46 +72,54 @@ export async function correr(db, o, f = fetch) {
 	const resumen = { publicadas: 0, esperando: 0, errores: 0, renovada: false, sinConexion: false };
 	const { data: est, error: e0 } = await db.rpc('publicador_estado', { p_token: o.token });
 	if (e0) throw new Error(e0.message);
-	const conexion = /** @type {any} */ (est).conexion;
+	/** @type {Record<string, any>} */
+	const conexiones = /** @type {any} */ (est).conexiones ?? ((/** @type {any} */ (est).conexion) ? { instagram: /** @type {any} */ (est).conexion } : {});
 	const pendientes = /** @type {any[]} */ (/** @type {any} */ (est).pendientes ?? []);
 	const admins = /** @type {string[]} */ (/** @type {any} */ (est).admins ?? []);
 
-	if (!conexion) {
-		resumen.sinConexion = true;
-		for (const p of pendientes.filter((x) => x.estado === 'programada').slice(0, POR_CORRIDA)) {
-			await db.rpc('publicador_marcar', { p_token: o.token, p_id: p.id, p_estado: 'error', p_contenedor: null, p_error: 'Instagram no está conectado. Conéctalo en Medios › Programador y vuelve a programarla.', p_media: null, p_permalink: null });
-			resumen.errores++;
-		}
-		return resumen;
-	}
-
-	// la llave dura 60 días: se renueva cuando quedan menos de 15
-	let token = conexion.token;
-	if (conexion.vence && new Date(conexion.vence).getTime() - Date.now() < RENOVAR_DIAS * 864e5) {
+	// por si alguna llave llega con vencimiento: se renueva cuando quedan menos de 15 días
+	const insta = conexiones.instagram;
+	if (insta?.vence && new Date(insta.vence).getTime() - Date.now() < RENOVAR_DIAS * 864e5) {
 		try {
-			const n = await ig.renovar(token);
+			const n = await ig.renovar(insta.token);
 			await db.rpc('publicador_renovar', { p_token: o.token, p_red: 'instagram', p_nuevo: n.token, p_vence: n.vence });
-			token = n.token;
+			insta.token = n.token;
 			resumen.renovada = true;
 		} catch (e) { console.error('instagram: no se pudo renovar la llave', /** @type {Error} */ (e).message); }
 	}
 
-	/** @type {{ id: number, error: string }[]} */
+	/** @type {{ id: number, red: string, error: string }[]} */
 	const fallidas = [];
 	for (const p of pendientes.slice(0, POR_CORRIDA)) {
+		const red = p.red ?? 'instagram';
+		const c = conexiones[red];
+		/** @type {{ estado: 'publicando' | 'publicada' | 'error', contenedor?: any, error?: string, media?: string, enlace?: string | null }} */
 		let r;
-		try { r = await paso(p, { cuenta: conexion.cuenta_id, token, base: o.base }, f); }
-		catch (e) { r = { estado: /** @type {const} */ ('error'), contenedor: p.contenedor, error: /** @type {Error} */ (e).message }; }
+		if (!c) {
+			resumen.sinConexion = true;
+			r = { estado: 'error', contenedor: p.contenedor, error: `${nombreRed(red)} no está conectado. Conéctalo en Medios › Programador y vuelve a programarla.` };
+		} else {
+			try {
+				if (red === 'facebook') {
+					const archivos = /** @type {{ ruta: string, tipo: 'img' | 'video' }[]} */ (p.medios ?? []).map((m) => ({ url: urlPublica(o.base, m.ruta), tipo: m.tipo }));
+					if (!archivos.length) throw new Error('La publicación no tiene archivos.');
+					const x = await fb.publicar({ pagina: c.cuenta_id, token: c.token, tipo: p.tipo, texto: p.texto ?? '', archivos }, f);
+					r = { estado: 'publicada', contenedor: p.contenedor, media: x.media, enlace: x.enlace };
+				} else {
+					r = await paso(p, { cuenta: c.cuenta_id, token: c.token, base: o.base }, f);
+				}
+			} catch (e) { r = { estado: 'error', contenedor: p.contenedor, error: /** @type {Error} */ (e).message }; }
+		}
 		await db.rpc('publicador_marcar', { p_token: o.token, p_id: p.id, p_estado: r.estado, p_contenedor: r.contenedor ?? null, p_error: r.error ?? null, p_media: r.media ?? null, p_permalink: r.enlace ?? null });
 		if (r.estado === 'publicada') resumen.publicadas++;
-		else if (r.estado === 'error') { resumen.errores++; fallidas.push({ id: p.id, error: r.error ?? '' }); }
+		else if (r.estado === 'error') { resumen.errores++; fallidas.push({ id: p.id, red, error: r.error ?? '' }); }
 		else resumen.esperando++;
 	}
 
 	// aviso a los administradores si algo falló
 	if (fallidas.length && o.resend?.clave && admins.length) {
-		const texto = `No se pudo publicar en Instagram:\n\n${fallidas.map((x) => `· Publicación ${x.id}: ${x.error}`).join('\n')}\n\nRevísalo en ${o.app}/medios/programador`;
-		await enviarResend({ clave: o.resend.clave, from: /** @type {string} */ (o.resend.from), replyTo: o.resend.replyTo, to: admins, asunto: 'Una publicación de Instagram no salió', texto, html: `<p>${texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>` }, f).catch(() => {});
+		const texto = `No se pudo publicar:\n\n${fallidas.map((x) => `· Publicación ${x.id} (${nombreRed(x.red)}): ${x.error}`).join('\n')}\n\nRevísalo en ${o.app}/medios/programador`;
+		await enviarResend({ clave: o.resend.clave, from: /** @type {string} */ (o.resend.from), replyTo: o.resend.replyTo, to: admins, asunto: 'Una publicación programada no salió', texto, html: `<p>${texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>` }, f).catch(() => {});
 	}
 	return resumen;
 }

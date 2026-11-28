@@ -63,6 +63,11 @@ export const variables = defineEnvVars({
 		schema: (v) => optional(v) ?? '1500517146471691',
 		description: 'Identificador de la configuración de ingreso unificado de Instagram (no es secreto)'
 	},
+	META_CONFIG_FB_ID: {
+		// configuración «Pagina de Facebook (publicar)»: ingreso con la cuenta que administra la página
+		schema: (v) => optional(v) ?? '979594044899795',
+		description: 'Identificador de la configuración de ingreso para la página de Facebook (no es secreto)'
+	},
 	META_APP_SECRET: {
 		schema: optional,
 		description: 'Clave secreta de la app de Meta «Pipeline A29» (Configuración de la app › Básica; solo servidor, secreto)'
