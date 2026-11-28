@@ -61,7 +61,8 @@
 			</details>
 		{/if}
 
-		<p class="auth-foot">{t('Datos confidenciales de la red. Solo para el equipo de Acts 29 América Latina, evaluadores y plantadores.')} <a class="auth-priv" href="/privacidad">{t('Política de privacidad')}</a></p>
+		<p class="auth-foot">{t('Datos confidenciales de la red. Solo para el equipo de Acts 29 América Latina, evaluadores y plantadores.')} <a class="auth-priv" href="/privacidad">{t('Política de privacidad')}</a> · <a class="auth-priv" href="/terminos">{t('Términos de servicio')}</a></p>
+		<p class="auth-foot auth-yt">{t('Para publicar en el canal de la red, la app usa los Servicios de API de YouTube.')} <a class="auth-priv" href="https://www.youtube.com/t/terms" rel="noopener" target="_blank">{t('Condiciones de YouTube')}</a></p>
 		<form class="auth-lang" method="POST" action="?/idioma" use:enhance><input type="hidden" name="lang" value={lang() === 'en' ? 'es' : 'en'} /><button type="submit" lang={lang() === 'en' ? 'es' : 'en'}>{lang() === 'en' ? 'Ver en español' : 'View in English'}</button></form>
 	</section>
 </main>

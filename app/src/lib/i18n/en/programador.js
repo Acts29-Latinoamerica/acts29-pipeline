@@ -1,6 +1,11 @@
 // Inglés: Programador de publicaciones.
 export default {
 	'Programador': 'Scheduler',
+	'Usa los Servicios de API de YouTube: al conectar aceptas las': 'It uses the YouTube API Services: by connecting you agree to the',
+	'y se aplica la': 'and the',
+	'Política de Privacidad de Google': 'Google Privacy Policy applies',
+	'También puedes quitar el acceso desde': 'You can also revoke access from',
+	'tu cuenta de Google': 'your Google account',
 	'Listo: el canal de YouTube quedó conectado.': 'Done: the YouTube channel is connected.',
 	'Falta cargar en Cloudflare los datos del cliente de Google para YouTube (YOUTUBE_CLIENT_ID y YOUTUBE_CLIENT_SECRET).': 'The Google client details for YouTube still need to be added in Cloudflare (YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET).',
 	'Canal conectado. Hasta que Google apruebe la auditoría, los videos suben como privados.': 'Channel connected. Until Google approves the audit, videos are uploaded as private.',

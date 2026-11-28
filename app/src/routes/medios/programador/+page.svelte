@@ -209,10 +209,10 @@
 		<div class="pg-conexion" class:ok={!!data.conexionYt}>
 			<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4" /><path d="M10 9.5v5l4.5-2.5z" fill="currentColor" /></svg>
 			{#if data.conexionYt}
-				<div class="pg-tx"><b>YouTube · {data.conexionYt.usuario}</b><small>{t('Canal conectado. Hasta que Google apruebe la auditoría, los videos suben como privados.')}</small></div>
+				<div class="pg-tx"><b>YouTube · {data.conexionYt.usuario}</b><small>{t('Canal conectado. Hasta que Google apruebe la auditoría, los videos suben como privados.')} {t('También puedes quitar el acceso desde')} <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener">{t('tu cuenta de Google')}</a>.</small></div>
 				<form method="POST" action="?/desconectar" use:enhance={() => { if (!confirm(t('¿Desconectar YouTube? Los videos programados para el canal no van a salir hasta que lo vuelvas a conectar.'))) return; return simple(); }}><input type="hidden" name="red" value="youtube" /><button class="btn ghost">{t('Desconectar')}</button></form>
 			{:else}
-				<div class="pg-tx"><b>{t('Canal de YouTube sin conectar')}</b><small>{data.googleListo ? t('Se conecta con la cuenta de Google que administra el canal «Acts 29 Latinoamerica».') : t('Falta crear el cliente de Google para YouTube y cargarlo en Cloudflare.')}</small></div>
+				<div class="pg-tx"><b>{t('Canal de YouTube sin conectar')}</b><small>{#if data.googleListo}{t('Se conecta con la cuenta de Google que administra el canal «Acts 29 Latinoamerica».')} {t('Usa los Servicios de API de YouTube: al conectar aceptas las')} <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">{t('Condiciones de YouTube')}</a> {t('y se aplica la')} <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">{t('Política de Privacidad de Google')}</a>.{:else}{t('Falta crear el cliente de Google para YouTube y cargarlo en Cloudflare.')}{/if}</small></div>
 				{#if data.googleListo}<a class="btn" href="/medios/programador/conectar?red=youtube" data-sveltekit-reload>{t('Conectar YouTube')}</a>{/if}
 			{/if}
 		</div>

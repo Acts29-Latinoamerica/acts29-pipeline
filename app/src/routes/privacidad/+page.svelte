@@ -43,6 +43,17 @@
 			<h2>Google services</h2>
 			<p>The app uses Google to sign in and, for the team, Google Drive, Google Sheets and Gmail (to save files of the network, keep the pipeline sheet in sync and create drafts or send the process emails from the team member's own account). The use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener" target="_blank">Google API Services User Data Policy</a>, including the Limited Use requirements. Gmail access is used only when a team member creates or sends an email from the app; messages are not read or stored.</p>
 
+			<h2 id="youtube">YouTube API Services</h2>
+			<p>Pipeline A29 uses the <b>YouTube API Services</b> to upload videos to the official channel of Acts 29 Latin America («Acts 29 Latinoamerica»). By connecting a YouTube channel or using the app's YouTube features, you agree to be bound by the <a href="https://www.youtube.com/t/terms" rel="noopener" target="_blank">YouTube Terms of Service</a>, and the <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Google Privacy Policy</a> applies.</p>
+			<ul>
+				<li><b>What we access:</b> the identity of the connected channel (channels.list) and the upload of videos the team prepared and approved (videos.insert). We do not read or store data from other channels or users, comments, subscribers or analytics.</li>
+				<li><b>What we store:</b> the channel ID and name, an access key to renew the connection (kept in a private database table, never sent to the browser), and the ID and link of each video we uploaded.</li>
+				<li><b>What we share:</b> nothing. The data is only used to publish on the network's own channel.</li>
+				<li><b>How to revoke access:</b> an administrator can disconnect the channel at any time in Media › Scheduler, which deletes the access key immediately. You can also revoke it from your Google account at <a href="https://security.google.com/settings/security/permissions" rel="noopener" target="_blank">security.google.com/settings/security/permissions</a>.</li>
+				<li><b>Deletion:</b> when access is revoked, the access key is deleted immediately. On request, we delete the rest of the stored YouTube data (channel name and links of uploaded videos) within 7 days; write to <a href="mailto:{CONTACTO}">{CONTACTO}</a>.</li>
+			</ul>
+			<p>The app does not use cookies or similar technologies to collect information through the YouTube API Services; it only uses a session cookie to keep team members signed in.</p>
+
 			<h2>Where it is stored and who helps us</h2>
 			<p>The information is stored in <b>Supabase</b> (database, servers in São Paulo, Brazil) and the app is served by <b>Cloudflare</b>. Other services process only what is needed for their task: <b>Google</b> (sign-in, Drive, Sheets, Gmail), <b>Resend</b> (automatic emails), <b>Notion</b> (the team's notes), <b>Geoapify</b> (address search) and <b>Meta</b> and <b>YouTube</b> (publishing on the network's accounts). Assistants used by the team (bots) access the app with their own keys, with limited permissions and every call recorded.</p>
 
@@ -83,6 +94,17 @@
 
 			<h2>Servicios de Google</h2>
 			<p>La app usa Google para entrar y, en el caso del equipo, Google Drive, Google Sheets y Gmail (para guardar archivos de la red, mantener sincronizada la planilla del pipeline y crear borradores o enviar los emails del proceso desde la propia cuenta de quien los envía). El uso y la transferencia de la información que se recibe de las APIs de Google cumplen la <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener" target="_blank">Política de datos de usuario de los servicios de API de Google</a>, incluidos los requisitos de uso limitado. El acceso a Gmail se usa solo cuando alguien del equipo crea o envía un email desde la app; no se leen ni se guardan los mensajes.</p>
+
+			<h2 id="youtube">Servicios de API de YouTube</h2>
+			<p>Pipeline A29 usa los <b>Servicios de API de YouTube</b> para subir videos al canal oficial de Acts 29 América Latina («Acts 29 Latinoamerica»). Al conectar un canal de YouTube o usar las funciones de YouTube de la app, aceptas las <a href="https://www.youtube.com/t/terms" rel="noopener" target="_blank">Condiciones del Servicio de YouTube</a>, y se aplica la <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">Política de Privacidad de Google</a>.</p>
+			<ul>
+				<li><b>A qué accedemos:</b> a la identidad del canal conectado (channels.list) y a la subida de los videos que el equipo preparó y aprobó (videos.insert). No leemos ni guardamos datos de otros canales o usuarios, comentarios, suscriptores ni estadísticas.</li>
+				<li><b>Qué guardamos:</b> el identificador y el nombre del canal, una llave para renovar la conexión (en una tabla privada de la base, que nunca llega al navegador) y el identificador y el enlace de cada video subido.</li>
+				<li><b>Qué compartimos:</b> nada. Los datos solo se usan para publicar en el canal propio de la red.</li>
+				<li><b>Cómo quitar el acceso:</b> un administrador puede desconectar el canal en cualquier momento en Medios › Programador, y la llave se borra al instante. También puedes quitarlo desde tu cuenta de Google en <a href="https://security.google.com/settings/security/permissions" rel="noopener" target="_blank">security.google.com/settings/security/permissions</a>.</li>
+				<li><b>Borrado:</b> cuando se quita el acceso, la llave se borra al instante. Si lo pides, borramos el resto de los datos de YouTube guardados (el nombre del canal y los enlaces de los videos subidos) en un plazo de 7 días; escribe a <a href="mailto:{CONTACTO}">{CONTACTO}</a>.</li>
+			</ul>
+			<p>La app no usa cookies ni tecnologías parecidas para juntar información mediante los Servicios de API de YouTube; solo usa una cookie de sesión para que el equipo siga con su sesión iniciada.</p>
 
 			<h2>Dónde se guarda y quién nos ayuda</h2>
 			<p>La información se guarda en <b>Supabase</b> (base de datos, servidores en São Paulo, Brasil) y la app se publica con <b>Cloudflare</b>. Otros servicios procesan solo lo necesario para su tarea: <b>Google</b> (ingreso, Drive, Sheets, Gmail), <b>Resend</b> (emails automáticos), <b>Notion</b> (notas del equipo), <b>Geoapify</b> (buscador de direcciones) y <b>Meta</b> y <b>YouTube</b> (publicar en las cuentas de la red). Los asistentes que usa el equipo (bots) entran con su propia llave, con permisos limitados, y cada llamada queda registrada.</p>

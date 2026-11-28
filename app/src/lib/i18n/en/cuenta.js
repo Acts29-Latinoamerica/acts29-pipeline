@@ -28,6 +28,9 @@ export default {
 	// entrar
 	'Entrar': 'Sign in',
 	'Política de privacidad': 'Privacy policy',
+	'Términos de servicio': 'Terms of service',
+	'Para publicar en el canal de la red, la app usa los Servicios de API de YouTube.': "To publish on the network's channel, the app uses the YouTube API Services.",
+	'Condiciones de YouTube': 'YouTube Terms of Service',
 	'Pipeline y assessments': 'Pipeline and assessments',
 	'Hola, qué bueno verte': 'Hi, good to see you',
 	'Revisa tu correo.': 'Check your email.',
