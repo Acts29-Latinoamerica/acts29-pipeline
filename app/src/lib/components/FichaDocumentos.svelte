@@ -52,7 +52,7 @@
 
 <div class="docs"><h6>Documentos</h6>
 	{#each conArchivo as d (d.id)}
-		<div class="doc">
+		<div class="fd-doc">
 			<span class="tx"><b>{d.title}</b><small>{TIPOS[/** @type {keyof typeof TIPOS} */ (d.kind)]} · {d.file_name ?? ''}{d.size_bytes ? ` · ${peso(d.size_bytes)}` : ''} · {fmtYear.format(new Date(d.uploaded_at))}</small></span>
 			<button class="btn ghost" onclick={() => abrir(d)}>Ver</button>
 		</div>
@@ -70,9 +70,9 @@
 </div>
 
 <style>
-	.doc { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
-	.doc .tx { flex: 1; min-width: 0; display: grid; font-size: 13.5px; }
-	.doc small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+	.fd-doc { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+	.fd-doc .tx { flex: 1; min-width: 0; display: grid; font-size: 13.5px; }
+	.fd-doc small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 	.empty { font-size: 12.5px; color: var(--muted); font-style: italic; }
 	.subir { display: grid; gap: 8px; margin-top: 10px; }
 	.subir .field { width: 100%; font-size: 16px; }

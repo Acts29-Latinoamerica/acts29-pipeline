@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 	import { goto, invalidateAll } from '$app/navigation';
 	import { ST, ASS_STEPS } from '#lib/catalog.js';
 	import { norm, shortName, initials, fmt } from '#lib/format.js';
@@ -63,7 +63,7 @@
 						<span class="av" style="background:{ST[x.stage]?.hex ?? 'var(--dim)'}"><span style="color:var(--deep)">{initials(x)}</span></span>
 						<span class="tx"><b>{shortName(x)}</b><small>{c ? `${c.deEl ? '' : 'Tú: '}${c.texto}` : `${x.city} · ${x.stage === 'ass' ? ASS_STEPS[(x.assessment_step ?? 1) - 1] : ST[x.stage]?.name}`}</small></span>
 						{#if c?.noLeidos}<span class="nuevo" aria-label="{c.noLeidos} sin leer">{c.noLeidos}</span>{:else if c}<small class="fecha">{fmt.format(new Date(c.ultimo))}</small>{/if}
-						{#if x.user_id}<span class="acc" title="Tiene acceso a la app">●</span>{/if}
+						{#if x.user_id}<span class="vp-acc" title="Tiene acceso a la app">●</span>{/if}
 					</button></li>
 				{:else}<li class="p-sub">No hay personas con ese filtro.</li>{/each}
 			</ul>
@@ -95,7 +95,7 @@
 	.vp-lista .tx small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.nuevo { min-width: 22px; height: 22px; border-radius: 11px; background: var(--gold); color: var(--deep); font-weight: 800; font-size: 12px; display: grid; place-items: center; padding: 0 6px; }
 	.fecha { color: var(--muted); font-size: 11.5px; }
-	.acc { color: var(--ok); font-size: 10px; }
+	.vp-acc { color: var(--ok); font-size: 10px; }
 	.vp-det { display: grid; gap: 16px; align-content: start; min-width: 0; scroll-margin-top: calc(var(--hh, 68px) + 8px); }
 	.vp-det .pl-note { width: 100%; }
 	.vp-cols { display: grid; gap: 18px; align-items: start; }

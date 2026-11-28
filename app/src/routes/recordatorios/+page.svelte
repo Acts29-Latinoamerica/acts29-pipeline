@@ -38,11 +38,11 @@
 		</div>
 	{/if}
 
-	<div class="cols">
+	<div class="rc-cols">
 		<div class="box"><h5>Interruptor</h5>
 			<form method="POST" action="?/ajustes" use:enhance={enviar('ajustes')}>
-				<label class="sw"><input type="checkbox" name="activos" checked={!!e?.activos} onchange={auto} /><span><b>Recordatorios a los plantadores</b><small>{e?.activos ? 'Prendidos: salen solos cada mañana.' : 'Apagados: no le sale nada a ningún plantador.'}</small></span></label>
-				<label class="sw"><input type="checkbox" name="reporte" checked={e?.reporteActivo !== false} onchange={auto} /><span><b>Reporte semanal al equipo</b><small>Los lunes, a todos los administradores.</small></span></label>
+				<label class="rc-sw"><input type="checkbox" name="activos" checked={!!e?.activos} onchange={auto} /><span><b>Recordatorios a los plantadores</b><small>{e?.activos ? 'Prendidos: salen solos cada mañana.' : 'Apagados: no le sale nada a ningún plantador.'}</small></span></label>
+				<label class="rc-sw"><input type="checkbox" name="reporte" checked={e?.reporteActivo !== false} onchange={auto} /><span><b>Reporte semanal al equipo</b><small>Los lunes, a todos los administradores.</small></span></label>
 			</form>
 			<p class="empty-note">Salen desde <b>{data.from}</b>; las respuestas llegan a <b>{data.replyTo}</b>. Solo se avisa cuando la próxima acción le toca al plantador y tiene fecha y email. Nunca dos veces el mismo aviso.</p>
 			<ul class="reglas">{#each Object.entries(data.reglas) as [k, t] (k)}<li><b>{KIND[/** @type {keyof typeof KIND} */ (k)]}:</b> {t}.</li>{/each}</ul>
@@ -80,15 +80,16 @@
 <style>
 	.rc { padding: 20px 16px 96px; display: grid; gap: 16px; max-width: 1100px; margin: 0 auto; }
 	.rc h1 { font-size: 46px; line-height: 1; }
-	.cols { display: grid; gap: 16px; }
+	.rc-cols { display: grid; gap: 16px; align-items: start; }
 	.box { display: grid; gap: 10px; align-content: start; }
 	.falta { border-color: var(--line-2); }
 	.falta ol { padding-left: 20px; font-size: 14px; line-height: 1.7; }
 	.falta code { font-size: 13px; background: rgba(240, 240, 232, .08); padding: 2px 6px; border-radius: 6px; }
-	.sw { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
-	.sw input { width: 20px; height: 20px; accent-color: var(--gold); margin-top: 2px; }
-	.sw span { display: grid; }
-	.sw small { color: var(--muted); font-size: 12.5px; }
+	.rc-sw { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
+	.rc-sw input { width: 20px; height: 20px; accent-color: var(--gold); margin-top: 2px; flex: none; }
+	.rc-sw span { display: grid; gap: 2px; }
+	.rc-sw b { font-size: 14px; }
+	.rc-sw small { color: var(--muted); font-size: 12.5px; }
 	.reglas { padding-left: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 2px; }
 	.fila { display: flex; flex-wrap: wrap; gap: 8px; }
 	.fila-p { display: flex; gap: 10px; align-items: center; justify-content: space-between; text-align: left; padding: 10px 0; border-bottom: 1px solid var(--line); width: 100%; min-height: 48px; }
@@ -100,5 +101,5 @@
 	.link { color: var(--gold-2); text-decoration: underline; font-weight: 700; }
 	.aviso { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(189, 149, 85, .1); font-size: 14px; }
 	.aviso.mal { border-color: rgba(240, 122, 107, .4); background: rgba(240, 122, 107, .08); }
-	@media (min-width: 900px) { .rc { padding: 28px 32px; } .cols { grid-template-columns: 1fr 1fr; } }
+	@media (min-width: 900px) { .rc { padding: 28px 32px; } .rc-cols { grid-template-columns: 1fr 1fr; } }
 </style>
