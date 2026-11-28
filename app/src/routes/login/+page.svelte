@@ -61,12 +61,13 @@
 			</details>
 		{/if}
 
-		<p class="auth-foot">{t('Datos confidenciales de la red. Solo para el equipo de Acts 29 América Latina, evaluadores y plantadores.')}</p>
+		<p class="auth-foot">{t('Datos confidenciales de la red. Solo para el equipo de Acts 29 América Latina, evaluadores y plantadores.')} <a class="auth-priv" href="/privacidad">{t('Política de privacidad')}</a></p>
 		<form class="auth-lang" method="POST" action="?/idioma" use:enhance><input type="hidden" name="lang" value={lang() === 'en' ? 'es' : 'en'} /><button type="submit" lang={lang() === 'en' ? 'es' : 'en'}>{lang() === 'en' ? 'Ver en español' : 'View in English'}</button></form>
 	</section>
 </main>
 
 <style>
+	.auth-priv { color: var(--gold-2); text-decoration: underline; white-space: nowrap; }
 	.auth-lang { margin-top: 10px; text-align: center; }
 	.auth-lang button { background: none; border: 0; color: var(--gold-2); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; min-height: 40px; padding: 8px; }
 </style>

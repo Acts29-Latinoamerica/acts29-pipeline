@@ -27,6 +27,7 @@ export default {
 
 	// entrar
 	'Entrar': 'Sign in',
+	'Política de privacidad': 'Privacy policy',
 	'Pipeline y assessments': 'Pipeline and assessments',
 	'Hola, qué bueno verte': 'Hi, good to see you',
 	'Revisa tu correo.': 'Check your email.',
