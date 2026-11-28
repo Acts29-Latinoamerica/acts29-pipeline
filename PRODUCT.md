@@ -771,7 +771,14 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
     Las evaluaciones se vinculan con la que ya existe, no se duplican. Las fotos quedan enlazadas, no copiadas. Probado con 13 nombres reales de carpetas.
   - Las miniaturas, fotos y videos pasan por la app (`/api/drive/medio/…`): solo los ven quienes tienen acceso a Actividades.
   - **Quién ve Actividades:** administradores, líderes y miembros. Los evaluadores y los plantadores no (decisión por defecto, a confirmar con Facundo).
-- [ ] Conectar el Drive de eventos (Facundo):
+- [x] Drive de eventos conectado (28 nov 2026):
+  - la carpeta es «05 Viajes y eventos», en la unidad compartida «Latam», así que la subida de fotos funciona;
+  - ya está compartida con `pipeline-sheet@…`, y su ID va por defecto en `env.js`;
+  - la primera recorrida encontró **82 carpetas**: 69 listas y 13 para revisar;
+  - tipo nuevo **«Visita a la región»** (decisión de Facundo) para las carpetas que solo dicen mes y país;
+  - las subcarpetas de recibos y gastos no entran a la galería.
+
+  Pasos que se siguieron para conectarlo:
   - habilitar la **Google Drive API** en Google Cloud (proyecto `pipeline-a29-latinoamerica`);
   - compartir la carpeta de eventos con la cuenta de servicio como **Editor**;
   - cargar su ID en Cloudflare como `DRIVE_EVENTOS_ID` y volver a publicar.
