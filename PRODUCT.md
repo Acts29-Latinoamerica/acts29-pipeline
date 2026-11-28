@@ -740,6 +740,25 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - Mensajes, documentos e invitaciones quedan en el historial; un mensaje cuenta como contacto.
   - Probado en la base con un plantador inventado: solo ve su ficha, sus mensajes y lo que se le pidió; no ve «Solo equipo», historial, evaluaciones ni documentos del equipo; no puede escribir como equipo ni editar su ficha.
   - «Mi perfil» ya no aparece para quien está en proceso: es para pastores de iglesias miembro.
+- [x] Recordatorios automáticos (§8) y reporte semanal «Trabados y vencidos» (§10), 28 nov 2026. Se envían con **Resend** (decisión de Facundo). Pantalla en *Gestión › Recordatorios*.
+  - **Cuándo salen:** cada día a las 7:00 de Uruguay; el reloj de Supabase llama a `/api/recordatorios/diario` con el token del Sheet.
+  - **Recordatorio al plantador**, solo si la próxima acción le toca a él, con fecha y email. Hay tres avisos y ninguno se repite para el mismo vencimiento:
+    - faltan 3 días o menos;
+    - ya venció (hasta 7 días después);
+    - sigue vencido (de 8 a 30 días).
+
+    Queda en su historial.
+  - **Reporte semanal:** los lunes va a los administradores, con quién está frenado, hace cuánto, la alerta y a quién le toca. Hay un botón para mandarlo en el momento.
+  - **Interruptor:** los recordatorios arrancan **apagados**. La pantalla muestra lo que saldría hoy y los últimos envíos, y tiene un botón «Mandarme una prueba».
+  - Las fichas de ejemplo nunca reciben nada.
+  - **Remitente:** `avisos@acts29latinos.com`. Las respuestas llegan a americalatina@acts29.com. Los dos se cambian en `RESEND_FROM` y `RESEND_REPLY_TO`.
+  - Probado con datos inventados y un Resend falso. En la base, sin el token nadie lee la lista. Hoy, con los datos reales, solo 2 personas tienen una próxima acción a cargo del plantador.
+  - Lógica en `app/src/lib/server/recordatorios.js`. Para ajustar los días, cambiar `planificar()`.
+- [ ] Configurar Resend (Facundo):
+  - crear la cuenta en resend.com con la cuenta de Google de Acts 29;
+  - verificar el dominio `acts29latinos.com` con los registros DNS en Squarespace;
+  - crear la API key y cargarla en Cloudflare como secreto `RESEND_API_KEY`;
+  - mandarse una prueba y prender el interruptor.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.

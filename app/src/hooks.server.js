@@ -4,7 +4,7 @@ import { sequence } from '@sveltejs/kit/hooks';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/public';
 
 /** Rutas que se ven sin haber entrado */
-const PUBLIC = ['/login', '/auth/', '/configurar', '/api/sheet/semanal']; // la última se protege con su token
+const PUBLIC = ['/login', '/auth/', '/configurar', '/api/sheet/semanal', '/api/recordatorios/diario']; // las dos últimas se protegen con su token
 
 /** @type {import('@sveltejs/kit/hooks').Handle} */
 const supabase = async ({ event, resolve }) => {

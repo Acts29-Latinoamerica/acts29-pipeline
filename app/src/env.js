@@ -36,6 +36,18 @@ export const variables = defineEnvVars({
 		schema: (v) => optional(v) ?? '1ad1a53e-22ab-81aa-bb74-000b97a9dc65',
 		description: 'ID de la fuente de datos de Notion «Partners, Candidates & Aplicants»'
 	},
+	RESEND_API_KEY: {
+		schema: optional,
+		description: 'Clave de Resend para los recordatorios automáticos y el reporte semanal (solo servidor, secreto)'
+	},
+	RESEND_FROM: {
+		schema: (v) => optional(v) ?? 'Acts 29 América Latina <avisos@acts29latinos.com>',
+		description: 'Remitente de los emails automáticos (dominio verificado en Resend)'
+	},
+	RESEND_REPLY_TO: {
+		schema: (v) => optional(v) ?? 'americalatina@acts29.com',
+		description: 'A dónde llegan las respuestas a los emails automáticos'
+	},
 	SHEET_SYNC_TOKEN: {
 		schema: optional,
 		description: 'Token con el que el reloj semanal de Supabase llama a /api/sheet/semanal (el mismo que está en Vault; secreto)'

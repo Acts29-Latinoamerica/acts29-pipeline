@@ -1,0 +1,104 @@
+<script>
+	import { enhance } from '$app/forms';
+	import { openFicha } from '#lib/ui.svelte.js';
+	import { fmtYear } from '#lib/format.js';
+
+	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
+	let { data, form } = $props();
+
+	const e = $derived(/** @type {any} */ (data.ensayo));
+	const KIND = { antes: 'Vence pronto', vencido: 'Vencido', vencido2: 'Sigue vencido', reporte: 'Reporte semanal', prueba: 'Prueba' };
+	const hora = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+	let ocupado = $state('');
+	const enviar = (/** @type {string} */ k) => () => { ocupado = k; return async (/** @type {any} */ { update }) => { await update({ reset: false }); ocupado = ''; }; };
+	/** @param {Event} ev */
+	const auto = (ev) => /** @type {HTMLFormElement} */ (/** @type {HTMLElement} */ (ev.currentTarget).closest('form')).requestSubmit();
+	const D = (/** @type {string} */ s) => new Date(s + 'T12:00:00Z');
+</script>
+
+<svelte:head><title>Recordatorios · Pipeline A29</title></svelte:head>
+
+<section class="view active rc">
+	<div class="eyebrow">Gestión</div>
+	<h1 class="bebas">Recordatorios y reporte semanal</h1>
+	<p class="p-sub">Cada día a las 7:00 (Uruguay) la app revisa quién tiene un paso por vencer o vencido y le manda un recordatorio. Los lunes, el equipo recibe el reporte «Trabados y vencidos».</p>
+
+	{#if form?.error}<p class="aviso mal" role="alert">{form.error}</p>{:else if form?.ok}<p class="aviso" role="status">{form.ok}</p>{/if}
+
+	{#if !data.configurado}
+		<div class="box falta"><h5>Falta configurar el envío</h5>
+			<p>Los emails salen con <b>Resend</b>. Hasta que esté configurado no sale nada (ni recordatorios ni reporte). Pasos:</p>
+			<ol>
+				<li>Crear la cuenta en resend.com con la cuenta de Google de Acts 29 (plan gratis: 3.000 emails por mes).</li>
+				<li>En Resend, <i>Domains › Add domain</i>: <code>acts29latinos.com</code>. Resend muestra unos registros DNS.</li>
+				<li>Cargar esos registros en Squarespace (DNS de acts29latinos.com) y esperar a que Resend lo marque como verificado.</li>
+				<li>En Resend, <i>API Keys › Create</i> con permiso «Sending access». Copiarla.</li>
+				<li>En Cloudflare (proyecto de la app), agregarla como secreto <code>RESEND_API_KEY</code> y volver a publicar.</li>
+			</ol>
+		</div>
+	{/if}
+
+	<div class="cols">
+		<div class="box"><h5>Interruptor</h5>
+			<form method="POST" action="?/ajustes" use:enhance={enviar('ajustes')}>
+				<label class="sw"><input type="checkbox" name="activos" checked={!!e?.activos} onchange={auto} /><span><b>Recordatorios a los plantadores</b><small>{e?.activos ? 'Prendidos: salen solos cada mañana.' : 'Apagados: no le sale nada a ningún plantador.'}</small></span></label>
+				<label class="sw"><input type="checkbox" name="reporte" checked={e?.reporteActivo !== false} onchange={auto} /><span><b>Reporte semanal al equipo</b><small>Los lunes, a todos los administradores.</small></span></label>
+			</form>
+			<p class="empty-note">Salen desde <b>{data.from}</b>; las respuestas llegan a <b>{data.replyTo}</b>. Solo se avisa cuando la próxima acción le toca al plantador y tiene fecha y email. Nunca dos veces el mismo aviso.</p>
+			<ul class="reglas">{#each Object.entries(data.reglas) as [k, t] (k)}<li><b>{KIND[/** @type {keyof typeof KIND} */ (k)]}:</b> {t}.</li>{/each}</ul>
+			<div class="fila">
+				<form method="POST" action="?/prueba" use:enhance={enviar('prueba')}><button class="btn" disabled={!data.configurado || !!ocupado}>{ocupado === 'prueba' ? 'Enviando…' : `Mandarme una prueba (${data.yo})`}</button></form>
+				<form method="POST" action="?/reporte" use:enhance={enviar('reporte')}><button class="btn ghost" disabled={!data.configurado || !!ocupado}>{ocupado === 'reporte' ? 'Enviando…' : 'Enviar el reporte ahora'}</button></form>
+			</div>
+		</div>
+
+		<div class="box"><h5>Lo que saldría hoy · {e?.plan?.length ?? 0}</h5>
+			{#if e?.error}<p class="aviso mal">{e.error}</p>
+			{:else}
+				{#each e.plan as r (r.id + r.kind)}
+					<button type="button" class="fila-p" onclick={() => openFicha(r.id)}>
+						<span><b>{r.nombre}</b><small>«{r.accion}» · {fmtYear.format(D(r.due))}</small></span>
+						<span class="chip {r.kind === 'antes' ? 'soon' : 'late'}">{KIND[/** @type {keyof typeof KIND} */ (r.kind)]}</span>
+					</button>
+				{:else}<p class="empty-note">Hoy no le toca recordatorio a nadie.</p>{/each}
+				{#if e.plan.length && !e.activos}<p class="empty-note">El interruptor está apagado: no se van a enviar.</p>{/if}
+			{/if}
+		</div>
+	</div>
+
+	<div class="box"><h5>Últimos envíos</h5>
+		{#each data.log as l (l.id)}
+			<div class="log">
+				<span class="chip {l.status === 'enviado' ? 'ok' : 'late'}">{l.status === 'enviado' ? 'Enviado' : 'Error'}</span>
+				<span class="tx"><b>{KIND[/** @type {keyof typeof KIND} */ (l.kind)]}{#if l.person} · <button type="button" class="link" onclick={() => openFicha(/** @type {any} */ (l.person).id)}>{/** @type {any} */ (l.person).first_name} {/** @type {any} */ (l.person).last_name}</button>{/if}</b>
+					<small>{hora.format(new Date(l.created_at))} · {l.to_email}{l.status === 'error' && l.detail ? ` · ${l.detail}` : ''}</small></span>
+			</div>
+		{:else}<p class="empty-note">Todavía no salió ningún email automático.</p>{/each}
+	</div>
+</section>
+
+<style>
+	.rc { padding: 20px 16px 96px; display: grid; gap: 16px; max-width: 1100px; margin: 0 auto; }
+	.rc h1 { font-size: 46px; line-height: 1; }
+	.cols { display: grid; gap: 16px; }
+	.box { display: grid; gap: 10px; align-content: start; }
+	.falta { border-color: var(--line-2); }
+	.falta ol { padding-left: 20px; font-size: 14px; line-height: 1.7; }
+	.falta code { font-size: 13px; background: rgba(240, 240, 232, .08); padding: 2px 6px; border-radius: 6px; }
+	.sw { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
+	.sw input { width: 20px; height: 20px; accent-color: var(--gold); margin-top: 2px; }
+	.sw span { display: grid; }
+	.sw small { color: var(--muted); font-size: 12.5px; }
+	.reglas { padding-left: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 2px; }
+	.fila { display: flex; flex-wrap: wrap; gap: 8px; }
+	.fila-p { display: flex; gap: 10px; align-items: center; justify-content: space-between; text-align: left; padding: 10px 0; border-bottom: 1px solid var(--line); width: 100%; min-height: 48px; }
+	.fila-p span:first-child { display: grid; min-width: 0; }
+	.fila-p small { color: var(--muted); font-size: 12px; }
+	.log { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+	.log .tx { display: grid; min-width: 0; font-size: 13.5px; }
+	.log small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+	.link { color: var(--gold-2); text-decoration: underline; font-weight: 700; }
+	.aviso { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(189, 149, 85, .1); font-size: 14px; }
+	.aviso.mal { border-color: rgba(240, 122, 107, .4); background: rgba(240, 122, 107, .08); }
+	@media (min-width: 900px) { .rc { padding: 28px 32px; } .cols { grid-template-columns: 1fr 1fr; } }
+</style>
