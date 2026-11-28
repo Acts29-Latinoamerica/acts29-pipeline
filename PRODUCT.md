@@ -813,7 +813,12 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - **Archivos:** bucket público «publicaciones», porque Instagram los baja desde una dirección pública. Los nombres son aleatorios y solo los administradores suben.
   - **Página de borrado de datos** pública en `/borrar-datos`, para Meta.
   - **Probado:** con un Instagram simulado, 14 pruebas (post, reel con espera, carrusel con video, historia sin texto, rechazo, video trabado, renovación de la llave y cuenta sin conectar).
-  - **Falta (Facundo):** crear el portfolio comercial de Acts 29 y conectarlo a la app de Meta (Meta lo exige para el ingreso de Instagram); cargar en Cloudflare `INSTAGRAM_APP_ID` (variable) e `INSTAGRAM_APP_SECRET` (secreto); registrar la dirección de vuelta `https://app.acts29latinos.com/medios/programador/conectar/vuelta`; y conectar la cuenta. Después: Facebook, YouTube y las herramientas para bots (listar y crear «para revisar»).
+  - **Conectado (28 nov 2026):** Instagram **@acts29.latinoamerica** quedó conectado.
+    - **Método:** la app nueva de Meta usa el «inicio de sesión unificado» (Facebook Login para empresas con la configuración `1500517146471691`). Entrega una llave del portfolio que **no vence**, y la API va por graph.facebook.com.
+    - **Meta:** se creó el portfolio comercial **«Acts 29 America Latina»** (sin verificar; no hace falta para publicar en cuentas propias) y se le asignó la app. Se agregó la cuenta de Instagram como «evaluador de Instagram», porque la app sigue en modo desarrollo.
+    - **Cloudflare:** solo hace falta el secreto `META_APP_SECRET`. `META_APP_ID` y `META_CONFIG_ID` van por defecto en `env.js`.
+    - **Pendiente:** Meta no acepta todavía el link de borrado de datos (`/borrar-datos`), aunque la página funciona; no hace falta en modo desarrollo. Falta subir el ícono de la app.
+  - **Después:** Facebook (americalatina@acts29.com ya tiene acceso a la página «Acts29 Latinoamérica»), YouTube y las herramientas para bots (listar y crear «para revisar»).
 - [x] Mi perfil (28 nov 2026, §6.2), para los pastores de iglesias miembro (establecidas y Cohort 2) con cuenta vinculada:
   - **Qué editan:** sus datos (nombre, WhatsApp, nacimiento, dirección), su familia (esposa con email y teléfono, e hijos que se agregan y quitan), su iglesia (nombre, ciudad, teléfono, web, horario, asistencia, ancianos y dirección con el buscador) y las redes (las suyas y las de la iglesia). País y región los define el equipo.
   - Si comparte la iglesia con otros pastores, lo avisa: los datos de la iglesia son de todos.
