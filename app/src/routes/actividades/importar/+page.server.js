@@ -66,6 +66,24 @@ export const actions = {
 		const r = await locals.supabase.from('drive_import_items').update({ status: f.get('volver') ? 'revisar' : 'ignorada' }).eq('id', Number(f.get('id')));
 		return r.error ? fail(400, { error: r.error.message }) : { ok: '' };
 	},
+	// Quita de la galería (no del Drive) las fotos importadas que no estén en una subcarpeta permitida:
+	// por ejemplo, imágenes dentro de «Formularios Confidenciales» o «Reportes».
+	limpiar: async ({ locals }) => {
+		const db = locals.supabase;
+		const { data: acts } = await db.from('activities').select('id, drive_folder_id').eq('source', 'drive').not('drive_folder_id', 'is', null);
+		if (!acts?.length) return { ok: 'No hay actividades importadas.' };
+		try {
+			const permitidos = await mediosDe(acts.map((a) => /** @type {string} */ (a.drive_folder_id)));
+			const { data: medios } = await db.from('activity_media').select('id, activity_id, drive_file_id').in('activity_id', acts.map((a) => a.id));
+			const ok = new Map(acts.map((a) => [a.id, new Set((permitidos[/** @type {string} */ (a.drive_folder_id)] ?? []).map((f) => f.id))]));
+			const quitar = (medios ?? []).filter((m) => !ok.get(m.activity_id)?.has(m.drive_file_id)).map((m) => m.id);
+			if (quitar.length) {
+				const r = await db.from('activity_media').delete().in('id', quitar);
+				if (r.error) return fail(400, { error: r.error.message });
+			}
+			return { ok: quitar.length ? `Se quitaron de la galería ${quitar.length} archivos que estaban en carpetas privadas o de gastos (siguen en el Drive).` : `Revisadas ${medios?.length ?? 0} fotos y videos: ninguno venía de carpetas privadas.` };
+		} catch (e) { return fail(400, { error: /** @type {Error} */ (e).message }); }
+	},
 	importar: async ({ locals, request }) => {
 		const ids = (await request.formData()).getAll('ids').map(Number).filter(Boolean);
 		const db = locals.supabase;

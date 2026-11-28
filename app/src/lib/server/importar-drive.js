@@ -6,7 +6,9 @@ import { listar, listarVarios, esCarpeta, esMedio } from './drive.js';
 import { leerCarpeta } from '#lib/actividades.js';
 
 const SALTEAR = /documentos de viaje|template|plantilla/i;
-const NO_GALERIA = /recibo|factura|comprobante|gasto|presupuesto|boleto|pasaje|document/i;
+// Subcarpetas que NO van a la galería (la ven los miembros de la red): gastos y, sobre todo, material
+// confidencial de las evaluaciones (formularios, reportes, archivos para evaluadores).
+export const NO_GALERIA = /recibo|factura|comprobante|gasto|presupuesto|boleto|pasaje|document|confidencial|formulario|reporte|informe|evaluador|privad|interno|horario/i;
 const anioDe = (/** @type {string} */ s) => { const m = s.match(/\b(20\d{2})\b/); return m ? +m[1] : null; };
 
 /**

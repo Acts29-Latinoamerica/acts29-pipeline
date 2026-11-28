@@ -41,7 +41,9 @@
 			<div class="barra">
 				<form method="POST" action="?/escanear" use:enhance={enviar('escanear')}><button class="btn" disabled={!!ocupado}>{ocupado === 'escanear' ? 'Recorriendo el Drive…' : data.items.length ? 'Volver a recorrer el Drive' : 'Recorrer el Drive'}</button></form>
 				{#if data.raiz}<a class="btn ghost" href={data.raiz} target="_blank" rel="noopener">Abrir la carpeta de eventos</a>{/if}
+				{#if grupos.importada.length}<form method="POST" action="?/limpiar" use:enhance={enviar('limpiar')}><button class="btn ghost" disabled={!!ocupado}>{ocupado === 'limpiar' ? 'Revisando…' : 'Revisar fotos de carpetas privadas'}</button></form>{/if}
 			</div>
+			<p class="empty-note">No se importan las subcarpetas de gastos (recibos, facturas) ni el material confidencial de las evaluaciones (formularios, reportes, archivos para evaluadores): las fotos de Actividades las ven los miembros de la red.</p>
 		{/if}
 
 		{#if data.items.length}
