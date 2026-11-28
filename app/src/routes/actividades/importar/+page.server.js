@@ -36,7 +36,7 @@ export const actions = {
 			const prev = new Map((previas ?? []).map((x) => [x.drive_folder_id, x]));
 			const act = encontradas.filter((x) => prev.has(x.drive_folder_id)).map((e) => {
 				const p = /** @type {any} */ (prev.get(e.drive_folder_id));
-				return { ...e, status: p.status, parsed: p.parsed?.editado ? p.parsed : e.parsed, scanned_at: new Date().toISOString() };
+				return { ...e, status: p.parsed?.editado ? p.status : e.status, parsed: p.parsed?.editado ? p.parsed : e.parsed, scanned_at: new Date().toISOString() };
 			});
 			if (act.length) {
 				const r = await locals.supabase.from('drive_import_items').upsert(act, { onConflict: 'drive_folder_id' });
