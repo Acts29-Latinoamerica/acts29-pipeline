@@ -113,6 +113,15 @@
 	let guardando = $state(false);
 	let emailAbierto = $state(false);
 	let chatAbierto = $state(false);
+	let invitando = $state(false);
+	async function invitar() {
+		invitando = true;
+		const { data: r, error } = await sb().rpc('invitar_plantador', { p_person: p.id });
+		invitando = false;
+		if (error) { toast(error.message); return; }
+		toast(r === 'vinculada' ? 'Listo: ya tiene acceso con su cuenta.' : `Invitación creada para ${p.email}. Mándale el email «Tu acceso a la app».`);
+		await load(p.id);
+	}
 	let cuenta = $state('');
 	$effect(() => { id; emailAbierto = false; chatAbierto = false; });
 	onMount(() => { sb().auth.getUser().then(({ data: u }) => (cuenta = u.user?.email ?? '')); });
@@ -319,6 +328,11 @@
 							{#if p.stage}<a class="btn ghost" href="/plantador?id={p.id}">Lo que ve en la app</a>{/if}
 							<a class="btn ghost" href={LINKS.agenda} target="_blank" rel="noopener">Agenda de llamadas</a>
 						</div>
+						<div class="acceso">
+							{#if p.user_id}<span class="chip apg">Tiene acceso a la app</span>
+							{:else if p.email}<button class="btn ghost" disabled={invitando} onclick={invitar}>{invitando ? 'Invitando…' : 'Invitar a la app'}</button><small>{!p.stage || p.stage === 'c2' ? 'Entra a «Mi perfil» para actualizar sus datos y los de su iglesia.' : 'Entra a su vista de plantador.'} Después mándale el email «Tu acceso a la app».</small>
+							{:else}<small>Sin email: no se lo puede invitar a la app.</small>{/if}
+						</div>
 						{#if emailAbierto}<FichaEmail {p} onCambio={() => load(p.id)} onCerrar={() => (emailAbierto = false)} />{/if}
 						{#if chatAbierto}
 							<div class="chat">
@@ -370,5 +384,7 @@
 	.dash-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 	.dash-form { display: grid; gap: 10px; margin-top: 12px; }
 	.dash-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+	.acceso { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+	.acceso small { font-size: 12px; color: var(--muted); flex: 1 1 200px; }
 	.chat { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
 </style>

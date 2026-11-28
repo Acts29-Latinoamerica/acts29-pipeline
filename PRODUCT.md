@@ -805,6 +805,13 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - **Publicaciones en las redes:** el formulario «Historias de la red» insertado, con los botones para abrirlo y copiar el link.
   - **Programador de publicaciones:** por ahora una pantalla que explica lo que falta: cuenta profesional de Instagram vinculada, app de Meta con su revisión, política de privacidad y auditoría de YouTube.
 - [ ] Programador de publicaciones (§9e): construirlo cuando esté encaminada la revisión de Meta. Mientras tanto, la alternativa es que publique OpenBot.
+- [x] Mi perfil (28 nov 2026, §6.2), para los pastores de iglesias miembro (establecidas y Cohort 2) con cuenta vinculada:
+  - **Qué editan:** sus datos (nombre, WhatsApp, nacimiento, dirección), su familia (esposa con email y teléfono, e hijos que se agregan y quitan), su iglesia (nombre, ciudad, teléfono, web, horario, asistencia, ancianos y dirección con el buscador) y las redes (las suyas y las de la iglesia). País y región los define el equipo.
+  - Si comparte la iglesia con otros pastores, lo avisa: los datos de la iglesia son de todos.
+  - **Al guardar:** se aplica directo, queda en el historial con los campos que cambiaron y el coordinador recibe un email (Resend). Llega a Notion en la próxima sincronización, porque cambió solo en la app.
+  - La barra «Descartar / Guardar cambios» queda siempre visible, arriba del menú en el celular.
+  - **Invitar:** «Invitar a la app» en la ficha (Acciones) da el rol que corresponde: miembro a los pastores de iglesias miembro y plantador a quien está en proceso.
+  - Probado en la base con un pastor inventado: rol miembro; registra solo lo que cambió (guardar dos veces lo mismo no deja nada); no puede cambiar su etapa ni la región de su iglesia, ni ver otras fichas.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.
