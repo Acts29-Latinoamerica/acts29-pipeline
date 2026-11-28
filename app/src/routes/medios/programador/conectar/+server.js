@@ -11,5 +11,6 @@ export async function GET({ locals, url, cookies }) {
 	if (!META_APP_ID || !META_CONFIG_ID || !META_APP_SECRET) redirect(303, '/medios/programador?aviso=falta-app');
 	const estado = crypto.randomUUID();
 	cookies.set('ig_estado', estado, { path: '/medios/programador', httpOnly: true, secure: url.protocol === 'https:', sameSite: 'lax', maxAge: 900 });
-	redirect(303, linkIngreso({ appId: META_APP_ID, configId: META_CONFIG_ID, vuelta: `${url.origin}/medios/programador/conectar/vuelta`, estado }));
+	// solo se permite salir hacia el ingreso de Meta
+	redirect(303, linkIngreso({ appId: META_APP_ID, configId: META_CONFIG_ID, vuelta: `${url.origin}/medios/programador/conectar/vuelta`, estado }), { external: ['https://www.facebook.com'] });
 }
