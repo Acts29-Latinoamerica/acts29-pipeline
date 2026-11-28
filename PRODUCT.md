@@ -832,6 +832,16 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
     - **Pedido de acceso:** el 28 nov 2026 se pidió acceso compartido desde el portfolio «Acts 29 America Latina», solo para contenido y estadísticas. Queda pendiente hasta que alguien que administre la página lo acepte.
     - **Cuando lo acepten:** en el portfolio, *Páginas › Acts29 Latinoamérica › Asignar personas*, dar a Facundo acceso a contenido. Después, «Conectar Facebook» en el programador.
   - **Después:** YouTube.
+- [x] Programador, tercera parte: **YouTube** (28 nov 2026).
+  - **Qué hace:** una publicación tipo «Reel» (un video) se puede marcar también para YouTube. Título: la primera línea del texto (hasta 100 caracteres). Descripción: el resto. Categoría «Organizaciones sin fines de lucro», público y no dirigido a niños.
+  - **Conexión:** canal **Acts 29 Latinoamerica** (`UCFBdCmkrVuE4Rq0E42fC0jA`, cuenta de marca de americalatina@acts29.com), conectado el 28 nov 2026. Se guarda la llave de renovación de Google, que no vence.
+  - **Google Cloud (`pipeline-a29-latinoamerica`):**
+    - API de YouTube activada;
+    - cliente OAuth «Pipeline A29 - YouTube»: el identificador va por defecto en `env.js` y la clave está en Cloudflare como `YOUTUBE_CLIENT_SECRET`;
+    - permisos `youtube.upload` y `youtube.readonly` declarados;
+    - proyecto pasado **a producción** (la conexión ya no vence cada 7 días). Al conectar, Google muestra «app no verificada», con un tope de 100 usuarios.
+  - **Probado:** con un Google simulado, 7 pruebas.
+  - **Falta (Facundo):** enviar el pedido de **auditoría de la API de YouTube** (borrador en `AUDITORIA-YOUTUBE.md`). Hasta que la aprueben, YouTube deja los videos subidos por la app en **privado**, y hay que hacerlos públicos a mano en YouTube Studio.
 - [x] Herramientas de los bots para el programador (28 nov 2026). Ahora son 10:
   - **`listar_publicaciones`** (lectura): la cola y lo publicado, con filtros por estado, red y fechas.
   - **`crear_publicacion`** (escritura):
