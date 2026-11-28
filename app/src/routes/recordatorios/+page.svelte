@@ -18,7 +18,7 @@
 
 <svelte:head><title>Recordatorios · Pipeline A29</title></svelte:head>
 
-<section class="view active rc">
+<section class="view scroll active rc">
 	<div class="eyebrow">Gestión</div>
 	<h1 class="bebas">Recordatorios y reporte semanal</h1>
 	<p class="p-sub">Cada día a las 7:00 (Uruguay) la app revisa quién tiene un paso por vencer o vencido y le manda un recordatorio. Los lunes, el equipo recibe el reporte «Trabados y vencidos».</p>

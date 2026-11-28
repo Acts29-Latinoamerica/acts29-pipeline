@@ -786,6 +786,19 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - cargar su ID en Cloudflare como `DRIVE_EVENTOS_ID` y volver a publicar.
 
   **Ojo:** para subir fotos desde la app, la carpeta tiene que estar en una **unidad compartida**, porque Google no deja que una cuenta de servicio guarde archivos en «Mi unidad» de una persona. Leer e importar funciona igual.
+- [x] Presupuesto por región (28 nov 2026, §9c, entrega 8), con el diseño de la maqueta:
+  - total de la red y una tarjeta por región, con lo disponible y una barra que cambia de color cerca del límite o si se pasa;
+  - «En qué se gastó» por categoría, para la red o para una región;
+  - gastos por evento, con lo que le quedó a la región después y el aviso si falta algún recibo;
+  - un año por vez.
+  - **Registrar gasto:** región, evento o «gasto general», categoría, monto en USD, fecha, detalle y recibo (foto o PDF, en el almacenamiento privado «recibos», con una carpeta por región). Se ve quién lo cargó.
+  - **Líderes:** ven y registran solo en su región; el monto anual lo fijan los administradores. Probado en la base con un líder inventado: no puede registrar en otra región ni cambiar su presupuesto.
+  - Todavía no hay montos cargados: el presupuesto de cada año lo carga un administrador con «Editar presupuesto anual».
+- [x] Reporte anual (28 nov 2026, §9d):
+  - nuevos contactos, pipeline por etapa y por región, evaluaciones presenciales con evaluados y recomendados, nuevas iglesias miembro con sus pastores, actividades (por mes, tipo y región, con fotos) y presupuesto asignado y gastado;
+  - se elige el año y se descarga en **PDF en español o en inglés**, con etapas, regiones, tipos, fechas y montos traducidos;
+  - mientras no se guarde el cierre de cada año, el pipeline muestra el estado actual.
+- [x] Arreglo (28 nov 2026): las pantallas nuevas (Actividades, Importar, Vista del plantador, Recordatorios, Presupuesto y Reporte) no se desplazaban hacia abajo cuando eran más largas que la pantalla. Ahora todas usan `view scroll`.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.

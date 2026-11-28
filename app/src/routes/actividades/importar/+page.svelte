@@ -20,7 +20,7 @@
 
 <svelte:head><title>Importar desde Drive · Actividades</title></svelte:head>
 
-<section class="view active">
+<section class="view scroll active">
 	<div class="pv im">
 		<a class="volver" href="/actividades">← Actividades</a>
 		<div class="eyebrow">Actividades</div>

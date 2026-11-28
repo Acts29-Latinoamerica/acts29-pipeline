@@ -40,7 +40,7 @@
 	<div class="ph" style="--h:{(Math.abs(a.id) * 47) % 360}">{#if p}<img src="/api/drive/medio/{encodeURIComponent(p.drive_file_id)}?tam=500" alt="" loading="lazy" />{:else}<svg class="cam" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="4" /></svg>{/if}</div>
 {/snippet}
 
-<section class="view active">
+<section class="view scroll active">
 	<div class="pv">
 		<div class="pv-head">
 			<div><div class="eyebrow">Red</div><h1 class="bebas">Actividades</h1></div>

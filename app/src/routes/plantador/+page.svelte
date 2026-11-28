@@ -39,17 +39,17 @@
 <svelte:head><title>Vista del plantador · Pipeline A29</title></svelte:head>
 
 {#if data.modo === 'sin-ficha'}
-	<section class="view active pl">
+	<section class="view scroll active pl">
 		<div class="pcard" style="width:min(520px,100%)"><h5>Tu cuenta</h5>
 			<p style="font-size:14.5px;line-height:1.6">Entraste como <b>{data.cuenta}</b>, pero tu cuenta todavía no está vinculada a tu proceso. Escríbele al coordinador y avísale con qué email entraste.</p>
 		</div>
 	</section>
 {:else if data.modo === 'propio'}
-	<section class="view active pl">
+	<section class="view scroll active pl">
 		{#if p}<VistaPlantador {p} forms={data.forms} docs={data.docs} cuenta={data.cuenta} onCambio={() => invalidateAll()} />{/if}
 	</section>
 {:else}
-	<section class="view active vp">
+	<section class="view scroll active vp">
 		<aside class="vp-lista">
 			<div class="eyebrow">Pipeline</div>
 			<h1 class="bebas">Vista del plantador</h1>
