@@ -74,14 +74,22 @@ export const actions = {
 		if (!acts?.length) return { ok: 'No hay actividades importadas.' };
 		try {
 			const permitidos = await mediosDe(acts.map((a) => /** @type {string} */ (a.drive_folder_id)));
-			const { data: medios } = await db.from('activity_media').select('id, activity_id, drive_file_id').in('activity_id', acts.map((a) => a.id));
+			// la base devuelve hasta 1000 filas por consulta: se lee por páginas
+			/** @type {{ id: number, activity_id: number, drive_file_id: string }[]} */
+			const medios = [];
+			for (let i = 0; ; i += 1000) {
+				const { data: pag, error: e } = await db.from('activity_media').select('id, activity_id, drive_file_id').in('activity_id', acts.map((a) => a.id)).order('id').range(i, i + 999);
+				if (e) return fail(400, { error: e.message });
+				medios.push(...(pag ?? []));
+				if (!pag || pag.length < 1000) break;
+			}
 			const ok = new Map(acts.map((a) => [a.id, new Set((permitidos[/** @type {string} */ (a.drive_folder_id)] ?? []).map((f) => f.id))]));
-			const quitar = (medios ?? []).filter((m) => !ok.get(m.activity_id)?.has(m.drive_file_id)).map((m) => m.id);
-			if (quitar.length) {
-				const r = await db.from('activity_media').delete().in('id', quitar);
+			const quitar = medios.filter((m) => !ok.get(m.activity_id)?.has(m.drive_file_id)).map((m) => m.id);
+			for (let i = 0; i < quitar.length; i += 200) {
+				const r = await db.from('activity_media').delete().in('id', quitar.slice(i, i + 200));
 				if (r.error) return fail(400, { error: r.error.message });
 			}
-			return { ok: quitar.length ? `Se quitaron de la galería ${quitar.length} archivos que estaban en carpetas privadas o de gastos (siguen en el Drive).` : `Revisadas ${medios?.length ?? 0} fotos y videos: ninguno venía de carpetas privadas.` };
+			return { ok: quitar.length ? `Se quitaron de la galería ${quitar.length} archivos que estaban en carpetas privadas o de gastos (siguen en el Drive).` : `Revisadas ${medios.length} fotos y videos: ninguno venía de carpetas privadas.` };
 		} catch (e) { return fail(400, { error: /** @type {Error} */ (e).message }); }
 	},
 	importar: async ({ locals, request }) => {
