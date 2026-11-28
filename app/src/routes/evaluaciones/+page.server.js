@@ -80,6 +80,60 @@ export const actions = {
 		if (r.error) return fail(400, { error: r.error.message });
 		redirect(303, `/evaluaciones?id=${r.data.id}`);
 	},
+	// §9: el asistente crea todo junto: la evaluación como borrador, sus aplicantes, evaluadores
+	// (invitados con rol de evaluador si todavía no tienen cuenta) y la logística elegida.
+	asistente: async ({ locals, request }) => {
+		const db = locals.supabase;
+		/** @type {any} */ let d;
+		try { d = JSON.parse(String((await request.formData()).get('datos'))); } catch { return fail(400, { error: 'Datos inválidos.' }); }
+		const country = String(d.country ?? '');
+		const region_id = COUNTRY_REGION[/** @type {keyof typeof COUNTRY_REGION} */ (country)];
+		const city = String(d.city ?? '').trim().slice(0, 80);
+		const fecha = (/** @type {any} */ v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null);
+		const start_date = fecha(d.start_date), end_date = fecha(d.end_date) ?? start_date;
+		if (!region_id || !city || !start_date || !end_date) return fail(400, { error: 'Faltan el país, la ciudad o las fechas.' });
+		if (end_date < start_date) return fail(400, { error: 'La fecha de cierre no puede ser anterior a la de inicio.' });
+		const venue_type = ['church', 'hotel', 'rented', 'retreat_center', 'other'].includes(d.venue_type) ? d.venue_type : null;
+		const venue_name = String(d.venue_name ?? '').trim().slice(0, 200) || null;
+		const logistica = (Array.isArray(d.logistica) ? d.logistica : []).map((/** @type {any} */ n) => String(n).trim().slice(0, 80)).filter(Boolean).slice(0, 30)
+			.map((/** @type {string} */ n) => ({ n, estado: 'pendiente', detalle: '' }));
+		const checklist = [['Aplicantes con formularios terminados', false], ['Fecha', true], ['Lugar', false], ['Comunicación con evaluadores', false], ['Comunicación con aplicantes', false], ['Reporte y condiciones', false]]
+			.map(([t, hecho]) => ({ t, hecho }));
+		const ins = await db.from('assessment_events').insert({
+			city, country, region_id, start_date, end_date, status: 'draft', venue_type: venue_name ? venue_type : null, venue_name,
+			venue_address: String(d.venue_address ?? '').trim().slice(0, 200) || null, logistica, checklist,
+			notes: 'Creada con el asistente.'
+		}).select('id').single();
+		if (ins.error) return fail(400, { error: ins.error.message });
+		const id = ins.data.id;
+		try {
+			const personas = [...new Set((Array.isArray(d.applicants) ? d.applicants : []).map(Number).filter(Boolean))].slice(0, 60);
+			if (personas.length) {
+				const r = await db.from('assessment_event_applicants').insert(personas.map((person_id) => ({ event_id: id, person_id })));
+				if (r.error) throw r.error;
+			}
+			const evs = (Array.isArray(d.evaluators) ? d.evaluators : []).slice(0, 20).map((/** @type {any} */ v) => ({
+				event_id: id, name: String(v?.name ?? '').trim().slice(0, 120), email: (String(v?.email ?? '').trim().toLowerCase().slice(0, 160)) || null
+			})).filter((/** @type {any} */ v) => v.name);
+			if (evs.length) {
+				const r = await db.from('assessment_event_evaluators').insert(evs);
+				if (r.error) throw r.error;
+				// §3: los evaluadores necesitan acceso. Quien todavía no tiene cuenta queda invitado:
+				// al entrar con ese email recibe el rol de evaluador.
+				const emails = evs.map((/** @type {any} */ v) => v.email).filter(Boolean);
+				if (emails.length) {
+					const { data: ya } = await db.from('profiles').select('email').in('email', emails);
+					const conCuenta = new Set((ya ?? []).map((/** @type {any} */ x) => x.email));
+					const nuevos = emails.filter((/** @type {string} */ e) => !conCuenta.has(e));
+					if (nuevos.length) await db.from('role_invites').upsert(nuevos.map((/** @type {string} */ email) => ({ email, role: 'evaluator' })), { onConflict: 'email,role,region_id', ignoreDuplicates: true });
+				}
+			}
+		} catch (e) {
+			await db.from('assessment_events').delete().eq('id', id);
+			return fail(400, { error: /** @type {any} */ (e)?.message ?? 'No se pudo completar.' });
+		}
+		redirect(303, `/evaluaciones?id=${id}`);
+	},
 	check: async ({ locals, request }) => {
 		const f = await request.formData();
 		const e = await evento(locals, num(f.get('id')));

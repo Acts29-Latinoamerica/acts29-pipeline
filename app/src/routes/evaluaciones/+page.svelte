@@ -9,6 +9,7 @@
 	import { armarPaquete, PROGRAMA, LUGAR } from '#lib/paquete.js';
 	import { PLANTILLAS, sugerida, primerNombre, linkGmail } from '#lib/emails.js';
 	import { firmaLang } from '#lib/emails-ficha.js';
+	import AsistenteEvaluacion from '#lib/components/AsistenteEvaluacion.svelte';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -47,6 +48,7 @@
 	const sumables = $derived(data.candidatos.filter((p) => !enLista.has(p.id) && (ev?.status === 'done' || p.stage === 'ass')));
 
 	let modo = $state(/** @type {''|'editar'|'nueva'|'logistica'|'email'} */ (''));
+	let asistente = $state(false);
 	/** @type {{ n: string, estado: string, detalle: string }[]} */
 	let logi = $state([]);
 	$effect(() => { if (modo === 'logistica' && ev) logi = ev.logistica.map((/** @type {any} */ x) => ({ ...x })); });
@@ -178,12 +180,19 @@
 
 <svelte:head><title>Evaluaciones presenciales · Pipeline A29</title></svelte:head>
 
+{#if asistente}
+	<AsistenteEvaluacion hoy={data.hoy} nombre={(data.yo.name ?? '').split(' ')[0]} candidatos={data.candidatos} eventos={data.eventos} conAcceso={data.conAcceso} onCerrar={() => (asistente = false)} />
+{/if}
+
 <section class="view active ev-view">
 	<div class="ev">
 		<div class="ev-list">
 			<div class="eyebrow">Assessment</div>
 			<h1 class="bebas">Evaluaciones presenciales</h1>
-			{#if data.admin}<button class="btn new-eval" type="button" onclick={() => (modo = 'nueva')}>＋ Organizar nueva evaluación presencial</button>{/if}
+			{#if data.admin}
+				<button class="btn new-eval" type="button" onclick={() => (asistente = true)}>＋ Organizar nueva evaluación presencial</button>
+				<button class="link chico cargar-mano" type="button" onclick={() => (modo = 'nueva')}>O cargarla a mano (por ejemplo, una ya realizada)</button>
+			{/if}
 			<div class="ev-group">Próximas</div>
 			{#each proximas as e (e.id)}{@render tarjeta(e)}{:else}<p class="p-sub">No hay evaluaciones planificadas.</p>{/each}
 			<div class="ev-group">Realizadas</div>
@@ -449,6 +458,7 @@
 	.mini-sel { width: auto; padding: 6px 8px; font-size: 12px; }
 	.link { color: var(--gold-2); text-decoration: underline; text-underline-offset: 3px; font: inherit; }
 	.link.chico { font-size: 12.5px; color: var(--muted); }
+	.cargar-mano { display: block; margin: -12px 0 18px; min-height: 34px; text-decoration: underline; }
 	.span2 { grid-column: 1 / -1; }
 	.checks form { display: contents; }
 	.tpls { display: flex; flex-wrap: wrap; gap: 6px; }

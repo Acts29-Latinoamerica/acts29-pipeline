@@ -707,7 +707,15 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - Igual que en Evaluaciones: borrador en Gmail, «Enviar ahora» con confirmación, «Abrir en Gmail» o «Marcar como enviado». Queda en el historial de la ficha y, si se envió, cuenta como contacto. Las plantillas sugeridas según la etapa aparecen primero.
   - Las 5 plantillas de Evaluaciones también tienen versión en inglés.
   - Mientras no existan los mensajes dentro de la app, las plantillas piden responder por email (no por la caja de comentarios de la plataforma vieja).
-- [ ] Asistente guiado para organizar una nueva evaluación presencial (§9).
+- [x] Asistente guiado para organizar una nueva evaluación presencial (28 nov 2026, §9, solo admin): botón «Organizar nueva evaluación presencial», con el diseño de la maqueta (`app/src/lib/components/AsistenteEvaluacion.svelte`). Sin IA.
+  - Pregunta subregión, ciudad, fechas, lugar, aplicantes, evaluadores y logística:
+    - **Ciudad:** sugiere las ciudades de evaluaciones anteriores de la región y las del catálogo.
+    - **Fechas:** sugiere jueves y viernes a 5, 6 y 7 meses, o fechas exactas en el calendario.
+    - **Aplicantes:** marca los que están en «Pronto para evaluación presencial» y pone primero los de la región.
+    - **Evaluadores:** lista a quienes ya fueron evaluadores (y si tienen acceso a la app), y se pueden agregar otros con su email.
+  - Muestra un resumen con el cronograma y los avisos (menos de 4 meses, menos de 3 evaluadores, quiénes no tienen acceso o lugar sin definir) y la crea como **borrador**, con aplicantes, evaluadores, logística y checklist.
+  - Los evaluadores nuevos con email quedan **invitados con el rol de evaluador**: entran a la app con ese email. A los que no tienen email hay que invitarlos a mano.
+  - El formulario anterior sigue como «O cargarla a mano» (sirve para cargar evaluaciones ya realizadas).
 - [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.
