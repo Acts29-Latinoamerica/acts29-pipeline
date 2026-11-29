@@ -13,6 +13,8 @@ export async function load({ locals, parent, url }) {
 	const anio = url.searchParams.get('anio') ?? 'all';
 	const aptas = url.searchParams.get('aptas') === '1';
 	const pagina = Math.max(1, Number(url.searchParams.get('pagina')) || 1);
+	// 'all' todo, 'act' solo actividades, o el nombre de una colección del banco general
+	const grupo = url.searchParams.get('grupo') ?? 'all';
 
 	// actividades (con el filtro) en orden de fecha; después sus fotos (sin videos), por páginas de la base
 	let q = db.from('activities').select('id, name, region_id, city, country, start_date').order('start_date', { ascending: false });
@@ -34,11 +36,23 @@ export async function load({ locals, parent, url }) {
 		if (!pag || pag.length < 1000) break;
 	}
 	fotos.sort((a, b) => /** @type {number} */ (orden.get(a.activity_id)) - /** @type {number} */ (orden.get(b.activity_id)) || a.id - b.id);
+	// banco general: fotos que no son de una actividad (stock, iglesias de la red…), agrupadas por colección.
+	// No tienen región ni fecha: se muestran sin esos filtros, o al elegir su colección.
+	const { data: cols } = await db.from('activity_media').select('coleccion').not('coleccion', 'is', null);
+	const colecciones = [...new Set((cols ?? []).map((c) => /** @type {string} */ (c.coleccion)))].sort();
+	let lista_fotos = fotos;
+	if (grupo !== 'act' && (grupo !== 'all' || (region === 'all' && anio === 'all'))) {
+		let g = db.from('activity_media').select('id, drive_file_id, name, apta_redes, activity_id, coleccion').eq('kind', 'img').not('coleccion', 'is', null).order('coleccion').order('id');
+		if (grupo !== 'all') g = g.eq('coleccion', grupo);
+		if (aptas) g = g.eq('apta_redes', true);
+		const { data: gen } = await g;
+		lista_fotos = grupo === 'all' ? [...fotos, ...(gen ?? [])] : (gen ?? []);
+	}
 	const porId = new Map(lista.map((a) => [a.id, a]));
 	return {
-		fotos: fotos.slice(0, pagina * POR_PAGINA).map((f) => ({ ...f, act: porId.get(f.activity_id) })),
-		total: fotos.length, aptasTotal: fotos.filter((f) => f.apta_redes).length,
-		filtros: { region, anio, aptas, pagina },
+		fotos: lista_fotos.slice(0, pagina * POR_PAGINA).map((f) => ({ ...f, act: porId.get(f.activity_id) })),
+		total: lista_fotos.length, aptasTotal: lista_fotos.filter((f) => f.apta_redes).length,
+		filtros: { region, anio, aptas, pagina, grupo }, colecciones,
 		anios: [...new Set((todas ?? []).map((a) => a.start_date.slice(0, 4)))].sort().reverse(),
 		canva: /** @type {{ nombre: string, url: string }[]} */ (/** @type {any} */ (ajuste)?.value?.plantillas ?? []),
 		admin: caps.admin

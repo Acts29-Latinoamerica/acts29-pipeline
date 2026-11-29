@@ -88,15 +88,16 @@
 			<div class="pv-tools" style="margin:0 0 16px">
 				<select class="field" aria-label={t('Región')} value={data.filtros.region} onchange={(e) => ir({ region: /** @type {HTMLSelectElement} */ (e.currentTarget).value, pagina: null })}><option value="all">{t('Todas las regiones')}</option>{#each REGIONS as r (r.id)}<option value={r.id}>{t(r.name)}</option>{/each}</select>
 				<select class="field" aria-label={t('Año')} value={data.filtros.anio} onchange={(e) => ir({ anio: /** @type {HTMLSelectElement} */ (e.currentTarget).value, pagina: null })}><option value="all">{t('Todos los años')}</option>{#each data.anios as y (y)}<option value={y}>{y}</option>{/each}</select>
+				{#if data.colecciones.length}<select class="field" aria-label={t('Grupo de fotos')} value={data.filtros.grupo} onchange={(e) => ir({ grupo: /** @type {HTMLSelectElement} */ (e.currentTarget).value, pagina: null })}><option value="all">{t('Todas las fotos')}</option><option value="act">{t('De las actividades')}</option>{#each data.colecciones as c (c)}<option value={c}>{c}</option>{/each}</select>{/if}
 				<label class="chip-t" style="cursor:pointer"><input type="checkbox" checked={data.filtros.aptas} onchange={(e) => ir({ aptas: /** @type {HTMLInputElement} */ (e.currentTarget).checked ? '1' : null, pagina: null })} style="accent-color:var(--gold)" />{t('Solo aptas para redes')}</label>
 				<span class="md-cuenta">{t('{n} fotos', { n: data.total })}{data.fotos.length < data.total ? ` · ${t('se muestran {n}', { n: data.fotos.length })}` : ''}</span>
 			</div>
-			<p class="g-note" style="margin-bottom:14px">{t('Las fotos salen de Actividades. «Apta para redes» indica que se puede publicar (por ejemplo, porque las personas que aparecen dieron su permiso).')}{data.admin ? '' : ' ' + t('La marca la pone un administrador.')}</p>
+			<p class="g-note" style="margin-bottom:14px">{t('Las fotos salen de Actividades y del banco general (stock y fotos de las iglesias de la red). «Apta para redes» indica que se puede publicar (por ejemplo, porque las personas que aparecen dieron su permiso).')}{data.admin ? '' : ' ' + t('La marca la pone un administrador.')}</p>
 			<div class="ph-grid">
 				{#each data.fotos as f, i (f.id)}
 					<div class="ph-card" style="animation-delay:{Math.min(i % 60, 20) * 20}ms">
 						<button type="button" class="ph" style="--h:{(f.id * 37) % 360}" aria-label={t('Ver foto')} onclick={() => (visor = i)}><img src="/api/drive/medio/{encodeURIComponent(f.drive_file_id)}?tam=400" alt="" loading="lazy" /></button>
-						<div class="cap"><span><b>{f.act?.name}</b><br />{t(RG[f.act?.region_id]?.name ?? '')} · {f.act ? rangeTxt(f.act.start_date, f.act.start_date) : ''}</span>
+						<div class="cap">{#if f.act}<span><b>{f.act.name}</b><br />{t(RG[f.act.region_id]?.name ?? '')} · {rangeTxt(f.act.start_date, f.act.start_date)}</span>{:else}<span><b>{f.coleccion}</b><br />{t('Banco general')}</span>{/if}
 							{#if data.admin}
 								<form method="POST" action="?/apta" use:enhance={simple}><input type="hidden" name="medio" value={f.id} /><input type="hidden" name="v" value={String(!f.apta_redes)} />
 									<label><input type="checkbox" checked={f.apta_redes} onchange={(e) => /** @type {HTMLFormElement} */ (/** @type {HTMLElement} */ (e.currentTarget).closest('form')).requestSubmit()} />{t('Apta para redes')}</label></form>

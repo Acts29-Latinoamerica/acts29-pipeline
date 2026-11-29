@@ -16,7 +16,7 @@ export async function load({ locals, parent, url }) {
 		db.from('publicaciones').select('id, red, grupo, tipo, texto, medios, programada_para, estado, error, permalink, publicada_at, bot_id, created_at, bot_keys(nombre)')
 			.neq('estado', 'cancelada').order('programada_para', { ascending: true, nullsFirst: false }).limit(300),
 		db.rpc('redes_estado'),
-		db.from('activity_media').select('id, drive_file_id, activity_id, activities(name, start_date)').eq('kind', 'img').eq('apta_redes', true).order('id', { ascending: false }).limit(240)
+		db.from('activity_media').select('id, drive_file_id, activity_id, coleccion, activities(name, start_date)').eq('kind', 'img').eq('apta_redes', true).order('id', { ascending: false }).limit(800)
 	]);
 	return {
 		publicaciones: /** @type {any[]} */ (pubs ?? []),

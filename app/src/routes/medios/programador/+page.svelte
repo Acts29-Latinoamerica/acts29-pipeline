@@ -61,6 +61,10 @@
 	let ed = $state(/** @type {Editor | null} */ (null));
 	let subiendo = $state(0);
 	let elegirBanco = $state(false);
+	// filtro del banco: '' todas, '·act' las de actividades, o el nombre de una colección
+	let grupoBanco = $state('');
+	const colecciones = $derived([...new Set(data.banco.map((f) => f.coleccion).filter(Boolean))].sort());
+	const bancoVisible = $derived(data.banco.filter((f) => !grupoBanco || (grupoBanco === '·act' ? !f.coleccion : f.coleccion === grupoBanco)));
 	let guardando = $state(false);
 	/** @type {HTMLInputElement | undefined} */ let archivoEl = $state();
 
@@ -348,10 +352,17 @@
 		<div class="pg-editor pg-banco" role="dialog" aria-modal="true" aria-labelledby="pg-bc-t">
 			<div class="pg-ed-head"><h2 id="pg-bc-t">{t('Banco de fotos · solo aptas para redes')}</h2><button type="button" class="pg-x" aria-label={t('Cerrar')} onclick={() => (elegirBanco = false)}>✕</button></div>
 			{#if data.banco.length}
+				{#if colecciones.length}
+					<select class="field pg-banco-filtro" aria-label={t('Grupo de fotos')} bind:value={grupoBanco}>
+						<option value="">{t('Todas las fotos')}</option>
+						<option value="·act">{t('De las actividades')}</option>
+						{#each colecciones as c (c)}<option value={c}>{c}</option>{/each}
+					</select>
+				{/if}
 				<div class="pg-banco-grid">
-					{#each data.banco as f (f.id)}
-						<button type="button" class="pg-bf" disabled={!!subiendo || ed.medios.some((m) => m.medio_id === f.id)} onclick={() => desdeBanco(f)} title={f.activities?.name}>
-							<img src="/api/drive/medio/{encodeURIComponent(f.drive_file_id)}?tam=300" alt={f.activities?.name ?? ''} loading="lazy" />
+					{#each bancoVisible as f (f.id)}
+						<button type="button" class="pg-bf" disabled={!!subiendo || ed.medios.some((m) => m.medio_id === f.id)} onclick={() => desdeBanco(f)} title={f.activities?.name ?? f.coleccion}>
+							<img src="/api/drive/medio/{encodeURIComponent(f.drive_file_id)}?tam=300" alt={f.activities?.name ?? f.coleccion ?? ''} loading="lazy" />
 						</button>
 					{/each}
 				</div>
@@ -455,6 +466,7 @@
 	.pg-tel-n { position: absolute; top: 8px; right: 8px; font-style: normal; font-size: 11px; background: rgba(0, 0, 0, .6); color: #fff; border-radius: 10px; padding: 2px 7px; }
 	.pg-tel-tx { padding: 8px 10px 12px; font-size: 13px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow-y: auto; }
 	.pg-banco { max-width: 760px; }
+	.pg-banco-filtro { width: 100%; margin-bottom: 10px; }
 	.pg-banco-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
 	.pg-bf { aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 0; padding: 0; cursor: pointer; background: var(--navy-3); }
 	.pg-bf img { width: 100%; height: 100%; object-fit: cover; }
