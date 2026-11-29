@@ -675,7 +675,10 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Revisar la carpeta de eventos del Drive de Acts 29 para diseñar la importación.
 - [x] Tipos propios confirmados: Taller Simeon Trust, Reunión del RLT y Nombramiento.
 - [x] Se importa también `Archivo 2018-2023`.
-- [ ] Definir si los evaluadores o los plantadores ven la sección Actividades.
+- [x] Carpetas «Para revisar» del Drive de eventos (28 nov 2026): se importaron 17 actividades con 1.124 fotos y videos. Los países salieron de los documentos de cada carpeta o los confirmó Facundo (Simeon Trust mar 2024 en Costa Rica, Retiro de matrimonios Cono Sur oct 2025 en Uruguay, RLT jul 2025 en Guatemala). Las carpetas que mezclaban eventos («2018 o antes», «2019 / Colombia», «Simeon Turist») se separaron en una actividad por subcarpeta.
+  - **Quedan sin importar:** «Phillipe visit» (mar 2023, sin país), «2020 Agosto - zoom» (evaluación virtual, sin país), y las subcarpetas TXE, NLT 2018, Éxodo y Retiro General (sin país). España y EE. UU. («otros») quedan afuera porque no son de la red latina.
+  - Las colecciones del banco general que eran copias de estas carpetas (Simeon Trust mar 2024, Cohort NLT abr 2024 y Paraguay 2026) quedaron como no aptas; las fotos aptas ahora son los originales de cada actividad. Falta borrar esas 18 copias del banco (no del Drive).
+- [x] Definir si los evaluadores o los plantadores ven la sección Actividades: no la ven; queda para administradores, líderes y miembros (decisión de Facundo, 28 nov 2026).
 - [x] Paso 0: crear la organización de GitHub (`Acts29-Latinoamerica`), el proyecto de Supabase (`pipeline-acts29`, São Paulo) y las cuentas de Cloudflare y Geoapify (proyecto «Pipeline»), todas a nombre de Acts 29 (17b). La API key de Geoapify la guarda Facundo y va en el archivo privado `.env`.
 - [x] Plugin de Supabase instalado solo en este proyecto: las guías en `.claude/skills/` y la conexión en `.mcp.json`, limitada al proyecto `pipeline-acts29`. Falta que Facundo lo autorice entrando a Supabase en una sesión nueva.
 - [x] Al publicar la app: limitar la API key de Geoapify a la dirección web de la app, para que no la puedan usar desde otros sitios. (Hecho el 26 nov 2026: las dos claves solo aceptan pipeline-a29.pages.dev y localhost:5173.)
@@ -686,7 +689,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - [x] Sincronización con el Pipeline Dashboard construida (27 nov 2026): en los dos sentidos, los lunes y con un botón, con los conflictos en *Gestión › Sincronización* (§11, `app/SINCRONIZACION-SHEET.md`). Probada con datos inventados (19 pruebas).
 - [x] Sincronización puesta en marcha (27 nov 2026): cuenta de servicio `pipeline-sheet`, secretos en Cloudflare, Sheet compartido como editor, migraciones aplicadas y app publicada.
 - [x] Quién va al Dashboard, salidas y pestaña Archivo (27 nov 2026): publicado. Primera corrida: 138 personas unidas a su fila, 0 conflictos.
-- [ ] Clasificar a quienes quedan en «Esperando para el Sheet»: agregarlos al Sheet o marcarlos como ancianos de su iglesia.
+- [x] Clasificar a quienes quedan en «Esperando para el Sheet»: los 13 se agregaron al Sheet (decisión de Facundo, 28 nov 2026). Quedan 148 personas unidas a su fila.
 - [x] Sincronización con Notion (§11) en marcha (27 nov 2026): conexión «Pipeline A29», `NOTION_TOKEN` en Cloudflare, migración aplicada y publicada. Primera sincronización: 200 fichas unidas, 97 páginas de Notion actualizadas (Status y datos del Sheet), 0 conflictos; la corrida siguiente ya no escribió nada.
 - [x] Portada con solo el Pipeline Dashboard Latam (ancianos aparte, «todavía no» fuera) y filtro por Dashboard en Personas (27 nov 2026).
 - [x] Fichas editables (27 nov 2026, solo admin): marcar hecho y cargar la próxima acción (texto, responsable, fecha), mover de etapa (y paso de Assessment) y editar datos; todo queda en el historial y llega al Sheet y a Notion en la próxima sincronización.
@@ -770,7 +773,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
     - se completa, corrige o ignora cada una, y se importa de a 12 (límite de Cloudflare).
     Las evaluaciones se vinculan con la que ya existe, no se duplican. Las fotos quedan enlazadas, no copiadas. Probado con 13 nombres reales de carpetas.
   - Las miniaturas, fotos y videos pasan por la app (`/api/drive/medio/…`): solo los ven quienes tienen acceso a Actividades.
-  - **Quién ve Actividades:** administradores, líderes y miembros. Los evaluadores y los plantadores no (decisión por defecto, a confirmar con Facundo).
+  - **Quién ve Actividades:** administradores, líderes y miembros. Los evaluadores y los plantadores no (confirmado por Facundo el 28 nov 2026).
 - [x] Drive de eventos conectado (28 nov 2026):
   - la carpeta es «05 Viajes y eventos», en la unidad compartida «Latam», así que la subida de fotos funciona;
   - ya está compartida con `pipeline-sheet@…`, y su ID va por defecto en `env.js`;
