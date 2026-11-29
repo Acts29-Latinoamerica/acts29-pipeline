@@ -796,7 +796,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - un año por vez.
   - **Registrar gasto:** región, evento o «gasto general», categoría, monto en USD, fecha, detalle y recibo (foto o PDF, en el almacenamiento privado «recibos», con una carpeta por región). Se ve quién lo cargó.
   - **Líderes:** ven y registran solo en su región; el monto anual lo fijan los administradores. Probado en la base con un líder inventado: no puede registrar en otra región ni cambiar su presupuesto.
-  - Todavía no hay montos cargados: el presupuesto de cada año lo carga un administrador con «Editar presupuesto anual».
+  - Presupuesto 2026 cargado el 28 nov 2026 desde la planilla «Presupuesto A29 2026» (pestaña Regiones, columna «Asignado · Total»): Andina 10.000, Atlántico 12.500, Caribe 5.000, Centroamérica 12.500, Cono Sur 10.000 y México 7.500 US$; total 57.500 US$. Los años siguientes los carga un administrador con «Editar presupuesto anual».
 - [x] Reporte anual (28 nov 2026, §9d):
   - nuevos contactos, pipeline por etapa y por región, evaluaciones presenciales con evaluados y recomendados, nuevas iglesias miembro con sus pastores, actividades (por mes, tipo y región, con fotos) y presupuesto asignado y gastado;
   - se elige el año y se descarga en **PDF en español o en inglés**, con etapas, regiones, tipos, fechas y montos traducidos;
