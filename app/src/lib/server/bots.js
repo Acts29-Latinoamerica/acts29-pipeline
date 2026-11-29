@@ -45,8 +45,13 @@ export const HERRAMIENTAS = [
 	},
 	{
 		name: 'fotos_aptas', nivel: 'lectura',
-		description: 'Fotos del banco marcadas «Apta para redes» (se pueden publicar), con su enlace al Drive de Acts 29.',
-		inputSchema: { type: 'object', properties: { region: { type: 'string', enum: REGIONES }, actividad: { type: 'integer' }, limite: { type: 'integer', minimum: 1, maximum: 200 } } }
+		description: 'Fotos del banco marcadas «Apta para redes» (se pueden publicar), con su enlace al Drive de Acts 29. Vienen de las actividades (con actividad, región y fecha) y del banco general (con «coleccion»: Unsplash por tema —Oración, Predicación, Bautismo, Biblia abierta, Culto y congregación, Comunidad y comunión, Estudio bíblico y grupos pequeños, Templos y lugares de reunión—, Iglesias de la red, Evaluaciones 2023 y otras). Para fotos genéricas por tema, filtra con «coleccion» o «solo_banco_general».',
+		inputSchema: { type: 'object', properties: {
+			region: { type: 'string', enum: REGIONES }, actividad: { type: 'integer' },
+			coleccion: { type: 'string', description: 'Parte del nombre de la colección, por ejemplo «Oración» o «Iglesias de la red»' },
+			solo_banco_general: { type: 'boolean', description: 'Solo fotos del banco general (sin actividad)' },
+			limite: { type: 'integer', minimum: 1, maximum: 200 }
+		} }
 	},
 	{
 		name: 'guardar_resumen', nivel: 'escritura',
