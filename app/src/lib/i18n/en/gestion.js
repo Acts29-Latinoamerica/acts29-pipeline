@@ -172,7 +172,7 @@ export default {
 	'Enlace de Canva': 'Canva link',
 	'Quitar': 'Remove',
 	'Agregar plantilla': 'Add template',
-	'En Canva, abre la plantilla y copia el enlace («Compartir › Copiar enlace») con la cuenta de Acts 29.': 'In Canva, open the template and copy the link (“Share › Copy link”) with the Acts 29 account.',
+	'En Canva, abre el diseño y crea su enlace de plantilla («Compartir › Ver todo › Enlace de plantilla»). Así cada persona recibe su propia copia y el original no se toca.': 'In Canva, open the design and create its template link (“Share › See all › Template link”). Each person gets their own copy and the original stays untouched.',
 	'Plantilla de marca': 'Brand template',
 	'Abrir en Canva': 'Open in Canva',
 	'Todavía no hay plantillas cargadas. Agrégalas con «Editar plantillas».': 'No templates added yet. Add them with “Edit templates”.',

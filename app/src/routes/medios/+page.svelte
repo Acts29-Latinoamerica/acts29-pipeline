@@ -73,7 +73,7 @@
 							<div class="md-fila"><input class="field" name="nombre" placeholder={t('Nombre (p. ej. Carrusel Instagram)')} bind:value={p.nombre} aria-label={t('Nombre de la plantilla')} /><input class="field" name="url" type="url" placeholder="https://www.canva.com/design/…" bind:value={p.url} aria-label={t('Enlace de Canva')} /><button type="button" class="link-md" onclick={() => plantillas.splice(i, 1)}>{t('Quitar')}</button></div>
 						{/each}
 						<button type="button" class="link-md" onclick={() => plantillas.push({ nombre: '', url: '' })}>＋ {t('Agregar plantilla')}</button>
-						<p class="g-note" style="margin:0">{t('En Canva, abre la plantilla y copia el enlace («Compartir › Copiar enlace») con la cuenta de Acts 29.')}</p>
+						<p class="g-note" style="margin:0">{t('En Canva, abre el diseño y crea su enlace de plantilla («Compartir › Ver todo › Enlace de plantilla»). Así cada persona recibe su propia copia y el original no se toca.')}</p>
 						<div class="md-fila"><button class="btn">{t('Guardar')}</button><button type="button" class="btn ghost" onclick={() => (editarCanva = false)}>{t('Cancelar')}</button></div>
 					</form>
 				{:else if data.canva.length}
