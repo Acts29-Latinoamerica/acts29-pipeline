@@ -82,3 +82,54 @@ textarea.field{border-radius:14px;min-width:0;padding:12px 14px;line-height:1.55
 .ficha-loading{padding:60px 30px;text-align:center;color:var(--muted);font-size:14px}
 .btn[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .empty-note{font-size:12.5px;color:var(--muted);font-style:italic}
+
+/* ---------- Carga entre páginas (30 nov 2026) ---------- */
+/* barra dorada arriba mientras llega la página siguiente */
+.carga{position:fixed;top:0;left:0;right:0;height:3px;z-index:300;pointer-events:none;opacity:0;transition:opacity .25s}
+.carga.on{opacity:1}
+.carga::before{content:"";position:absolute;inset:0 auto 0 0;width:40%;background:linear-gradient(90deg,transparent,var(--gold) 30%,var(--gold-2) 70%,transparent);box-shadow:0 0 12px rgba(226,193,133,.7);animation:carga-ir 1.1s var(--ease) infinite}
+@keyframes carga-ir{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+/* la pestaña que se tocó: se marca al instante y respira mientras carga */
+.nav a,.subnav a{transition:transform .12s var(--ease),background .2s,color .2s}
+.nav a:active,.subnav a:active,.btn:active:not(:disabled){transform:scale(.96)}
+.nav a.yendo,.subnav a.yendo{position:relative;color:var(--gold-2);background:rgba(189,149,85,.14)}
+.nav a.yendo::after,.subnav a.yendo::after{content:"";position:absolute;left:14px;right:14px;bottom:2px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold-2),transparent);background-size:200% 100%;animation:yendo 0.9s linear infinite}
+@keyframes yendo{from{background-position:100% 0}to{background-position:-100% 0}}
+html:has(.carga.on){cursor:progress}
+@media (prefers-reduced-motion:reduce){.carga::before{animation:none;width:100%;opacity:.8}.nav a.yendo::after,.subnav a.yendo::after{animation:none}}
+
+/* ---------- Barras de desplazamiento con la marca ---------- */
+*{scrollbar-width:thin;scrollbar-color:rgba(189,149,85,.38) transparent}
+*:hover{scrollbar-color:rgba(189,149,85,.6) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(189,149,85,.38);border-radius:99px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(226,193,133,.7);background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- Menús desplegables (select) ---------- */
+/* el botón: flecha dorada propia en lugar de la del sistema */
+select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23E2C185' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:12px 8px!important;padding-right:36px!important;cursor:pointer;color-scheme:dark}
+select:hover{border-color:var(--line-2)!important}
+select option{background:#0a2c41;color:var(--ink)}
+/* la lista: en Chrome y Edge recientes se dibuja con el diseño de la app; en otros navegadores queda la del sistema */
+@supports (appearance:base-select){
+  select{appearance:base-select;-webkit-appearance:base-select;background-image:none!important;padding-right:14px!important}
+  select::picker-icon{content:"";width:12px;height:8px;margin-left:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23E2C185' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;transition:rotate .2s var(--ease)}
+  select:open::picker-icon{rotate:180deg}
+  select::picker(select){appearance:base-select;margin-top:6px;padding:6px;border-radius:14px;background:#0a2c41;border:1px solid var(--line-2);box-shadow:0 18px 44px rgba(0,0,0,.5);color:var(--ink);max-height:min(360px,60vh);opacity:1;transition:opacity .15s,translate .15s,overlay .15s allow-discrete,display .15s allow-discrete}
+  @starting-style{select:open::picker(select){opacity:0;translate:0 -4px}}
+  select option{background:transparent;padding:9px 12px;border-radius:9px;font-size:13.5px;gap:8px;cursor:pointer}
+  select option:hover,select option:focus-visible{background:rgba(189,149,85,.18);outline:none}
+  select option:checked{color:var(--gold-2);font-weight:600}
+  select option::checkmark{content:"✓";color:var(--gold-2);order:1;margin-left:auto}
+  select option:disabled{opacity:.45;cursor:not-allowed}
+  select optgroup{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:6px 6px 2px}
+}
+
+/* ---------- Campos de fecha ---------- */
+/* en computadora se abre el calendario propio (Calendario.svelte); el ícono del sistema se cambia por uno de la marca */
+@media (pointer:fine){
+  input[type="date"],input[type="datetime-local"]{cursor:pointer;color-scheme:dark;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23E2C185' stroke-width='2' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px;padding-right:38px!important}
+  input[type="date"]::-webkit-calendar-picker-indicator,input[type="datetime-local"]::-webkit-calendar-picker-indicator{display:none}
+}

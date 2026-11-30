@@ -199,7 +199,7 @@ export default {
 
 	// recordatorios
 	'Recordatorios y reporte semanal': 'Reminders and weekly report',
-	'Cada día a las 7:00 (Uruguay) la app revisa quién tiene un paso por vencer o vencido y le manda un recordatorio. Los lunes, el equipo recibe el reporte «Trabados y vencidos».': 'Every day at 7:00 (Uruguay) the app checks who has a step coming due or overdue and sends them a reminder. On Mondays, the team gets the “Stuck and overdue” report.',
+	'Cada día a las 7:00 (Uruguay) la app revisa quién tiene un paso por vencer o vencido y le manda un recordatorio. Los lunes, quien coordina recibe el reporte «Trabados y vencidos».': 'Every day at 7:00 (Uruguay) the app checks who has a step coming due or overdue and sends them a reminder. On Mondays, the coordinator gets the “Stuck and overdue” report.',
 	'Falta configurar el envío': 'Sending isn’t set up yet',
 	'Los emails salen con': 'Emails are sent with',
 	'. Hasta que esté configurado no sale nada (ni recordatorios ni reporte). Pasos:': '. Until it’s set up nothing goes out (no reminders, no report). Steps:',
@@ -214,8 +214,9 @@ export default {
 	'Recordatorios a los plantadores': 'Reminders to planters',
 	'Prendidos: salen solos cada mañana.': 'On: they go out automatically every morning.',
 	'Apagados: no le sale nada a ningún plantador.': 'Off: nothing goes out to any planter.',
-	'Reporte semanal al equipo': 'Weekly report to the team',
-	'Los lunes, a todos los administradores.': 'On Mondays, to all administrators.',
+	'Los lunes, solo a quien coordina (no a todos los administradores).': 'On Mondays, only to the coordinator (not to all administrators).',
+	'Lo recibe': 'Sent to',
+	'Revisa el email de quien recibe el reporte.': 'Check the email of the report recipient.',
 	'Salen desde': 'Sent from',
 	'; las respuestas llegan a': '; replies go to',
 	'Solo se avisa cuando la próxima acción le toca al plantador y tiene fecha y email. Nunca dos veces el mismo aviso.': 'Reminders only go out when the next step is the planter’s and has a date and email. Never the same reminder twice.',
@@ -243,7 +244,7 @@ export default {
 	'Te mandamos dos emails de prueba a {email}: un recordatorio de ejemplo y el reporte de esta semana.': 'We sent two test emails to {email}: a sample reminder and this week’s report.',
 	'No salió la prueba: {e}': 'The test didn’t go out: {e}',
 	'No hay administradores con email.': 'There are no administrators with an email.',
-	'Reporte enviado a 1 administrador.': 'Report sent to 1 administrator.',
+	'Reporte enviado a {email}.': 'Report sent to {email}.',
 	'Reporte enviado a {n} administradores.': 'Report sent to {n} administrators.',
 	'No salió el reporte: {e}': 'The report didn’t go out: {e}',
 

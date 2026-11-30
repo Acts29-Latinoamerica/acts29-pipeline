@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
 import { tr } from '#lib/i18n/core.js';
 import { RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO } from '$app/env/private';
-import { correr, emailRecordatorio, emailReporte, enviarResend, REGLAS } from '#lib/server/recordatorios.js';
+import { correr, emailRecordatorio, emailReporte, enviarResend, REGLAS, destinatariosReporte, REPORTE_PARA_DEFECTO } from '#lib/server/recordatorios.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent, url }) {
@@ -12,7 +12,9 @@ export async function load({ locals, parent, url }) {
 		correr(db, { from: RESEND_FROM, app: url.origin, ensayo: true }).catch((e) => ({ error: /** @type {Error} */ (e).message })),
 		db.from('reminders_log').select('id, kind, due_date, to_email, status, detail, created_at, person:people(id, first_name, last_name)').order('created_at', { ascending: false }).limit(40)
 	]);
-	return { ensayo, log: log ?? [], reglas: REGLAS, configurado: !!RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, yo: user?.email ?? '' };
+	const { data: ajuste } = await db.from('app_settings').select('value').eq('key', 'recordatorios').maybeSingle();
+	const reportePara = destinatariosReporte({ ajustes: /** @type {any} */ (ajuste)?.value ?? {} });
+	return { ensayo, log: log ?? [], reglas: REGLAS, configurado: !!RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, yo: user?.email ?? '', reportePara };
 }
 
 /** @param {App.Locals} locals */
@@ -26,7 +28,9 @@ async function estado(locals) {
 export const actions = {
 	ajustes: async ({ locals, request }) => {
 		const f = await request.formData();
-		const value = { activos: f.get('activos') === 'on', reporte: f.get('reporte') === 'on' };
+		const para = String(f.get('reporte_para') ?? '').split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+		if (para.some((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))) return fail(400, { error: tr(locals.lang, 'Revisa el email de quien recibe el reporte.') });
+		const value = { activos: f.get('activos') === 'on', reporte: f.get('reporte') === 'on', reporte_para: para.length ? para : REPORTE_PARA_DEFECTO };
 		const { error } = await locals.supabase.from('app_settings').upsert({ key: 'recordatorios', value, updated_at: new Date().toISOString() });
 		if (error) return fail(400, { error: error.message });
 		return { ok: tr(locals.lang, value.activos ? 'Recordatorios prendidos: desde mañana a las 7:00 salen solos.' : 'Recordatorios apagados: no le sale nada a ningún plantador.') };
@@ -53,12 +57,11 @@ export const actions = {
 		try {
 			const est = await estado(locals);
 			const hoy = new Date().toISOString().slice(0, 10);
-			const to = /** @type {string[]} */ (est.admins ?? []);
-			if (!to.length) return fail(400, { error: tr(locals.lang, 'No hay administradores con email.') });
+			const to = destinatariosReporte(est);
 			const rep = emailReporte(est, hoy, url.origin);
 			const id = await enviarResend({ clave: RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, to, ...rep });
 			await locals.supabase.rpc('recordatorio_registrar', { p_token: null, p_person: null, p_kind: 'reporte', p_due: hoy, p_to: to.join(', '), p_status: 'enviado', p_detail: `${rep.n} personas · ${id}` });
-			return { ok: to.length === 1 ? tr(locals.lang, 'Reporte enviado a 1 administrador.') : tr(locals.lang, 'Reporte enviado a {n} administradores.', { n: to.length }) };
+			return { ok: tr(locals.lang, 'Reporte enviado a {email}.', { email: to.join(', ') }) };
 		} catch (e) { return fail(400, { error: tr(locals.lang, 'No salió el reporte: {e}', { e: /** @type {Error} */ (e).message }) }); }
 	}
 };

@@ -1,7 +1,8 @@
 <script>
 	import '../maqueta.css';
 	import '../app-extra.css';
-	import { page } from '$app/state';
+	import { page, navigating } from '$app/state';
+	import Calendario from '#lib/components/Calendario.svelte';
 	import { GROUPS, VIEWS, viewOf } from '#lib/access.js';
 	import { ROLE_LBL, RG } from '#lib/catalog.js';
 	import { ui, closeFicha } from '#lib/ui.svelte.js';
@@ -20,6 +21,18 @@
 	};
 
 	const authed = $derived(!!data.user && data.roles.length > 0);
+
+	// Mientras carga otra página: barra arriba y la pestaña tocada marcada, para que no parezca trancado
+	const yendoA = $derived(navigating.to?.url.pathname ?? null);
+	/** @param {string} href */
+	const vaA = (href) => !!yendoA && yendoA === new URL(href, 'http://x').pathname;
+	// la barra aparece si la carga tarda más de un instante (así no parpadea en las páginas rápidas)
+	let cargando = $state(false);
+	$effect(() => {
+		if (!yendoA) { cargando = false; return; }
+		const t0 = setTimeout(() => (cargando = true), 120);
+		return () => clearTimeout(t0);
+	});
 	const current = $derived(viewOf(page.url.pathname));
 	const groups = $derived(GROUPS.map((g) => ({ ...g, views: g.views.filter((v) => data.views.includes(v)) })).filter((g) => g.views.length));
 	const group = $derived(groups.find((g) => current && g.views.includes(current)));
@@ -82,7 +95,7 @@
 		{#if groups.length > 1}
 			<nav class="nav" aria-label={t('Secciones')}>
 				{#each groups as g (g.id)}
-					<a href={groupHref(g)} aria-current={group?.id === g.id ? 'page' : undefined} data-sveltekit-preload-data="tap">
+					<a href={groupHref(g)} aria-current={group?.id === g.id ? 'page' : undefined} data-sveltekit-preload-data="tap" class:yendo={vaA(groupHref(g))} aria-busy={vaA(groupHref(g)) || undefined}>
 						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">{@html ICONS[/** @type {keyof typeof ICONS} */ (g.id)]}</svg><span>{t(g.label)}</span>{#if g.id === 'pipe' && data.mensajesNuevos}<i class="punto" aria-label={t('{n} mensajes nuevos', { n: data.mensajesNuevos })}></i>{/if}
 					</a>
 				{/each}
@@ -106,7 +119,7 @@
 		{#if group && group.views.length > 1}
 			<div class="subnav" role="tablist" aria-label={t('Sub-secciones')}>
 				{#each group.views as v (v)}
-					<a role="tab" href={VIEWS[/** @type {keyof typeof VIEWS} */ (v)].href} aria-selected={v === current} aria-current={v === current ? 'page' : undefined}>{t(VIEWS[/** @type {keyof typeof VIEWS} */ (v)].label)}{#if v === 'planter' && data.mensajesNuevos} <b class="cuenta-nuevos">{data.mensajesNuevos}</b>{/if}</a>
+					<a role="tab" href={VIEWS[/** @type {keyof typeof VIEWS} */ (v)].href} aria-selected={v === current} aria-current={v === current ? 'page' : undefined} class:yendo={vaA(VIEWS[/** @type {keyof typeof VIEWS} */ (v)].href)} aria-busy={vaA(VIEWS[/** @type {keyof typeof VIEWS} */ (v)].href) || undefined}>{t(VIEWS[/** @type {keyof typeof VIEWS} */ (v)].label)}{#if v === 'planter' && data.mensajesNuevos} <b class="cuenta-nuevos">{data.mensajesNuevos}</b>{/if}</a>
 				{/each}
 			</div>
 		{/if}
@@ -132,3 +145,5 @@
 {/if}
 
 <div id="toast" role="status" class:show={!!ui.toast}>{ui.toast}</div>
+<div class="carga" class:on={cargando} role="progressbar" aria-label={t('Cargando…')} aria-hidden={!cargando}></div>
+<Calendario />

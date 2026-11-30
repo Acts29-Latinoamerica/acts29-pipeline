@@ -127,6 +127,24 @@ export async function enviarResend({ clave, from, replyTo, to, asunto, texto, ht
  * @param {{ token?: string | null, clave?: string, from: string, replyTo?: string, app: string, hoy?: string, ensayo?: boolean, forzarReporte?: boolean }} o
  */
 export async function correr(db, o) {
+	return correrCon(db, o);
+}
+
+/** El reporte semanal va solo a quien coordina (decisión de Facundo, 30 nov 2026), no a todos los administradores. */
+export const REPORTE_PARA_DEFECTO = ['americalatina@acts29.com'];
+
+/** @param {any} estado @returns {string[]} */
+export function destinatariosReporte(estado) {
+	const para = /** @type {unknown} */ (estado?.ajustes?.reporte_para);
+	const lista = Array.isArray(para) ? para.filter((x) => typeof x === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)) : [];
+	return lista.length ? lista : REPORTE_PARA_DEFECTO;
+}
+
+/**
+ * @param {import('@supabase/supabase-js').SupabaseClient} db
+ * @param {{ token?: string | null, clave?: string, from: string, replyTo?: string, app: string, hoy?: string, ensayo?: boolean, forzarReporte?: boolean }} o
+ */
+async function correrCon(db, o) {
 	const hoy = o.hoy ?? new Date().toISOString().slice(0, 10);
 	const { data: estado, error } = await db.rpc('recordatorios_estado', { p_token: o.token ?? null });
 	if (error) throw new Error(error.message);
@@ -156,9 +174,9 @@ export async function correr(db, o) {
 			}
 		}
 	}
-	if (tocaReporte && (estado.admins ?? []).length) {
+	if (tocaReporte) {
 		const e = emailReporte(estado, hoy, o.app);
-		const to = /** @type {string[]} */ (estado.admins);
+		const to = destinatariosReporte(estado);
 		try {
 			const id = await enviarResend({ clave: o.clave, from: o.from, replyTo: o.replyTo, to, ...e });
 			await registrar(null, 'reporte', hoy, to.join(', '), 'enviado', `${e.n} personas · ${id}`);

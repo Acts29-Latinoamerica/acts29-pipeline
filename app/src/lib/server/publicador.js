@@ -76,7 +76,8 @@ export async function correr(db, o, f = fetch) {
 	/** @type {Record<string, any>} */
 	const conexiones = /** @type {any} */ (est).conexiones ?? ((/** @type {any} */ (est).conexion) ? { instagram: /** @type {any} */ (est).conexion } : {});
 	const pendientes = /** @type {any[]} */ (/** @type {any} */ (est).pendientes ?? []);
-	const admins = /** @type {string[]} */ (/** @type {any} */ (est).admins ?? []);
+	// los avisos van solo a quien coordina (la casilla de respuestas), no a todos los administradores
+	const admins = o.resend?.replyTo ? [o.resend.replyTo] : /** @type {string[]} */ (/** @type {any} */ (est).admins ?? []);
 
 	// por si alguna llave llega con vencimiento: se renueva cuando quedan menos de 15 días
 	const insta = conexiones.instagram;
@@ -123,7 +124,7 @@ export async function correr(db, o, f = fetch) {
 		else resumen.esperando++;
 	}
 
-	// aviso a los administradores si algo falló
+	// aviso a quien coordina si algo falló
 	if (fallidas.length && o.resend?.clave && admins.length) {
 		const texto = `No se pudo publicar:\n\n${fallidas.map((x) => `· Publicación ${x.id} (${nombreRed(x.red)}): ${x.error}`).join('\n')}\n\nRevísalo en ${o.app}/medios/programador`;
 		await enviarResend({ clave: o.resend.clave, from: /** @type {string} */ (o.resend.from), replyTo: o.resend.replyTo, to: admins, asunto: 'Una publicación programada no salió', texto, html: `<p>${texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>` }, f).catch(() => {});

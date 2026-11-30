@@ -22,7 +22,7 @@
 <section class="view scroll active rc">
 	<div class="eyebrow">{t('Gestión')}</div>
 	<h1 class="bebas">{t('Recordatorios y reporte semanal')}</h1>
-	<p class="p-sub">{t('Cada día a las 7:00 (Uruguay) la app revisa quién tiene un paso por vencer o vencido y le manda un recordatorio. Los lunes, el equipo recibe el reporte «Trabados y vencidos».')}</p>
+	<p class="p-sub">{t('Cada día a las 7:00 (Uruguay) la app revisa quién tiene un paso por vencer o vencido y le manda un recordatorio. Los lunes, quien coordina recibe el reporte «Trabados y vencidos».')}</p>
 
 	{#if form?.error}<p class="aviso mal" role="alert">{form.error}</p>{:else if form?.ok}<p class="aviso" role="status">{form.ok}</p>{/if}
 
@@ -43,7 +43,8 @@
 		<div class="box"><h5>{t('Interruptor')}</h5>
 			<form method="POST" action="?/ajustes" use:enhance={enviar('ajustes')}>
 				<label class="rc-sw"><input type="checkbox" name="activos" checked={!!e?.activos} onchange={auto} /><span><b>{t('Recordatorios a los plantadores')}</b><small>{e?.activos ? t('Prendidos: salen solos cada mañana.') : t('Apagados: no le sale nada a ningún plantador.')}</small></span></label>
-				<label class="rc-sw"><input type="checkbox" name="reporte" checked={e?.reporteActivo !== false} onchange={auto} /><span><b>{t('Reporte semanal al equipo')}</b><small>{t('Los lunes, a todos los administradores.')}</small></span></label>
+				<label class="rc-sw"><input type="checkbox" name="reporte" checked={e?.reporteActivo !== false} onchange={auto} /><span><b>{t('Reporte semanal')}</b><small>{t('Los lunes, solo a quien coordina (no a todos los administradores).')}</small></span></label>
+				<label class="rc-para"><span>{t('Lo recibe')}</span><input class="field" type="email" name="reporte_para" value={data.reportePara.join(', ')} onchange={auto} autocomplete="off" /></label>
 			</form>
 			<p class="empty-note">{t('Salen desde')} <b>{data.from}</b>{t('; las respuestas llegan a')} <b>{data.replyTo}</b>. {t('Solo se avisa cuando la próxima acción le toca al plantador y tiene fecha y email. Nunca dos veces el mismo aviso.')}</p>
 			<ul class="reglas">{#each Object.entries(data.reglas) as [k, regla] (k)}<li><b>{t(KIND[/** @type {keyof typeof KIND} */ (k)])}:</b> {t(regla)}.</li>{/each}</ul>
@@ -86,6 +87,8 @@
 	.falta { border-color: var(--line-2); }
 	.falta ol { padding-left: 20px; font-size: 14px; line-height: 1.7; }
 	.falta code { font-size: 13px; background: rgba(240, 240, 232, .08); padding: 2px 6px; border-radius: 6px; }
+	.rc-para { display: flex; align-items: center; gap: 10px; padding: 0 0 10px 32px; font-size: 13px; color: var(--muted, #8aa0ad); }
+	.rc-para .field { flex: 1; min-width: 0; }
 	.rc-sw { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
 	.rc-sw input { width: 20px; height: 20px; accent-color: var(--gold); margin-top: 2px; flex: none; }
 	.rc-sw span { display: grid; gap: 2px; }
