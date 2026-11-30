@@ -104,7 +104,7 @@
 			if (abierto && e.key === 'Escape') { e.preventDefault(); cerrar(true); return; }
 			const el = esFecha(e);
 			// Alt+↓ o espacio en el campo abren el calendario, como en un selector común
-			if (el && fino.matches && ((e.altKey && e.key === 'ArrowDown') || (e.key === ' ' && !abierto))) { e.preventDefault(); abrir(el).then(() => /** @type {HTMLElement | null | undefined} */ (caja?.querySelector('.cal-dias button[aria-pressed="true"], .cal-dias button.hoy, .cal-dias button:not(:disabled)'))?.focus()); }
+			if (el && fino.matches && ((e.altKey && e.key === 'ArrowDown') || (e.key === ' ' && !abierto))) { e.preventDefault(); abrir(el).then(() => /** @type {HTMLElement | null | undefined} */ (caja?.querySelector('.dpk-dias button[aria-pressed="true"], .dpk-dias button.hoy, .dpk-dias button:not(:disabled)'))?.focus()); }
 		};
 		const alMover = () => { if (abierto) ubicar(); };
 		document.addEventListener('click', alClic, true);
@@ -121,46 +121,46 @@
 </script>
 
 {#if abierto}
-	<div class="cal" bind:this={caja} role="dialog" aria-label={T('Elegir fecha', 'Choose a date')} style="left:{pos.left}px;top:{pos.top}px" class:arriba={pos.arriba}>
-		<div class="cal-cab">
-			<button type="button" class="cal-flecha" aria-label={T('Mes anterior', 'Previous month')} onclick={() => mover(-1)}>‹</button>
+	<div class="dpk" bind:this={caja} role="dialog" aria-label={T('Elegir fecha', 'Choose a date')} style="left:{pos.left}px;top:{pos.top}px" class:arriba={pos.arriba}>
+		<div class="dpk-cab">
+			<button type="button" class="dpk-flecha" aria-label={T('Mes anterior', 'Previous month')} onclick={() => mover(-1)}>‹</button>
 			<b>{titulo}</b>
-			<button type="button" class="cal-flecha" aria-label={T('Mes siguiente', 'Next month')} onclick={() => mover(1)}>›</button>
+			<button type="button" class="dpk-flecha" aria-label={T('Mes siguiente', 'Next month')} onclick={() => mover(1)}>›</button>
 		</div>
-		<div class="cal-sem" aria-hidden="true">{#each dias as d, i (i)}<span>{d}</span>{/each}</div>
-		<div class="cal-dias">
+		<div class="dpk-sem" aria-hidden="true">{#each dias as d, i (i)}<span>{d}</span>{/each}</div>
+		<div class="dpk-dias">
 			{#each celdas as c, i (i)}
 				{#if c}
 					<button type="button" disabled={c.fuera} class:hoy={c.v === hoyIso()} aria-pressed={c.v === seleccion} aria-label={new Intl.DateTimeFormat(idioma(), { dateStyle: 'full' }).format(new Date(c.v + 'T12:00:00'))} onclick={() => poner(c.v)}>{c.d}</button>
 				{:else}<span></span>{/if}
 			{/each}
 		</div>
-		<div class="cal-pie">
-			{#if !campo?.required}<button type="button" class="cal-link" onclick={() => poner('')}>{T('Borrar', 'Clear')}</button>{:else}<span></span>{/if}
-			<button type="button" class="cal-link" disabled={(!!min && hoyIso() < min) || (!!max && hoyIso() > max)} onclick={() => poner(hoyIso())}>{T('Hoy', 'Today')}</button>
+		<div class="dpk-pie">
+			{#if !campo?.required}<button type="button" class="dpk-link" onclick={() => poner('')}>{T('Borrar', 'Clear')}</button>{:else}<span></span>{/if}
+			<button type="button" class="dpk-link" disabled={(!!min && hoyIso() < min) || (!!max && hoyIso() > max)} onclick={() => poner(hoyIso())}>{T('Hoy', 'Today')}</button>
 		</div>
 	</div>
 {/if}
 
 <style>
-	.cal { position: fixed; z-index: 200; width: 292px; padding: 12px; border-radius: 18px; background: linear-gradient(170deg, #0a3550, #062c42 60%); border: 1px solid var(--line-2); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); color: var(--ink); animation: cal-in .18s var(--ease) both; }
-	.cal.arriba { transform: translateY(-100%); animation-name: cal-in-arriba; }
-	@keyframes cal-in { from { opacity: 0; translate: 0 -6px; } }
-	@keyframes cal-in-arriba { from { opacity: 0; translate: 0 6px; } }
-	.cal-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-	.cal-cab b { font-size: 14px; letter-spacing: .02em; }
-	.cal-flecha { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--gold-2); font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
-	.cal-flecha:hover { background: rgba(189, 149, 85, .16); border-color: var(--line-2); }
-	.cal-sem, .cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
-	.cal-sem span { text-align: center; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 4px 0; }
-	.cal-dias button { aspect-ratio: 1; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; transition: background .15s, color .15s; }
-	.cal-dias button:hover:not(:disabled) { background: rgba(189, 149, 85, .18); }
-	.cal-dias button.hoy { box-shadow: inset 0 0 0 1px var(--gold); color: var(--gold-2); }
-	.cal-dias button[aria-pressed="true"] { background: var(--gold); color: var(--deep); font-weight: 700; box-shadow: none; }
-	.cal-dias button:disabled { color: var(--dim); opacity: .45; cursor: not-allowed; }
-	.cal button:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 1px; }
-	.cal-pie { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-	.cal-link { background: none; border: 0; color: var(--gold-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
-	.cal-link:hover:not(:disabled) { background: rgba(189, 149, 85, .14); }
-	.cal-link:disabled { opacity: .4; cursor: not-allowed; }
+	.dpk { position: fixed; z-index: 1000; width: 292px; padding: 12px; border-radius: 18px; background: linear-gradient(170deg, #0a3550, #062c42 60%); border: 1px solid var(--line-2); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); color: var(--ink); animation: dpk-in .18s var(--ease) both; }
+	.dpk.arriba { transform: translateY(-100%); animation-name: dpk-in-arriba; }
+	@keyframes dpk-in { from { opacity: 0; translate: 0 -6px; } }
+	@keyframes dpk-in-arriba { from { opacity: 0; translate: 0 6px; } }
+	.dpk-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+	.dpk-cab b { font-size: 14px; letter-spacing: .02em; }
+	.dpk-flecha { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--gold-2); font-size: 20px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+	.dpk-flecha:hover { background: rgba(189, 149, 85, .16); border-color: var(--line-2); }
+	.dpk-sem, .dpk-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+	.dpk-sem span { text-align: center; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); padding: 4px 0; }
+	.dpk-dias button { aspect-ratio: 1; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; transition: background .15s, color .15s; }
+	.dpk-dias button:hover:not(:disabled) { background: rgba(189, 149, 85, .18); }
+	.dpk-dias button.hoy { box-shadow: inset 0 0 0 1px var(--gold); color: var(--gold-2); }
+	.dpk-dias button[aria-pressed="true"] { background: var(--gold); color: var(--deep); font-weight: 700; box-shadow: none; }
+	.dpk-dias button:disabled { color: var(--dim); opacity: .45; cursor: not-allowed; }
+	.dpk button:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 1px; }
+	.dpk-pie { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+	.dpk-link { background: none; border: 0; color: var(--gold-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 6px 8px; border-radius: 8px; }
+	.dpk-link:hover:not(:disabled) { background: rgba(189, 149, 85, .14); }
+	.dpk-link:disabled { opacity: .4; cursor: not-allowed; }
 </style>

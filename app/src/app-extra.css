@@ -115,7 +115,8 @@ select option{background:#0a2c41;color:var(--ink)}
 /* la lista: en Chrome y Edge recientes se dibuja con el diseño de la app; en otros navegadores queda la del sistema */
 @supports (appearance:base-select){
   select{appearance:base-select;-webkit-appearance:base-select;background-image:none!important;padding-right:14px!important}
-  select::picker-icon{content:"";width:12px;height:8px;margin-left:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23E2C185' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;transition:rotate .2s var(--ease)}
+  select{display:inline-flex;align-items:center;gap:8px}
+  select::picker-icon{content:"";flex:none;width:12px;height:8px;margin-left:auto;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23E2C185' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;transition:rotate .2s var(--ease)}
   select:open::picker-icon{rotate:180deg}
   select::picker(select){appearance:base-select;margin-top:6px;padding:6px;border-radius:14px;background:#0a2c41;border:1px solid var(--line-2);box-shadow:0 18px 44px rgba(0,0,0,.5);color:var(--ink);max-height:min(360px,60vh);opacity:1;transition:opacity .15s,translate .15s,overlay .15s allow-discrete,display .15s allow-discrete}
   @starting-style{select:open::picker(select){opacity:0;translate:0 -4px}}
