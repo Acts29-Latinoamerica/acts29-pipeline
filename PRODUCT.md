@@ -683,6 +683,14 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - Al cambiar de sección, la pestaña tocada se marca al instante y, si tarda, aparece una barra dorada arriba.
   - Barras de desplazamiento, menús desplegables y calendario con el diseño de la app. El calendario es propio (`Calendario.svelte`, sin dependencias) y se usa en todos los campos de fecha en computadora; en el celular queda el selector del teléfono. Los menús usan `appearance: base-select` (Chrome y Edge); en otros navegadores la lista abierta es la del sistema.
   - Idioma también en el menú de la foto («View in English» / «Ver en español»): se guarda en Mi cuenta.
+  - Velocidad entre secciones (medido en la app publicada, datos de una pantalla):
+    - la sesión se verifica con la firma del token (ES256, `getClaims`) en vez de preguntarle a Supabase en cada pedido;
+    - la carga general (roles, perfil, mensajes) sale en una sola tanda;
+    - Medios pide a la base solo la página que se ve (vista `banco_fotos`);
+    - Actividades muestra la pantalla enseguida y las fotos llegan después;
+    - Presupuesto, Evaluaciones, Sincronización, Medios y Actividades piden sus datos junto con la revisión del permiso.
+    - Resultado: Medios de 2,9 s a 0,5 s; Actividades de 1,4 s a 0,47 s; Mi cuenta, Presupuesto y Personas de 0,87 s a 0,46 s; Inicio de 0,95 s a 0,51 s.
+  - «Te toca a ti»: la etiqueta de vencimiento va debajo del texto (se salía del recuadro).
 - [x] Definir si los evaluadores o los plantadores ven la sección Actividades: no la ven; queda para administradores, líderes y miembros (decisión de Facundo, 28 nov 2026).
 - [x] Paso 0: crear la organización de GitHub (`Acts29-Latinoamerica`), el proyecto de Supabase (`pipeline-acts29`, São Paulo) y las cuentas de Cloudflare y Geoapify (proyecto «Pipeline»), todas a nombre de Acts 29 (17b). La API key de Geoapify la guarda Facundo y va en el archivo privado `.env`.
 - [x] Plugin de Supabase instalado solo en este proyecto: las guías en `.claude/skills/` y la conexión en `.mcp.json`, limitada al proyecto `pipeline-acts29`. Falta que Facundo lo autorice entrando a Supabase en una sesión nueva.
