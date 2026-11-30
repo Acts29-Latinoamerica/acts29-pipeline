@@ -51,13 +51,21 @@ const supabase = async ({ event, resolve }) => {
 		}
 	});
 
-	/** Valida la sesión contra Supabase (no confía solo en la cookie). */
+	/**
+	 * Valida la sesión sin confiar solo en la cookie: verifica la firma del token (ES256) con las llaves
+	 * públicas del proyecto, que quedan en memoria. Antes se le preguntaba a Supabase en cada pedido
+	 * (getUser), un viaje de ida y vuelta a São Paulo antes de cada pantalla. Si la sesión venció,
+	 * getClaims la renueva con el token de refresco y actualiza la cookie.
+	 */
 	event.locals.safeGetSession = async () => {
-		const { data: { session } } = await event.locals.supabase.auth.getSession();
-		if (!session) return { session: null, user: null };
-		const { data: { user }, error } = await event.locals.supabase.auth.getUser();
-		if (error) return { session: null, user: null };
-		return { session, user };
+		const { data, error } = await event.locals.supabase.auth.getClaims();
+		const c = /** @type {any} */ (data?.claims);
+		if (error || !c?.sub) return { session: null, user: null };
+		const user = /** @type {import('@supabase/supabase-js').User} */ (/** @type {unknown} */ ({
+			id: c.sub, email: c.email, phone: c.phone, role: c.role, aud: c.aud,
+			user_metadata: c.user_metadata ?? {}, app_metadata: c.app_metadata ?? {}, is_anonymous: !!c.is_anonymous
+		}));
+		return { session: null, user };
 	};
 
 	return resolve(event, {

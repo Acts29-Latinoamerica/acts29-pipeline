@@ -7,10 +7,13 @@ export async function load({ locals, cookies }) {
 	if (!locals.configured || !locals.user) return EMPTY;
 	const user = locals.user;
 
-	const [{ data: roles }, { data: profile }, { data: mine }] = await Promise.all([
+	// todo en una sola tanda (antes los mensajes se pedían después, en otro viaje a la base)
+	const [{ data: roles }, { data: profile }, { data: mine }, { count: sinLeer }] = await Promise.all([
 		locals.supabase.from('user_roles').select('role, region_id').eq('user_id', user.id),
 		locals.supabase.from('profiles').select('full_name, avatar_url, language').eq('id', user.id).maybeSingle(),
-		locals.supabase.from('people').select('id, first_name, last_name, church_id, stage').eq('user_id', user.id).maybeSingle()
+		locals.supabase.from('people').select('id, first_name, last_name, church_id, stage').eq('user_id', user.id).maybeSingle(),
+		// la base solo deja contarlos a los administradores; a los demás les da 0
+		locals.supabase.from('messages').select('id', { count: 'exact', head: true }).eq('from_team', false).is('read_at', null)
 	]);
 	// el idioma elegido en «Mi cuenta» manda; si la cookie no coincide, se corrige
 	const lang = profile?.language === 'en' ? 'en' : profile?.language === 'es' ? 'es' : locals.lang;
@@ -19,11 +22,7 @@ export async function load({ locals, cookies }) {
 	// «Mi perfil» es para pastores de iglesias miembro (establecidas o Cohort 2), no para quien está en proceso
 	const views = allowedViews(r, !!mine?.church_id && (mine.stage === null || mine.stage === 'c2'));
 	// mensajes de plantadores sin leer (solo administradores)
-	let mensajesNuevos = 0;
-	if (r.some((x) => x.role === 'admin')) {
-		const { count } = await locals.supabase.from('messages').select('id', { count: 'exact', head: true }).eq('from_team', false).is('read_at', null);
-		mensajesNuevos = count ?? 0;
-	}
+	const mensajesNuevos = r.some((x) => x.role === 'admin') ? (sinLeer ?? 0) : 0;
 	// el nombre que la persona eligió en «Mi cuenta» manda; si no, el de su ficha o el email
 	const name = profile?.full_name || (mine ? `${mine.first_name} ${mine.last_name}` : '') || user.email || '';
 	return {
