@@ -46,10 +46,15 @@
 	function ubicar() {
 		if (!campo) return;
 		const r = campo.getBoundingClientRect();
-		const alto = 340, ancho = 292;
-		const arriba = r.bottom + alto > window.innerHeight - 8 && r.top > alto;
+		// alto real del calendario (cambia con 5 o 6 semanas); antes de mostrarse, una estimación
+		const alto = caja?.offsetHeight || 370, ancho = 292, h = window.innerHeight;
+		const cabeAbajo = r.bottom + 8 + alto <= h - 8;
+		const cabeArriba = r.top - 8 - alto >= 8;
+		const arriba = !cabeAbajo && cabeArriba;
 		const left = Math.max(8, Math.min(r.left, window.innerWidth - ancho - 8));
-		pos = { top: arriba ? r.top - 8 : r.bottom + 8, left, arriba };
+		// si no entra ni arriba ni abajo, queda pegado al borde de abajo de la pantalla
+		const top = arriba ? r.top - 8 : cabeAbajo ? r.bottom + 8 : Math.max(8, h - alto - 8);
+		pos = { top, left, arriba };
 	}
 
 	/** @param {HTMLInputElement} el */
@@ -61,6 +66,7 @@
 		ubicar();
 		abierto = true;
 		await tick();
+		ubicar(); // ya con el alto real
 	}
 	function cerrar(volver = false) {
 		const el = campo;
@@ -79,7 +85,7 @@
 		el.dispatchEvent(new Event('change', { bubbles: true }));
 		cerrar(true);
 	}
-	const mover = (/** @type {number} */ n) => { const f = new Date(anio, mes + n, 1); anio = f.getFullYear(); mes = f.getMonth(); };
+	const mover = (/** @type {number} */ n) => { const f = new Date(anio, mes + n, 1); anio = f.getFullYear(); mes = f.getMonth(); tick().then(ubicar); };
 
 	$effect(() => {
 		const fino = window.matchMedia('(pointer: fine)');
