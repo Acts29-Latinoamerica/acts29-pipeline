@@ -111,7 +111,7 @@
 				</div>
 				<a role="menuitem" href="/cuenta" onclick={() => (menuOpen = false)}>{t('Mi cuenta')}</a>
 				{#if data.views.includes('profile')}<a role="menuitem" href="/perfil">{t('Mi perfil en la red')}</a>{/if}
-				<form method="POST" action="/auth/idioma" data-sveltekit-reload>
+				<form method="POST" action="/auth/idioma" data-sveltekit-reload onsubmit={() => (menuOpen = false)}>
 					<input type="hidden" name="lang" value={data.lang === 'en' ? 'es' : 'en'} />
 					<input type="hidden" name="volver" value={page.url.pathname + page.url.search} />
 					<button role="menuitem" type="submit" lang={data.lang === 'en' ? 'es' : 'en'}>{data.lang === 'en' ? 'Ver en español' : 'View in English'}</button>
