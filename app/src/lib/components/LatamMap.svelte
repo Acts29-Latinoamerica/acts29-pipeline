@@ -52,7 +52,57 @@
 	});
 	const K = $derived(zoom.k);
 	const hl = $derived(highlight ? project(highlight.ll) : null);
-	const pts = $derived(dots.map((d) => ({ ...d, xy: project(d.ll) })));
+	const pts = $derived(acomodar(dots, K));
+
+	/**
+	 * Etiquetas de ciudades sin que se pisen (30 nov 2026).
+	 * En la ubicación exacta queda un punto; la etiqueta (círculo con el número + nombre) se pone al lado
+	 * si hay lugar, y si no, se prueba en otras posiciones alrededor, cada vez más lejos. Si quedó lejos,
+	 * una línea punteada la une con su ciudad. Se calcula en «unidades de pantalla» (mapa × zoom), porque
+	 * el tamaño de las etiquetas no cambia con el zoom.
+	 * @param {MapDot[]} lista @param {number} k
+	 */
+	function acomodar(lista, k) {
+		const FS = 21, LETRA = FS * 0.62, SEP = 7;
+		const rDe = (/** @type {number} */ n) => Math.min(24, 14 + n * 1.1);
+		const items = lista.map((d) => { const [x, y] = project(d.ll); return { ...d, X: x * k, Y: y * k }; });
+		/** @type {number[][]} */ const cajas = [];
+		const solapa = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+		// ángulos a probar (grados): primero a los costados, después en diagonal y arriba/abajo
+		const ANG = [0, 180, -35, 35, -145, 145, -90, 90, -60, 60, -120, 120];
+		const DIST = [0, 34, 56, 82, 112, 150];
+		const salida = [];
+		for (const it of [...items].sort((a, b) => b.n - a.n || a.Y - b.Y)) {
+			const r = rDe(it.n), w = it.city.length * LETRA, h = Math.max(2 * r, FS + 8);
+			/** @type {any} */ let mejor = null;
+			buscar: for (const d of DIST) {
+				for (const g of d === 0 ? [0] : ANG) {
+					const bx = it.X + Math.cos(g * Math.PI / 180) * d, by = it.Y + Math.sin(g * Math.PI / 180) * d;
+					const izq = d > 0 && Math.cos(g * Math.PI / 180) < -0.2; // del lado izquierdo, el nombre va a la izquierda
+					const caja = izq ? [bx - r - SEP - w, by - h / 2, bx + r, by + h / 2] : [bx - r, by - h / 2, bx + r + SEP + w, by + h / 2];
+					let costo = 0;
+					for (const c of cajas) costo += solapa(caja, c);
+					// no tapar la ubicación de otras ciudades (ni la propia, si la etiqueta se alejó)
+					for (const o of items) {
+						if (o === it && d === 0) continue;
+						if (o.X > caja[0] - 6 && o.X < caja[2] + 6 && o.Y > caja[1] - 6 && o.Y < caja[3] + 6) costo += 400;
+					}
+					costo += d * 0.5; // a igual choque, más cerca
+					if (!mejor || costo < mejor.costo) mejor = { costo, bx, by, izq, caja, d };
+					if (costo === d * 0.5) break buscar; // sin choques: listo
+				}
+			}
+			cajas.push(mejor.caja);
+			// la línea punteada sale del punto y termina en el borde del círculo
+			const dx = mejor.bx - it.X, dy = mejor.by - it.Y, L = Math.hypot(dx, dy) || 1;
+			salida.push({
+				...it, r, lejos: mejor.d > 0, izq: mejor.izq,
+				x: it.X / k, y: it.Y / k, bx: mejor.bx / k, by: mejor.by / k,
+				lx: (mejor.bx - (dx / L) * r) / k, ly: (mejor.by - (dy / L) * r) / k
+			});
+		}
+		return salida;
+	}
 
 	// Dibujo inicial: los contornos se trazan y luego se rellenan
 	onMount(() => {
@@ -92,12 +142,19 @@
 			{/each}
 		</g>
 		<g class="dots" aria-hidden="true">
+			<!-- primero las líneas y los puntos de ubicación, debajo de todas las etiquetas -->
 			{#each pts as p (p.key)}
-				<g transform="translate({p.xy[0]},{p.xy[1]})">
-					<circle class="halo" r={(19 + p.n * 2) / K} />
-					<circle class="core" r={(15 + p.n * 1.4) / K} stroke-width={2.2 / K} />
-					<text class="n" font-size={21 / K}>{p.n}</text>
-					<text class="city" x={(21 + p.n * 1.4) / K} font-size={22 / K} stroke-width={5 / K}>{p.city}</text>
+				{#if p.lejos}
+					<line class="guia" x1={p.x} y1={p.y} x2={p.lx} y2={p.ly} stroke-width={1.6 / K} stroke-dasharray="{4 / K} {4 / K}" />
+					<circle class="lugar" cx={p.x} cy={p.y} r={4.5 / K} stroke-width={1.5 / K} />
+				{/if}
+			{/each}
+			{#each pts as p (p.key)}
+				<g transform="translate({p.bx},{p.by})">
+					<circle class="halo" r={(p.r + 5) / K} />
+					<circle class="core" r={p.r / K} stroke-width={2.2 / K} />
+					<text class="n" font-size={20 / K}>{p.n}</text>
+					<text class="city" class:izq={p.izq} x={(p.izq ? -(p.r + 7) : p.r + 7) / K} font-size={21 / K} stroke-width={5 / K}>{p.city}</text>
 				</g>
 			{/each}
 		</g>
