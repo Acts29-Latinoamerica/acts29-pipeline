@@ -6,18 +6,19 @@ import { tr } from '#lib/i18n/core.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent, url }) {
-	const { caps } = await requireView(parent, 'budget');
 	const db = locals.supabase;
 	const hoy = new Date().getFullYear();
 	const anio = Number(url.searchParams.get('anio')) || hoy;
-	// la base filtra: un líder solo recibe su región
-	const [{ data: budgets }, { data: gastos }, { data: acts }, { data: anios }] = await Promise.all([
+	// la base filtra: un líder solo recibe su región. Las consultas salen ya, junto con la revisión del permiso.
+	const datos = Promise.all([
 		db.from('budgets').select('year, region_id, amount_usd').eq('year', anio),
 		db.from('expenses').select('id, region_id, activity_id, spent_on, category, amount_usd, detail, receipt_path, receipt_name, created_by, is_example')
 			.gte('spent_on', `${anio}-01-01`).lte('spent_on', `${anio}-12-31`).order('spent_on'),
 		db.from('activities').select('id, name, region_id, city, country, start_date').gte('start_date', `${anio - 1}-07-01`).lte('start_date', `${anio}-12-31`).order('start_date', { ascending: false }),
 		db.from('budgets').select('year')
 	]);
+	const { caps } = await requireView(parent, 'budget');
+	const [{ data: budgets }, { data: gastos }, { data: acts }, { data: anios }] = await datos;
 	// nombres de quien cargó cada gasto (solo los administradores ven los perfiles)
 	const ids = [...new Set((gastos ?? []).map((g) => g.created_by).filter(Boolean))];
 	const { data: perfiles } = ids.length ? await db.from('profiles').select('id, full_name, email').in('id', /** @type {string[]} */ (ids)) : { data: [] };

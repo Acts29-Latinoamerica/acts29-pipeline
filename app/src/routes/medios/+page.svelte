@@ -124,7 +124,7 @@
 	</div>
 </section>
 
-{#if visor !== null}<Visor lista={data.fotos.map((f) => ({ drive_file_id: f.drive_file_id, kind: 'img', name: f.name }))} inicio={visor} titulo={t('Banco de fotos')} onCerrar={() => (visor = null)} />{/if}
+{#if visor !== null}<Visor lista={data.fotos.map((/** @type {any} */ f) => ({ drive_file_id: f.drive_file_id, kind: 'img', name: f.name }))} inicio={visor} titulo={t('Banco de fotos')} onCerrar={() => (visor = null)} />{/if}
 
 <style>
 	.md-lista { padding-left: 18px; font-size: 13.5px; line-height: 1.7; }

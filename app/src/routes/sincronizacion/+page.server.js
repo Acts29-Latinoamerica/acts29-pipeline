@@ -9,10 +9,9 @@ import { CAMPO_NOMBRE as CAMPO_NOTION } from '#lib/server/notion/campos.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent }) {
-	await requireView(parent, 'sync');
 	const db = locals.supabase;
-	/** @type {[{ data: any[] | null }, { data: any[] | null }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { count: number | null }]} */
-	const [runs, conflicts, pending, links, npending, nlinks] = await Promise.all([
+	// las consultas salen ya, junto con la revisión del permiso (la base igual filtra)
+	const datos = Promise.all([
 		db.from('sheet_sync_runs').select('id, origin, created_at, ok, summary, error').order('created_at', { ascending: false }).limit(8),
 		db.from('sheet_conflicts').select('id, field, source, app_value, sheet_value, reason, person:people(id, first_name, last_name, region_id, city, country)').eq('status', 'open').order('id'),
 		db.from('sheet_pending').select('id, kind, sheet_key, data, person:people!sheet_pending_person_id_fkey(id, first_name, last_name, region_id, stage, city, country), candidate:people!sheet_pending_candidate_id_fkey(id, first_name, last_name, city, country, pipeline_status)').order('id'),
@@ -20,6 +19,9 @@ export async function load({ locals, parent }) {
 		db.from('notion_pending').select('id, kind, page_id, data, person:people!notion_pending_person_id_fkey(id, first_name, last_name, city, country), candidate:people!notion_pending_candidate_id_fkey(id, first_name, last_name, city, country)').order('id'),
 		db.from('notion_links').select('person_id', { count: 'exact', head: true })
 	]);
+	await requireView(parent, 'sync');
+	/** @type {[{ data: any[] | null }, { data: any[] | null }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { count: number | null }]} */
+	const [runs, conflicts, pending, links, npending, nlinks] = /** @type {any} */ (await datos);
 	return {
 		robot: robot(),
 		notion: notionConectado(),

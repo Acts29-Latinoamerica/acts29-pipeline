@@ -10,9 +10,11 @@ const EV_COLS = 'id, city, country, region_id, start_date, end_date, status, ven
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent, url }) {
-	const { caps, user } = await requireView(parent, 'evals');
 	const db = locals.supabase;
-	const { data: eventos } = await db.from('assessment_events').select(EV_COLS).order('start_date', { ascending: false });
+	// sale ya, junto con la revisión del permiso (la base igual filtra)
+	const eventosP = db.from('assessment_events').select(EV_COLS).order('start_date', { ascending: false });
+	const { caps, user } = await requireView(parent, 'evals');
+	const { data: eventos } = await eventosP;
 	const lista = /** @type {any[]} */ (eventos ?? []);
 	const ids = [...new Set(lista.flatMap((e) => e.applicants.map((/** @type {any} */ a) => a.person_id)))];
 	/** @type {any[]} */ let candidatos = [];

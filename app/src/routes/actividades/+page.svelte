@@ -22,16 +22,31 @@
 	const puedeEn = (/** @type {string} */ r) => data.puede.admin || data.puede.regiones.includes(r);
 	// las evaluaciones presenciales realizadas, como actividades (solo para mostrar)
 	const evs = $derived(data.evaluaciones.map((e) => ({ id: -e.id, ev: e.id, name: t('Evaluación presencial · {city}', { city: e.city }), type: 'assessment', region_id: e.region_id, country: e.country, city: e.city, start_date: e.start_date, end_date: e.end_date, media: [] })));
-	const todas = $derived([...data.actividades, ...evs]);
+	// las fotos llegan después de la pantalla (son miles): se juntan por actividad cuando están
+	let porAct = $state(/** @type {Map<number, any[]> | null} */ (null));
+	$effect(() => {
+		const p = data.medios;
+		let vigente = true;
+		Promise.resolve(p).then((rows) => {
+			if (!vigente) return;
+			/** @type {Map<number, any[]>} */
+			const m = new Map();
+			for (const r of rows ?? []) { const l = m.get(r.activity_id); if (l) l.push(r); else m.set(r.activity_id, [r]); }
+			porAct = m;
+		}).catch(() => { if (vigente) porAct = new Map(); });
+		return () => { vigente = false; };
+	});
+	const actividades = $derived(data.actividades.map((a) => ({ ...a, media: porAct?.get(a.id) ?? [] })));
+	const todas = $derived([...actividades, ...evs]);
 	const lista = $derived(todas.filter((a) => (region === 'all' || a.region_id === region) && (tipo === 'all' || a.type === tipo) && (!q || norm(`${a.name} ${a.city} ${a.country}`).includes(norm(q)))));
 	const pasadas = $derived(lista.filter((a) => a.start_date <= hoy));
 	const fotos = $derived(pasadas.reduce((n, a) => n + (a.media?.length ?? 0), 0));
 	const anios = $derived([...new Set([...lista.map((a) => +a.start_date.slice(0, 4)), new Date().getFullYear()])].sort((x, y) => y - x));
-	const actual = $derived(abierta === null ? null : data.actividades.find((a) => a.id === abierta) ?? null);
+	const actual = $derived(abierta === null ? null : actividades.find((a) => a.id === abierta) ?? null);
 	const portada = (/** @type {any} */ a) => (a.media ?? []).find((/** @type {any} */ m) => m.id === a.cover_media_id && m.kind === 'img') ?? (a.media ?? []).find((/** @type {any} */ m) => m.kind === 'img');
 	/** @param {any} a */
 	function abrir(a) { if (a.ev) location.href = `/evaluaciones?id=${a.ev}`; else abierta = a.id; }
-	const cuenta = (/** @type {any} */ a) => { const f = (a.media ?? []).filter((/** @type {any} */ m) => m.kind === 'img').length, v = (a.media ?? []).length - f; return [f ? t(f === 1 ? '{n} foto' : '{n} fotos', { n: f }) : '', v ? t(v === 1 ? '{n} video' : '{n} videos', { n: v }) : ''].filter(Boolean).join(' · ') || t('Sin fotos'); };
+	const cuenta = (/** @type {any} */ a) => { if (!porAct && !a.ev) return t('Cargando…'); const f = (a.media ?? []).filter((/** @type {any} */ m) => m.kind === 'img').length, v = (a.media ?? []).length - f; return [f ? t(f === 1 ? '{n} foto' : '{n} fotos', { n: f }) : '', v ? t(v === 1 ? '{n} video' : '{n} videos', { n: v }) : ''].filter(Boolean).join(' · ') || t('Sin fotos'); };
 </script>
 
 <svelte:head><title>{t('Actividades')} · Pipeline A29</title></svelte:head>
@@ -109,5 +124,5 @@
 	<ActividadDetalle a={actual} admin={data.puede.admin} puedeSubir={puedeEn(actual.region_id)} drive={!!data.drive} onCerrar={() => (abierta = null)} onEditar={() => { form = { a: actual }; abierta = null; }} />
 {/if}
 {#if form}
-	<ActividadForm a={form.a} actividades={data.actividades} regiones={data.puede.admin ? [] : data.puede.regiones} onCerrar={() => (form = null)} onGuardada={(id) => { form = null; abierta = id; }} />
+	<ActividadForm a={form.a} actividades={actividades} regiones={data.puede.admin ? [] : data.puede.regiones} onCerrar={() => (form = null)} onGuardada={(id) => { form = null; abierta = id; }} />
 {/if}

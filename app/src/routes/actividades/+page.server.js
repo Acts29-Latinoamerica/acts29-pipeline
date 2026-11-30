@@ -8,11 +8,13 @@ import { tr } from '#lib/i18n/core.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent }) {
-	const { caps } = await requireView(parent, 'acts');
 	const db = locals.supabase;
+	// las actividades salen ya, sin esperar el permiso (la base igual filtra con RLS)
+	const actsP = db.from('activities').select('id, name, type, region_id, country, city, venue_type, venue_name, venue_address, start_date, end_date, attendees, description, drive_folder_id, source, assessment_event_id, cover_media_id, created_by, is_example')
+		.order('start_date', { ascending: false });
+	const { caps } = await requireView(parent, 'acts');
 	const [{ data: acts, error: errActs }, { data: evs }] = await Promise.all([
-		db.from('activities').select('id, name, type, region_id, country, city, venue_type, venue_name, venue_address, start_date, end_date, attendees, description, drive_folder_id, source, assessment_event_id, cover_media_id, created_by, is_example, media:activity_media!activity_media_activity_id_fkey(id, drive_file_id, kind, name, apta_redes)')
-			.order('start_date', { ascending: false }),
+		actsP,
 		// las evaluaciones presenciales realizadas aparecen solas en la línea de tiempo (si no tienen actividad propia)
 		caps.team ? db.from('assessment_events').select('id, city, country, region_id, start_date, end_date').eq('status', 'done') : Promise.resolve({ data: [] })
 	]);
@@ -20,10 +22,26 @@ export async function load({ locals, parent }) {
 	const vinculadas = new Set((acts ?? []).map((a) => a.assessment_event_id).filter(Boolean));
 	return {
 		actividades: /** @type {any[]} */ (acts ?? []),
+		// las fotos y videos (miles) llegan después, sin frenar la pantalla
+		medios: mediosDeActividades(db),
 		evaluaciones: (evs ?? []).filter((e) => !vinculadas.has(e.id)),
 		puede: { admin: caps.admin, regiones: /** @type {string[]} */ (caps.leaderRegions ?? []) },
 		drive: driveConfigurado() ? linkCarpeta(/** @type {string} */ (carpetaEventos())) : null
 	};
+}
+
+/**
+ * Todas las fotos y videos de las actividades, de a 1000 (el tope de la base por consulta), en paralelo.
+ * @param {import('@supabase/supabase-js').SupabaseClient} db
+ * @returns {Promise<{ id: number, activity_id: number, drive_file_id: string, kind: string, name: string, apta_redes: boolean }[]>}
+ */
+async function mediosDeActividades(db) {
+	const cols = 'id, activity_id, drive_file_id, kind, name, apta_redes';
+	const base = () => db.from('activity_media').select(cols).not('activity_id', 'is', null).order('id');
+	const { data: primera, count } = await db.from('activity_media').select(cols, { count: 'exact' }).not('activity_id', 'is', null).order('id').range(0, 999);
+	const resto = Math.max(0, Math.ceil((count ?? 0) / 1000) - 1);
+	const otras = await Promise.all(Array.from({ length: resto }, (_, i) => base().range((i + 1) * 1000, (i + 2) * 1000 - 1)));
+	return /** @type {any[]} */ ([...(primera ?? []), ...otras.flatMap((r) => r.data ?? [])]);
 }
 
 const txt = (/** @type {FormDataEntryValue | null} */ v, max = 200) => String(v ?? '').trim().slice(0, max) || null;
