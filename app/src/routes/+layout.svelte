@@ -111,6 +111,11 @@
 				</div>
 				<a role="menuitem" href="/cuenta" onclick={() => (menuOpen = false)}>{t('Mi cuenta')}</a>
 				{#if data.views.includes('profile')}<a role="menuitem" href="/perfil">{t('Mi perfil en la red')}</a>{/if}
+				<form method="POST" action="/auth/idioma" data-sveltekit-reload>
+					<input type="hidden" name="lang" value={data.lang === 'en' ? 'es' : 'en'} />
+					<input type="hidden" name="volver" value={page.url.pathname + page.url.search} />
+					<button role="menuitem" type="submit" lang={data.lang === 'en' ? 'es' : 'en'}>{data.lang === 'en' ? 'Ver en español' : 'View in English'}</button>
+				</form>
 				{#if pedidoInstalar}<button role="menuitem" type="button" onclick={instalar}>{t('Instalar la app')}</button>{/if}
 				{#if data.caps?.team}<a role="menuitem" href="/ayuda" onclick={() => (menuOpen = false)}>{t('Cómo usar la app')}</a>{/if}
 				<form method="POST" action="/auth/salir"><button role="menuitem" type="submit">{t('Salir')}</button></form>
