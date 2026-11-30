@@ -107,7 +107,8 @@
 		};
 		/** @param {KeyboardEvent} e */
 		const alTecla = (e) => {
-			if (abierto && e.key === 'Escape') { e.preventDefault(); cerrar(true); return; }
+			// Escape cierra solo el calendario, no el formulario donde está el campo
+			if (abierto && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(true); return; }
 			const el = esFecha(e);
 			// Alt+↓ o espacio en el campo abren el calendario, como en un selector común
 			if (el && fino.matches && ((e.altKey && e.key === 'ArrowDown') || (e.key === ' ' && !abierto))) { e.preventDefault(); abrir(el).then(() => /** @type {HTMLElement | null | undefined} */ (caja?.querySelector('.dpk-dias button[aria-pressed="true"], .dpk-dias button.hoy, .dpk-dias button:not(:disabled)'))?.focus()); }
