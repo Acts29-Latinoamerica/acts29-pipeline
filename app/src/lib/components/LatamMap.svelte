@@ -94,10 +94,10 @@
 		<g class="dots" aria-hidden="true">
 			{#each pts as p (p.key)}
 				<g transform="translate({p.xy[0]},{p.xy[1]})">
-					<circle class="halo" r={(13 + p.n * 1.8) / K} />
-					<circle class="core" r={(10 + p.n * 1.3) / K} stroke-width={1.8 / K} />
-					<text class="n" font-size={15 / K}>{p.n}</text>
-					<text class="city" x={(15 + p.n * 1.3) / K} font-size={16 / K} stroke-width={4 / K}>{p.city}</text>
+					<circle class="halo" r={(19 + p.n * 2) / K} />
+					<circle class="core" r={(15 + p.n * 1.4) / K} stroke-width={2.2 / K} />
+					<text class="n" font-size={21 / K}>{p.n}</text>
+					<text class="city" x={(21 + p.n * 1.4) / K} font-size={22 / K} stroke-width={5 / K}>{p.city}</text>
 				</g>
 			{/each}
 		</g>
@@ -106,7 +106,7 @@
 				<g class="hl" transform="translate({hl[0]},{hl[1]})">
 					<circle class="halo" r={30 / K} />
 					<circle class="pin" r={10 / K} stroke-width={3.5 / K} />
-					<text class="hl-l" y={-24 / K} font-size={22 / K} stroke-width={6 / K}>{highlight.name}</text>
+					<text class="hl-l" y={-30 / K} font-size={26 / K} stroke-width={6 / K}>{highlight.name}</text>
 				</g>
 			</g>
 		{/if}
