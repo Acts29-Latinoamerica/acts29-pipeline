@@ -94,10 +94,10 @@
 		<g class="dots" aria-hidden="true">
 			{#each pts as p (p.key)}
 				<g transform="translate({p.xy[0]},{p.xy[1]})">
-					<circle class="halo" r={(9 + p.n * 1.6) / K} />
-					<circle class="core" r={(7 + p.n * 1.2) / K} stroke-width={1.5 / K} />
-					<text class="n" font-size={11 / K}>{p.n}</text>
-					<text class="city" x={(11 + p.n * 1.2) / K} font-size={11.5 / K} stroke-width={3 / K}>{p.city}</text>
+					<circle class="halo" r={(13 + p.n * 1.8) / K} />
+					<circle class="core" r={(10 + p.n * 1.3) / K} stroke-width={1.8 / K} />
+					<text class="n" font-size={15 / K}>{p.n}</text>
+					<text class="city" x={(15 + p.n * 1.3) / K} font-size={16 / K} stroke-width={4 / K}>{p.city}</text>
 				</g>
 			{/each}
 		</g>
@@ -106,7 +106,7 @@
 				<g class="hl" transform="translate({hl[0]},{hl[1]})">
 					<circle class="halo" r={30 / K} />
 					<circle class="pin" r={10 / K} stroke-width={3.5 / K} />
-					<text class="hl-l" y={-20 / K} font-size={17 / K} stroke-width={5 / K}>{highlight.name}</text>
+					<text class="hl-l" y={-24 / K} font-size={22 / K} stroke-width={6 / K}>{highlight.name}</text>
 				</g>
 			</g>
 		{/if}
@@ -115,9 +115,9 @@
 		{#each labels as r, i (r.id)}
 			<g transform="translate({r.xy[0]},{r.xy[1]})" style:animation={reduce ? null : `fadein .6s ${0.9 + i * 0.12}s both`}>
 				<text class="lbl-name" text-anchor="middle">{t(r.name).toUpperCase()}</text>
-				<g class="lbl-pill" transform="translate(0,24)">
-					<rect x="-21" y="-13" width="42" height="24" rx="12" />
-					<text text-anchor="middle" dy="6">{totals[r.id] ?? 0}</text>
+				<g class="lbl-pill" transform="translate(0,34)">
+					<rect x={-Math.max(30, 9 + String(totals[r.id] ?? 0).length * 13)} y="-18" width={2 * Math.max(30, 9 + String(totals[r.id] ?? 0).length * 13)} height="34" rx="17" />
+					<text text-anchor="middle" dy="9">{totals[r.id] ?? 0}</text>
 				</g>
 			</g>
 		{/each}

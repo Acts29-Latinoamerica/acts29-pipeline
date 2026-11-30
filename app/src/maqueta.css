@@ -94,9 +94,9 @@ aside{padding:24px 20px 32px 24px;overflow:auto;border-right:1px solid var(--lin
 .labels{transition:opacity .5s}
 #map.zoomed .labels{opacity:0;pointer-events:none}
 .labels text{pointer-events:none}
-.lbl-name{font-family:"Bebas Neue";font-size:25px;fill:var(--ink);letter-spacing:.04em;paint-order:stroke;stroke:rgba(0,26,41,.85);stroke-width:4px}
+.lbl-name{font-family:"Bebas Neue";font-size:36px;fill:var(--ink);letter-spacing:.04em;paint-order:stroke;stroke:rgba(0,26,41,.85);stroke-width:5px}
 .lbl-pill rect{fill:var(--gold)}
-.lbl-pill text{font-family:"Bebas Neue";font-size:19px;fill:var(--deep)}
+.lbl-pill text{font-family:"Bebas Neue";font-size:28px;fill:var(--deep)}
 .dots{opacity:0;transition:opacity .6s .4s}
 #map.zoomed .dots{opacity:1}
 .dots circle.halo{fill:var(--gold);opacity:.25;animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}

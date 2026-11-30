@@ -211,9 +211,12 @@
 					{#each mine as p (p.id)}
 						{@const due = dueChip(p.due_date)}
 						<button type="button" data-person={p.id} onclick={() => openFicha(p.id)}>
-							<span class="av" style="width:34px;height:34px;font-size:11px;background:{STAGES.find((s) => s.id === p.stage)?.hex}"><span style="color:var(--deep)">{initials(p)}</span></span>
-							<span><span class="t1" style="display:block">{p.next_action}</span><span class="t2" style="display:block">{shortName(p)} · {p.city}</span></span>
-							<span class="chip {due.cls}">{due.text}</span>
+							<span class="av" style="background:{STAGES.find((s) => s.id === p.stage)?.hex}"><span style="color:var(--deep)">{initials(p)}</span></span>
+							<span class="todo-txt">
+								<span class="todo-quien">{shortName(p)}<i>{p.city}</i></span>
+								<span class="todo-que" title={p.next_action}>{p.next_action}</span>
+								<span class="todo-cuando {due.cls}">{due.text}</span>
+							</span>
 						</button>
 					{/each}
 					{#if mine.length > 5}
