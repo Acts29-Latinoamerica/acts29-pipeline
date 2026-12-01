@@ -159,6 +159,7 @@ export default {
 	'Datos guardados. Llegan al Sheet y a Notion en la próxima sincronización.': 'Details saved. They reach the Sheet and Notion on the next sync.',
 	'Mover de etapa': 'Change stage',
 	'Editar datos': 'Edit details',
+	'Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro «Pipeline Dashboard y salida», más abajo).': "They're out of the pipeline: to change their stage or next action, first return them to the pipeline (the «Pipeline Dashboard and exit» box below).",
 	'Seguimiento': 'Follow-up',
 	'Comunicación': 'Communication',
 	'Ficha y acceso': 'Profile and access',

@@ -221,6 +221,49 @@
 			{/if}
 
 			<div class="f-grid">
+				{#if caps.admin}
+					<div class="box span2 acc-box"><h5>{t('Acciones')}</h5>
+						<div class="acc-grupos">
+							<!-- 1. Avanzar el proceso -->
+							<section class="acc-grupo" aria-labelledby="acc-seg">
+								<h6 id="acc-seg">{t('Seguimiento')}</h6>
+								<div class="acc-btns">
+									<button class="btn" class:ghost={modo !== 'accion'} disabled={p.pipeline_status !== 'active'} onclick={() => abrirForm('accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>
+									<button class="btn" class:ghost={modo !== 'etapa'} disabled={p.pipeline_status !== 'active'} onclick={() => abrirForm('etapa')}>{t('Mover de etapa')}</button>
+								</div>
+								{#if p.pipeline_status !== 'active'}<p class="acc-nota">{t('Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro «Pipeline Dashboard y salida», más abajo).')}</p>{/if}
+							</section>
+							<!-- 2. Hablar con la persona -->
+							<section class="acc-grupo" aria-labelledby="acc-com">
+								<h6 id="acc-com">{t('Comunicación')}</h6>
+								<div class="acc-btns">
+									{#if p.stage}<button class="btn" class:ghost={!chatAbierto} onclick={() => { chatAbierto = !chatAbierto; if (chatAbierto) { modo = ''; emailAbierto = false; } }}>{t('Escribirle')}</button>{/if}
+									<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) { modo = ''; chatAbierto = false; } }}>{t('Email tipo')}</button>
+									<a class="btn ghost acc-link" href={LINKS.agenda} target="_blank" rel="noopener">{t('Agenda de llamadas')}<span aria-hidden="true">↗</span></a>
+								</div>
+							</section>
+							<!-- 3. La ficha y su acceso a la app -->
+							<section class="acc-grupo" aria-labelledby="acc-ficha">
+								<h6 id="acc-ficha">{t('Ficha y acceso')}</h6>
+								<div class="acc-btns">
+									<button class="btn" class:ghost={modo !== 'datos'} onclick={() => abrirForm('datos')}>{t('Editar datos')}</button>
+									{#if p.stage}<a class="btn ghost acc-link" href="/plantador?id={p.id}">{t('Lo que ve en la app')}<span aria-hidden="true">→</span></a>{/if}
+									{#if p.user_id}<span class="chip apg">{t('Tiene acceso a la app')}</span>
+									{:else if p.email}<button class="btn ghost" disabled={invitando} onclick={invitar}>{invitando ? t('Invitando…') : t('Invitar a la app')}</button>{/if}
+								</div>
+								{#if !p.user_id}<p class="acc-nota">{p.email ? `${!p.stage || p.stage === 'c2' ? t('Entra a «Mi perfil» para actualizar sus datos y los de su iglesia.') : t('Entra a su vista de plantador.')} ${t('Después mándale el email «Tu acceso a la app».')}` : t('Sin email: no se lo puede invitar a la app.')}</p>{/if}
+							</section>
+						</div>
+						<FichaAcciones {p} bind:modo botones={false} onCambio={() => load(p.id).then(() => invalidateAll())} />
+						{#if emailAbierto}<FichaEmail {p} onCambio={() => load(p.id)} onCerrar={() => (emailAbierto = false)} />{/if}
+						{#if chatAbierto}
+							<div class="chat">
+								{#if !p.user_id}<p class="empty-note">{t('Todavía no tiene acceso a la app: verá los mensajes cuando entre. Invítalo desde «Lo que ve en la app».')}</p>{/if}
+								<Conversacion personId={p.id} equipo plantador={{ first_name: p.first_name, email: p.email }} cuenta={cuenta} onLeido={() => invalidateAll()} />
+							</div>
+						{/if}</div>
+				{/if}
+
 				<div class="box"><h5>{t('Contacto')}</h5><dl>
 					<dt>{t('Email')}</dt><dd>{p.email ?? '—'}</dd>
 					<dt>WhatsApp</dt><dd>{p.whatsapp ?? '—'}</dd>
@@ -326,48 +369,6 @@
 					{/if}
 				</div>
 
-				{#if caps.admin}
-					<div class="box"><h5>{t('Acciones')}</h5>
-						<div class="acc-grupos">
-							<!-- 1. Avanzar el proceso -->
-							<section class="acc-grupo" aria-labelledby="acc-seg">
-								<h6 id="acc-seg">{t('Seguimiento')}</h6>
-								<div class="acc-btns">
-									<button class="btn" class:ghost={modo !== 'accion'} disabled={p.pipeline_status !== 'active'} onclick={() => abrirForm('accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>
-									<button class="btn" class:ghost={modo !== 'etapa'} disabled={p.pipeline_status !== 'active'} onclick={() => abrirForm('etapa')}>{t('Mover de etapa')}</button>
-								</div>
-								{#if p.pipeline_status !== 'active'}<p class="acc-nota">{t('Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro de arriba).')}</p>{/if}
-							</section>
-							<!-- 2. Hablar con la persona -->
-							<section class="acc-grupo" aria-labelledby="acc-com">
-								<h6 id="acc-com">{t('Comunicación')}</h6>
-								<div class="acc-btns">
-									{#if p.stage}<button class="btn" class:ghost={!chatAbierto} onclick={() => { chatAbierto = !chatAbierto; if (chatAbierto) { modo = ''; emailAbierto = false; } }}>{t('Escribirle')}</button>{/if}
-									<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) { modo = ''; chatAbierto = false; } }}>{t('Email tipo')}</button>
-									<a class="btn ghost acc-link" href={LINKS.agenda} target="_blank" rel="noopener">{t('Agenda de llamadas')}<span aria-hidden="true">↗</span></a>
-								</div>
-							</section>
-							<!-- 3. La ficha y su acceso a la app -->
-							<section class="acc-grupo" aria-labelledby="acc-ficha">
-								<h6 id="acc-ficha">{t('Ficha y acceso')}</h6>
-								<div class="acc-btns">
-									<button class="btn" class:ghost={modo !== 'datos'} onclick={() => abrirForm('datos')}>{t('Editar datos')}</button>
-									{#if p.stage}<a class="btn ghost acc-link" href="/plantador?id={p.id}">{t('Lo que ve en la app')}<span aria-hidden="true">→</span></a>{/if}
-									{#if p.user_id}<span class="chip apg">{t('Tiene acceso a la app')}</span>
-									{:else if p.email}<button class="btn ghost" disabled={invitando} onclick={invitar}>{invitando ? t('Invitando…') : t('Invitar a la app')}</button>{/if}
-								</div>
-								{#if !p.user_id}<p class="acc-nota">{p.email ? `${!p.stage || p.stage === 'c2' ? t('Entra a «Mi perfil» para actualizar sus datos y los de su iglesia.') : t('Entra a su vista de plantador.')} ${t('Después mándale el email «Tu acceso a la app».')}` : t('Sin email: no se lo puede invitar a la app.')}</p>{/if}
-							</section>
-						</div>
-						<FichaAcciones {p} bind:modo botones={false} onCambio={() => load(p.id).then(() => invalidateAll())} />
-						{#if emailAbierto}<FichaEmail {p} onCambio={() => load(p.id)} onCerrar={() => (emailAbierto = false)} />{/if}
-						{#if chatAbierto}
-							<div class="chat">
-								{#if !p.user_id}<p class="empty-note">{t('Todavía no tiene acceso a la app: verá los mensajes cuando entre. Invítalo desde «Lo que ve en la app».')}</p>{/if}
-								<Conversacion personId={p.id} equipo plantador={{ first_name: p.first_name, email: p.email }} cuenta={cuenta} onLeido={() => invalidateAll()} />
-							</div>
-						{/if}</div>
-				{/if}
 
 				{#if caps.seesPrivate && priv}
 					<section class="team span2" aria-label={t('Solo equipo')}>
@@ -414,6 +415,14 @@
 	/* Acciones en tres bloques: Seguimiento · Comunicación · Ficha y acceso */
 	.acc-grupos { display: grid; gap: 14px; }
 	.acc-grupo + .acc-grupo { border-top: 1px solid var(--line); padding-top: 14px; }
+	/* A todo el ancho: en pantallas anchas, los tres bloques lado a lado */
+	@media (min-width: 900px) {
+		.acc-grupos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+		.acc-grupo { padding: 0 20px; }
+		.acc-grupo:first-child { padding-left: 0; }
+		.acc-grupo:last-child { padding-right: 0; }
+		.acc-grupo + .acc-grupo { border-top: 0; border-left: 1px solid var(--line); padding-top: 0; }
+	}
 	.acc-grupo h6 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
 	.acc-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 	.acc-btns .btn:disabled { opacity: .45; cursor: default; }
