@@ -13,7 +13,7 @@
 	let q = $state('');
 	let region = $state('all');
 	let tipo = $state('all');
-	let formato = $state(/** @type {'region'|'tiempo'} */ ('region'));
+	let formato = $state(/** @type {'region'|'tiempo'} */ ('tiempo')); // la línea de tiempo es la vista por defecto
 	let anio = $state(new Date().getFullYear());
 	let abierta = $state(/** @type {number | null} */ (null));
 	let form = $state(/** @type {null | { a: any }} */ (null));
@@ -65,8 +65,8 @@
 				<select class="field" aria-label={t('Región')} bind:value={region}><option value="all">{t('Todas las regiones')}</option>{#each REGIONS as r (r.id)}<option value={r.id}>{t(r.name)}</option>{/each}</select>
 				<select class="field" aria-label={t('Tipo de actividad')} bind:value={tipo}><option value="all">{t('Todos los tipos')}</option>{#each TIPOS_ACT as [id, n] (id)}<option value={id}>{t(n)}</option>{/each}</select>
 				<div class="seg" role="group" aria-label={t('Formato')}>
-					<button type="button" aria-pressed={formato === 'region'} onclick={() => (formato = 'region')}>{t('Por región')}</button>
 					<button type="button" aria-pressed={formato === 'tiempo'} onclick={() => (formato = 'tiempo')}>{t('Línea de tiempo')}</button>
+					<button type="button" aria-pressed={formato === 'region'} onclick={() => (formato = 'region')}>{t('Por región')}</button>
 				</div>
 				{#if data.puede.admin}<a class="btn ghost" href="/actividades/importar" style="text-decoration:none">{t('Importar desde Drive')}</a>{/if}
 				{#if puedeCargar}<button class="btn" type="button" onclick={() => (form = { a: null })}>＋ {t('Registrar actividad')}</button>{/if}
