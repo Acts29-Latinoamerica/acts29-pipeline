@@ -22,7 +22,7 @@ export async function load({ locals, parent, url }) {
 			.order('programada_para', { ascending: true, nullsFirst: false }).limit(600),
 		db.from('publicaciones').select(COLUMNAS).eq('estado', 'publicada').order('publicada_at', { ascending: false }).limit(200),
 		db.rpc('redes_estado'),
-		db.from('activity_media').select('id, drive_file_id, activity_id, coleccion, activities(name, start_date)').eq('kind', 'img').eq('apta_redes', true).order('id', { ascending: false }).limit(800)
+		db.from('activity_media').select('id, drive_file_id, activity_id, coleccion, activities!activity_media_activity_id_fkey(name, start_date)').eq('kind', 'img').eq('apta_redes', true).order('id', { ascending: false }).limit(800)
 	]);
 	const conexiones = /** @type {{ red: string, usuario: string, vence: string | null }[]} */ (conexion ?? []);
 	return {
