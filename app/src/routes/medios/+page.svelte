@@ -16,9 +16,10 @@
 	const FORM_SHORT = 'https://forms.gle/S4oUjgCyLK8SkyxVA';
 	const LOGOS = [['AL-Gold_2a29.png', 'Logo dorado', 'Para fondos claros o papel', 'light'], ['AL-Black_2a29.png', 'Logo negro', 'Para fondos claros', 'light'], ['AL-Whitea29.png', 'Logo blanco', 'Para fondos oscuros o fotos', 'dark'], ['AL-Gold_6a29.png', 'Logo en caja dorada', 'Sobre cualquier fondo', 'light'], ['Circle-Barley.png', 'Marca «A» circular', 'Ícono, avatar, esquinas', 'dark']];
 	const COLORES = [['Azul marino', '#00263B', 'Textos y títulos'], ['Dorado', '#BD9555', 'Acentos, bandas, círculo del logo'], ['Crema papel', '#F0F0E8', 'Fondos claros'], ['Gris carbón', '#333333', 'Neutro']];
-	const PESTANAS = /** @type {const} */ ([['marca', 'Marca', 'Marca'], ['fotos', 'Banco de fotos', 'Fotos'], ['publicaciones', 'Publicaciones en las redes', 'Publicaciones'], ['programador', 'Programador de publicaciones', 'Programador']]);
+	// Orden pedido por Facundo: Publicaciones (por defecto), Fotos, Marca y Programador
+	const PESTANAS = /** @type {const} */ ([['publicaciones', 'Publicaciones en las redes', 'Publicaciones'], ['fotos', 'Banco de fotos', 'Fotos'], ['marca', 'Marca', 'Marca'], ['programador', 'Programador de publicaciones', 'Programador']]);
 
-	const tab = $derived(page.url.searchParams.get('tab') ?? 'marca');
+	const tab = $derived(page.url.searchParams.get('tab') ?? 'publicaciones');
 	let visor = $state(/** @type {number | null} */ (null));
 	let editarCanva = $state(false);
 	/** @type {{ nombre: string, url: string }[]} */ let plantillas = $state([]);
@@ -43,7 +44,7 @@
 			<div><div class="eyebrow">{t('Comunicación')}</div><h1 class="bebas">{t('Medios y marca')}</h1></div>
 			<div class="pv-tools"><div class="tabs" role="tablist" style="margin:0">
 				{#each PESTANAS.filter(([k]) => k !== 'programador' || data.admin) as [k, largo, corto] (k)}
-					<button role="tab" aria-selected={tab === k} onclick={() => (k === 'programador' ? goto('/medios/programador') : ir({ tab: k === 'marca' ? null : k }))}><span class="l-long">{t(largo)}</span><span class="l-short">{t(corto)}</span></button>
+					<button role="tab" aria-selected={tab === k} onclick={() => (k === 'programador' ? goto('/medios/programador') : ir({ tab: k === 'publicaciones' ? null : k }))}><span class="l-long">{t(largo)}</span><span class="l-short">{t(corto)}</span></button>
 				{/each}
 			</div></div>
 		</div>
