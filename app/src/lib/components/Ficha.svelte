@@ -128,6 +128,12 @@
 	onMount(() => { sb().auth.getUser().then(({ data: u }) => (cuenta = u.user?.email ?? '')); });
 	/** @type {''|'accion'|'etapa'|'datos'} */
 	let modo = $state('');
+	/** Abre o cierra un formulario de Acciones y cierra los paneles de email y mensajes */
+	/** @param {'accion'|'etapa'|'datos'} m */
+	function abrirForm(m) {
+		modo = modo === m ? '' : m;
+		if (modo) { emailAbierto = false; chatAbierto = false; }
+	}
 	let salidaAbierta = $state(false);
 	let motivo = $state('abandono');
 	let fechaSalida = $state(new Date().toISOString().slice(0, 10));
@@ -322,18 +328,38 @@
 
 				{#if caps.admin}
 					<div class="box"><h5>{t('Acciones')}</h5>
-						<FichaAcciones {p} bind:modo onCambio={() => load(p.id).then(() => invalidateAll())} />
-						<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-							<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) { modo = ''; chatAbierto = false; } }}>{t('Email tipo')}</button>
-							{#if p.stage}<button class="btn" class:ghost={!chatAbierto} onclick={() => { chatAbierto = !chatAbierto; if (chatAbierto) { modo = ''; emailAbierto = false; } }}>{t('Escribirle')}</button>{/if}
-							{#if p.stage}<a class="btn ghost" href="/plantador?id={p.id}">{t('Lo que ve en la app')}</a>{/if}
-							<a class="btn ghost" href={LINKS.agenda} target="_blank" rel="noopener">{t('Agenda de llamadas')}</a>
+						<div class="acc-grupos">
+							<!-- 1. Avanzar el proceso -->
+							<section class="acc-grupo" aria-labelledby="acc-seg">
+								<h6 id="acc-seg">{t('Seguimiento')}</h6>
+								<div class="acc-btns">
+									<button class="btn" class:ghost={modo !== 'accion'} disabled={p.pipeline_status !== 'active'} onclick={() => abrirForm('accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>
+									<button class="btn" class:ghost={modo !== 'etapa'} disabled={p.pipeline_status !== 'active'} onclick={() => abrirForm('etapa')}>{t('Mover de etapa')}</button>
+								</div>
+								{#if p.pipeline_status !== 'active'}<p class="acc-nota">{t('Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro de arriba).')}</p>{/if}
+							</section>
+							<!-- 2. Hablar con la persona -->
+							<section class="acc-grupo" aria-labelledby="acc-com">
+								<h6 id="acc-com">{t('Comunicación')}</h6>
+								<div class="acc-btns">
+									{#if p.stage}<button class="btn" class:ghost={!chatAbierto} onclick={() => { chatAbierto = !chatAbierto; if (chatAbierto) { modo = ''; emailAbierto = false; } }}>{t('Escribirle')}</button>{/if}
+									<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) { modo = ''; chatAbierto = false; } }}>{t('Email tipo')}</button>
+									<a class="btn ghost acc-link" href={LINKS.agenda} target="_blank" rel="noopener">{t('Agenda de llamadas')}<span aria-hidden="true">↗</span></a>
+								</div>
+							</section>
+							<!-- 3. La ficha y su acceso a la app -->
+							<section class="acc-grupo" aria-labelledby="acc-ficha">
+								<h6 id="acc-ficha">{t('Ficha y acceso')}</h6>
+								<div class="acc-btns">
+									<button class="btn" class:ghost={modo !== 'datos'} onclick={() => abrirForm('datos')}>{t('Editar datos')}</button>
+									{#if p.stage}<a class="btn ghost acc-link" href="/plantador?id={p.id}">{t('Lo que ve en la app')}<span aria-hidden="true">→</span></a>{/if}
+									{#if p.user_id}<span class="chip apg">{t('Tiene acceso a la app')}</span>
+									{:else if p.email}<button class="btn ghost" disabled={invitando} onclick={invitar}>{invitando ? t('Invitando…') : t('Invitar a la app')}</button>{/if}
+								</div>
+								{#if !p.user_id}<p class="acc-nota">{p.email ? `${!p.stage || p.stage === 'c2' ? t('Entra a «Mi perfil» para actualizar sus datos y los de su iglesia.') : t('Entra a su vista de plantador.')} ${t('Después mándale el email «Tu acceso a la app».')}` : t('Sin email: no se lo puede invitar a la app.')}</p>{/if}
+							</section>
 						</div>
-						<div class="acceso">
-							{#if p.user_id}<span class="chip apg">{t('Tiene acceso a la app')}</span>
-							{:else if p.email}<button class="btn ghost" disabled={invitando} onclick={invitar}>{invitando ? t('Invitando…') : t('Invitar a la app')}</button><small>{!p.stage || p.stage === 'c2' ? t('Entra a «Mi perfil» para actualizar sus datos y los de su iglesia.') : t('Entra a su vista de plantador.')} {t('Después mándale el email «Tu acceso a la app».')}</small>
-							{:else}<small>{t('Sin email: no se lo puede invitar a la app.')}</small>{/if}
-						</div>
+						<FichaAcciones {p} bind:modo botones={false} onCambio={() => load(p.id).then(() => invalidateAll())} />
 						{#if emailAbierto}<FichaEmail {p} onCambio={() => load(p.id)} onCerrar={() => (emailAbierto = false)} />{/if}
 						{#if chatAbierto}
 							<div class="chat">
@@ -385,7 +411,14 @@
 	.dash-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 	.dash-form { display: grid; gap: 10px; margin-top: 12px; }
 	.dash-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
-	.acceso { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
-	.acceso small { font-size: 12px; color: var(--muted); flex: 1 1 200px; }
+	/* Acciones en tres bloques: Seguimiento · Comunicación · Ficha y acceso */
+	.acc-grupos { display: grid; gap: 14px; }
+	.acc-grupo + .acc-grupo { border-top: 1px solid var(--line); padding-top: 14px; }
+	.acc-grupo h6 { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+	.acc-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+	.acc-btns .btn:disabled { opacity: .45; cursor: default; }
+	.acc-link { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+	.acc-link span { font-size: 14px; line-height: 1; }
+	.acc-nota { font-size: 12px; color: var(--muted); margin: 8px 0 0; line-height: 1.45; }
 	.chat { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
 </style>

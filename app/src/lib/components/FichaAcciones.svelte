@@ -7,8 +7,8 @@
 	import { toast } from '#lib/ui.svelte.js';
 	import { t } from '#lib/i18n.svelte.js';
 
-	/** @type {{ p: any, modo?: ''|'accion'|'etapa'|'datos', onCambio: () => Promise<void> | void }} */
-	let { p, modo = $bindable(''), onCambio } = $props();
+	/** @type {{ p: any, modo?: ''|'accion'|'etapa'|'datos', botones?: boolean, onCambio: () => Promise<void> | void }} */
+	let { p, modo = $bindable(''), botones = true, onCambio } = $props();
 
 	let guardando = $state(false);
 	const hoyMas = (/** @type {number} */ d) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
@@ -76,12 +76,14 @@
 	}
 </script>
 
-<div class="fa-botones">
-	<button class="btn" class:ghost={modo !== 'accion'} disabled={p.pipeline_status !== 'active'} onclick={() => (modo = modo === 'accion' ? '' : 'accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>
-	<button class="btn" class:ghost={modo !== 'etapa'} disabled={p.pipeline_status !== 'active'} onclick={() => (modo = modo === 'etapa' ? '' : 'etapa')}>{t('Mover de etapa')}</button>
-	<button class="btn" class:ghost={modo !== 'datos'} onclick={() => (modo = modo === 'datos' ? '' : 'datos')}>{t('Editar datos')}</button>
-</div>
-{#if p.pipeline_status !== 'active'}<p class="empty-note">{t('Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro de arriba).')}</p>{/if}
+{#if botones}
+	<div class="fa-botones">
+		<button class="btn" class:ghost={modo !== 'accion'} disabled={p.pipeline_status !== 'active'} onclick={() => (modo = modo === 'accion' ? '' : 'accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>
+		<button class="btn" class:ghost={modo !== 'etapa'} disabled={p.pipeline_status !== 'active'} onclick={() => (modo = modo === 'etapa' ? '' : 'etapa')}>{t('Mover de etapa')}</button>
+		<button class="btn" class:ghost={modo !== 'datos'} onclick={() => (modo = modo === 'datos' ? '' : 'datos')}>{t('Editar datos')}</button>
+	</div>
+	{#if p.pipeline_status !== 'active'}<p class="empty-note">{t('Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro de arriba).')}</p>{/if}
+{/if}
 
 {#if modo}
 	<div class="fa-form" bind:this={caja}>
