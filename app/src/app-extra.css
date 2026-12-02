@@ -64,6 +64,10 @@ header .logo-link{display:flex;align-items:center}
 @media (min-width:901px){header{padding-top:14px}}
 @media (max-width:900px){
   header{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+  /* Sin blur en el encabezado (2 dic 2026): con blur, la barra del menú (fija abajo) queda atrapada dentro
+     de él, sube y tapa las sub-pestañas. maqueta.css ya lo apagaba, pero al publicar el compresor de CSS
+     dejaba solo la versión -webkit- y borraba esta; escrita sola, sí llega a la app publicada. */
+  header{backdrop-filter:none!important}
   .subnav{padding-top:6px;padding-bottom:12px}
   .nav a{flex:1;flex-direction:column;gap:3px;padding:6px 2px;font-size:11px;border-radius:12px;min-width:0}
   .nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
