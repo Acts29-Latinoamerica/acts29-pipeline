@@ -135,9 +135,17 @@
 			<feComposite in2="b" operator="in" result="h" />
 			<feMerge><feMergeNode in="h" /><feMergeNode in="h" /><feMergeNode in="SourceGraphic" /></feMerge>
 		</filter>
+		<!-- los países de fondo (EE. UU.) llegan hasta y = -60 y ahí se cortan: se desvanecen antes, para que
+		     no se vea un borde recto cuando el mapa queda más abajo que el borde de arriba (celular) -->
+		<linearGradient id="ctx-fade" gradientUnits="userSpaceOnUse" x1="0" y1="-58" x2="0" y2="-4">
+			<stop offset="0" stop-color="#fff" stop-opacity="0" /><stop offset="1" stop-color="#fff" />
+		</linearGradient>
+		<mask id="ctx-mask" maskUnits="userSpaceOnUse" x={-VW} y={-VH} width={3 * VW} height={3 * VH}>
+			<rect x={-VW} y={-VH} width={3 * VW} height={3 * VH} fill="url(#ctx-fade)" />
+		</mask>
 	</defs>
 	<g id="zoom" style:transform={zoom.css || null}>
-		<g class="context" aria-hidden="true">
+		<g class="context" aria-hidden="true" mask="url(#ctx-mask)">
 			{#each MAP.context as d}<path {d} />{/each}
 		</g>
 		<g class="regions" bind:this={regionsG}>

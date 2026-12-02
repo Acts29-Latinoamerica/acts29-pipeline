@@ -92,6 +92,8 @@ textarea.field{border-radius:14px;min-width:0;padding:12px 14px;line-height:1.55
 /* En el celular el mapa baja 48px, para que México y el Caribe no queden debajo del selector
    «Pipeline / Miembros activos»; el bloque crece lo mismo, así el mapa no se achica */
 @media (max-width:900px){.mapwrap{height:calc(58vh + 48px);min-height:448px;padding-top:48px;flex:none}}
+/* lo que queda arriba del mapa (EE. UU., que se desvanece) se ve en ese espacio en vez de cortarse */
+#map{overflow:visible}
 #map .labels,#map .labels *{pointer-events:none}
 /* Los nombres (letras y pastilla) también abren su región y muestran la tarjeta; con el puntero encima,
    la región se ve como si estuviera debajo del puntero (clase .hov) */
