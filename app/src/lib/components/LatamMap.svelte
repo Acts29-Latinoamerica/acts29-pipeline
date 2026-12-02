@@ -124,6 +124,16 @@
 
 <svg id="map" viewBox="0 0 {VW} {VH}" preserveAspectRatio="xMidYMid meet" role="group" aria-label={t('Mapa de América Latina por subregiones')}
 	class:zoomed={!!active} class:hovering class:map-ready={ready}>
+	<defs>
+		<!-- halo suave azul marino detrás de los nombres de las regiones (se aplica desde app-extra.css) -->
+		<filter id="lbl-halo" x="-20%" y="-60%" width="140%" height="220%">
+			<feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d" />
+			<feGaussianBlur in="d" stdDeviation="5" result="b" />
+			<feFlood flood-color="#001a29" flood-opacity=".9" />
+			<feComposite in2="b" operator="in" result="h" />
+			<feMerge><feMergeNode in="h" /><feMergeNode in="h" /><feMergeNode in="SourceGraphic" /></feMerge>
+		</filter>
+	</defs>
 	<g id="zoom" style:transform={zoom.css || null}>
 		<g class="context" aria-hidden="true">
 			{#each MAP.context as d}<path {d} />{/each}
