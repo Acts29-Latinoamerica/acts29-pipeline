@@ -1,5 +1,17 @@
 /* Ajustes propios de la app (lo que la maqueta no tenía) */
 
+/* ---------- Fondo (2 dic 2026) ----------
+   El degradé del fondo medía una pantalla de alto y, en las páginas que se bajan con el dedo, se repetía:
+   cada pantalla terminaba con un corte brusco. Ahora vive en una capa fija detrás de todo, que cubre
+   siempre la pantalla entera sin repetirse (100lvh: el alto con las barras del navegador escondidas). */
+body{background-image:none}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;
+  background-image:
+    radial-gradient(rgba(189,149,85,.10) 1px,transparent 1.3px),
+    radial-gradient(1100px 800px at 72% 8%,#0b4363 0%,transparent 62%),
+    radial-gradient(900px 700px at -5% 105%,#001c2c 0%,transparent 60%);
+  background-size:24px 24px,auto,auto;background-repeat:repeat,no-repeat,no-repeat}
+
 /* ---------- Ingreso ---------- */
 .auth{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;height:auto}
 .auth-card{width:min(440px,100%);padding:32px 28px 26px;border-radius:24px;background:linear-gradient(170deg,#063651,#00263B 55%);border:1px solid var(--line-2);box-shadow:0 40px 90px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px;animation:rise .6s var(--ease) both}
@@ -77,6 +89,9 @@ textarea.field{border-radius:14px;min-width:0;padding:12px 14px;line-height:1.55
 /* ---------- Mapa ---------- */
 .map-load-err{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .region path{fill:var(--rc)}
+/* En el celular el mapa baja 48px, para que México y el Caribe no queden debajo del selector
+   «Pipeline / Miembros activos»; el bloque crece lo mismo, así el mapa no se achica */
+@media (max-width:900px){.mapwrap{height:calc(58vh + 48px);min-height:448px;padding-top:48px;flex:none}}
 #map .labels,#map .labels *{pointer-events:none}
 /* Los nombres (letras y pastilla) también abren su región y muestran la tarjeta; con el puntero encima,
    la región se ve como si estuviera debajo del puntero (clase .hov) */
