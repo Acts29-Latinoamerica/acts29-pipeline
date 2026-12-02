@@ -77,7 +77,15 @@ textarea.field{border-radius:14px;min-width:0;padding:12px 14px;line-height:1.55
 /* ---------- Mapa ---------- */
 .map-load-err{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .region path{fill:var(--rc)}
-#map .labels,#map .labels *{pointer-events:none} /* los nombres no tapan el clic de la región */
+#map .labels,#map .labels *{pointer-events:none}
+/* Los nombres (letras y pastilla) también abren su región y muestran la tarjeta; con el puntero encima,
+   la región se ve como si estuviera debajo del puntero (clase .hov) */
+#map:not(.zoomed) .labels text,#map:not(.zoomed) .labels rect{pointer-events:auto;cursor:pointer}
+#map:not(.zoomed) .region.hov{transform:translateY(-7px);filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+#map .region.hov path{stroke:var(--ink);stroke-width:1.6;filter:brightness(1.12)}
+#map.hovering .region.hov:not(:hover){opacity:1}
+/* Tarjeta flotante: las regiones con muchos países (Caribe, Centroamérica) parten la lista en renglones */
+#tip{max-width:300px}
 /* Nombres de las regiones (1 dic 2026): Montserrat gruesa en mayúsculas espaciadas, con halo suave
    (filtro #lbl-halo de LatamMap) en vez del contorno duro. En el celular el mapa se ve a ~0,42×:
    29px → 12px y 28px → 11,7px, así nada queda por debajo de 11,5px. */

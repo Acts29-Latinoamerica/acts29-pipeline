@@ -34,6 +34,8 @@
 	const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	let hovering = $state(false);
+	/** región con el puntero encima de su nombre (el nombre puede quedar fuera de la región, p. ej. Centroamérica) */
+	let hovLbl = $state(/** @type {string | null} */ (null));
 	let ready = $state(false);
 	/** @type {SVGGElement | undefined} */
 	let regionsG = $state();
@@ -140,7 +142,7 @@
 		</g>
 		<g class="regions" bind:this={regionsG}>
 			{#each REGIONS as r (r.id)}
-				<g class="region" class:tiny={r.id === 'car'} class:active={active === r.id} style="--rc:{r.color}"
+				<g class="region" class:tiny={r.id === 'car'} class:active={active === r.id} class:hov={hovLbl === r.id} style="--rc:{r.color}"
 					tabindex="0" role="button" data-region={r.id} aria-label={t('Abrir {region}: {n}', { region: t(r.name), n: totals[r.id] ?? 0 })}
 					onpointerenter={(e) => { if (active) return; hovering = true; onhover(r.id, e); }}
 					onpointermove={(e) => { if (!active) onmove(e); }}
@@ -180,7 +182,12 @@
 	</g>
 	<g class="labels" aria-hidden="true">
 		{#each labels as r, i (r.id)}
-			<g transform="translate({r.xy[0]},{r.xy[1]})" style:animation={reduce ? null : `fadein .6s ${0.9 + i * 0.12}s both`}>
+			<!-- el nombre también abre la región y muestra su tarjeta (con teclado se usa la región misma) -->
+			<g transform="translate({r.xy[0]},{r.xy[1]})" style:animation={reduce ? null : `fadein .6s ${0.9 + i * 0.12}s both`} role="presentation"
+				onpointerenter={(e) => { if (active) return; hovering = true; hovLbl = r.id; onhover(r.id, e); }}
+				onpointermove={(e) => { if (!active) onmove(e); }}
+				onpointerleave={() => { hovering = false; hovLbl = null; onhover(null); }}
+				onclick={() => { hovering = false; hovLbl = null; onhover(null); onopen(r.id); }}>
 				<text class="lbl-name" text-anchor="middle">{t(r.name).toUpperCase()}</text>
 				<g class="lbl-pill" transform="translate(0,34)">
 					<rect x={-Math.max(30, 9 + String(totals[r.id] ?? 0).length * 13)} y="-18" width={2 * Math.max(30, 9 + String(totals[r.id] ?? 0).length * 13)} height="34" rx="17" />
