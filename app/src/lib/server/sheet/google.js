@@ -90,18 +90,23 @@ export function crearSheets({ llave, sheetId, hoja = 'Latam', fetch: f = globalT
 			await revisar(r, 'escribir en el Sheet');
 		},
 		/** Borra una fila entera de la pestaña (las de abajo suben). @param {number} fila número de fila, empezando en 1 */
-		async borrarFila(fila) {
-			const auth = { Authorization: `Bearer ${await token()}` };
-			const m = await f(`${API}/${sheetId}?fields=${encodeURIComponent('sheets.properties(sheetId,title)')}`, { headers: auth });
-			await revisar(m, 'leer el Sheet');
-			const pest = ((await m.json()).sheets ?? []).find((/** @type {any} */ s) => s.properties?.title === hoja);
-			if (!pest) throw new Error(`No encuentro la pestaña ${hoja} en el Sheet.`);
-			const r = await f(`${API}/${sheetId}:batchUpdate`, {
-				method: 'POST',
-				headers: { ...auth, 'Content-Type': 'application/json' },
-				body: JSON.stringify({ requests: [{ deleteDimension: { range: { sheetId: pest.properties.sheetId, dimension: 'ROWS', startIndex: fila - 1, endIndex: fila } } }] })
-			});
-			await revisar(r, 'escribir en el Sheet');
-		}
+		borrarFila: (fila) => borrarFilas([fila]),
+		borrarFilas
 	};
+
+	/** Borra varias filas en un solo pedido, de abajo hacia arriba (así los números no se corren). @param {number[]} filas */
+	async function borrarFilas(filas) {
+		if (!filas.length) return;
+		const auth = { Authorization: `Bearer ${await token()}` };
+		const m = await f(`${API}/${sheetId}?fields=${encodeURIComponent('sheets.properties(sheetId,title)')}`, { headers: auth });
+		await revisar(m, 'leer el Sheet');
+		const pest = ((await m.json()).sheets ?? []).find((/** @type {any} */ s) => s.properties?.title === hoja);
+		if (!pest) throw new Error(`No encuentro la pestaña ${hoja} en el Sheet.`);
+		const r = await f(`${API}/${sheetId}:batchUpdate`, {
+			method: 'POST',
+			headers: { ...auth, 'Content-Type': 'application/json' },
+			body: JSON.stringify({ requests: [...new Set(filas)].sort((a, b) => b - a).map((fila) => ({ deleteDimension: { range: { sheetId: pest.properties.sheetId, dimension: 'ROWS', startIndex: fila - 1, endIndex: fila } } })) })
+		});
+		await revisar(r, 'escribir en el Sheet');
+	}
 }

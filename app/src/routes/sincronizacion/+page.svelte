@@ -16,8 +16,17 @@
 
 	const nombre = (/** @type {any} */ p) => (p ? `${p.first_name} ${p.last_name}`.trim() : '—');
 	const fecha = (/** @type {string} */ iso) => new Date(iso).toLocaleString(loc() === 'es' ? 'es-UY' : loc(), { timeZone: 'America/Montevideo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-	const ORIGEN = { boton: 'Con el botón', semanal: 'Automática (lunes)', accion: 'Una elección' };
-	const ultima = $derived(data.runs.find((r) => r.origin !== 'accion'));
+	const ORIGEN = { boton: 'Con el botón', semanal: 'Automática (lunes)', accion: 'Una elección', auto: 'Sola, por un cambio', hora: 'Sola (cada hora)' };
+	const hace = (/** @type {string | null | undefined} */ iso) => {
+		if (!iso) return t('nunca');
+		const min = Math.round((Date.now() - Date.parse(iso)) / 60_000);
+		if (min < 1) return t('hace segundos');
+		if (min < 60) return t('hace {n} min', { n: min });
+		return fecha(iso);
+	};
+	// estado general del envío automático, en una frase
+	const conError = $derived(data.auto.destinos.filter((d) => d.error));
+	const estadoAuto = $derived(data.auto.corriendo ? 'corriendo' : conError.length ? 'error' : data.auto.enCola ? 'espera' : 'aldia');
 	const filas = $derived(data.pending.filter((x) => x.kind === 'nueva' || x.kind === 'dudosa'));
 	const faltan = $derived(data.pending.filter((x) => x.kind === 'falta'));
 	const espera = $derived(data.pending.filter((x) => x.kind === 'espera'));
@@ -37,10 +46,11 @@
 			<div>
 				<div class="eyebrow">{t('Gestión')}</div>
 				<h1 class="bebas">{t('Sincronización')}</h1>
-				<p class="p-sub">{t('La app, el Pipeline Dashboard (Google Sheet, pestaña Latam) y Notion se mantienen al día. El Sheet manda en etapa, país, ciudad, email e iglesia; Notion, en los datos extra. Corre sola los lunes a las 6:00 y cuando presionas el botón.')}</p>
+				<p class="p-sub">{t('La app, el Pipeline Dashboard (Google Sheet, pestaña Latam) y Notion se mantienen al día solos: cada cambio en la app llega en segundos, y cada hora la app trae lo que alguien editó a mano en el Sheet o en Notion. El Sheet manda en etapa, país, ciudad, email e iglesia; Notion, en los datos extra.')}</p>
 			</div>
 			<form class="pv-tools" method="POST" action="?/sincronizar" use:enhance={enviar('todo')}>
-				<button class="btn" disabled={!data.robot || !!ocupado}>{ocupado === 'todo' ? t('Sincronizando…') : t('Sincronizar ahora')}</button>
+				<button class="btn alt" disabled={!data.robot || !!ocupado}>{ocupado === 'todo' ? t('Sincronizando…') : t('Sincronizar ahora')}</button>
+				<small class="respaldo">{t('Respaldo: normalmente no hace falta.')}</small>
 			</form>
 		</div>
 
@@ -56,13 +66,26 @@
 			<p class="p-sub">{t('El Sheet tiene que estar compartido como')} <b>{t('editor')}</b> {t('con')} <code>{data.robot}</code>.</p>
 		{/if}
 
+		<div class="caja auto" role="status">
+			<p class="frase {estadoAuto}">
+				<span class="punto" aria-hidden="true"></span>
+				{#if estadoAuto === 'corriendo'}{t('Sincronizando ahora…')}
+				{:else if estadoAuto === 'error'}{t('Hubo un error. La app lo reintenta sola, cada vez esperando un poco más.')}
+				{:else if estadoAuto === 'espera'}{t('{n} cambios esperando para salir (desde {cuando}).', { n: data.auto.enCola, cuando: hace(data.auto.esperandoDesde) })}
+				{:else}{t('Todo al día.')}{/if}
+			</p>
+			<ul class="destinos">
+				{#each data.auto.destinos as d (d.id)}
+					<li>
+						<b>{t(d.nombre)}</b>
+						<span>{t('Última sincronización bien: {cuando}', { cuando: hace(d.ok_at) })}</span>
+						{#if d.error}<span class="mal">{t('Último error ({cuando}): {e}', { cuando: hace(d.intento_at), e: d.error })}</span>{/if}
+					</li>
+				{/each}
+			</ul>
+		</div>
+
 		<div class="estado">
-			<div><span class="eyebrow">{t('Última sincronización')}</span>
-				{#if ultima}
-					<b class:mal={!ultima.ok}>{fecha(ultima.created_at)} · {ultima.ok ? t('bien') : t('falló')}</b>
-					<small>{t(ORIGEN[/** @type {keyof typeof ORIGEN} */ (ultima.origin)])}{#if ultima.error} — {ultima.error}{/if}</small>
-				{:else}<b>{t('Nunca')}</b>{/if}
-			</div>
 			<div><span class="eyebrow">{t('Unidas a su fila del Sheet')}</span><b>{data.vinculadas}</b></div>
 			<div><span class="eyebrow">{t('Unidas a su ficha de Notion')}</span><b>{data.notion ? data.vinculadasNotion : t('sin conectar')}</b></div>
 			<div><span class="eyebrow">{t('Para elegir')}</span><b>{data.conflicts.length}</b></div>
@@ -131,7 +154,7 @@
 		{/if}
 
 		<h2 class="tit">{t('Para sacar del Sheet')} <span>{sacar.length}</span></h2>
-		<p class="p-sub">{t('Están en el Sheet pero ya no les corresponde: son ancianos de su iglesia o salieron del pipeline.')}</p>
+		<p class="p-sub">{t('Están en el Sheet pero ya no les corresponde: son ancianos de su iglesia o salieron del pipeline. Normalmente su fila se quita sola; quedan acá si eran más de 5 de golpe (por las dudas) o si el Sheet no dejó borrarlas.')}</p>
 		{#each sacar as x (x.id)}
 			<article class="caja fila">
 				<div>
@@ -150,6 +173,7 @@
 		{:else}<p class="vacio">{t('Nadie para sacar.')}</p>{/each}
 
 		<h2 class="tit">{t('Van al Dashboard pero no están en el Sheet')} <span>{faltan.length}</span></h2>
+		<p class="p-sub">{t('Normalmente se agregan solos al final del Sheet. Quedan acá si ya hay una fila con su nombre o email, o si eran más de 10 a la vez (el resto sale en la próxima).')}</p>
 		{#each faltan as x (x.id)}
 			<article class="caja fila">
 				<div>
@@ -228,7 +252,7 @@
 		{:else}
 			<div class="caja">
 				<h2>{t('Falta conectar Notion')}</h2>
-				<p>{t('Cuando la clave de la conexión de Notion esté cargada en Cloudflare como')} <code>NOTION_TOKEN</code>{t(', este mismo botón sincroniza también la base «Partners, Candidates & Aplicants».')}</p>
+				<p>{t('Cuando la clave de la conexión de Notion esté cargada en Cloudflare como')} <code>NOTION_TOKEN</code>{t(', la app sincroniza también la base «Partners, Candidates & Aplicants».')}</p>
 			</div>
 		{/if}
 
@@ -245,7 +269,7 @@
 			<ul class="avisos">
 				{#each data.runs as r (r.id)}
 					<li><b class:mal={!r.ok}>{fecha(r.created_at)}</b> · {t(ORIGEN[/** @type {keyof typeof ORIGEN} */ (r.origin)])} ·
-						{#if !r.ok}{t('falló: {e}', { e: r.error })}{:else if r.origin === 'accion'}{r.summary?.accion ?? r.summary?.eleccion ?? t('Listo')}{:else}{t('{a} cambios en la app, {b} en el Sheet, {c} conflictos', { a: r.summary?.actualizadas ?? 0, b: r.summary?.celdas_escritas ?? 0, c: r.summary?.conflictos ?? 0 })}{/if}</li>
+						{#if !r.ok}{t('falló: {e}', { e: r.error })}{:else if r.origin === 'accion'}{r.summary?.accion ?? r.summary?.eleccion ?? t('Listo')}{:else if r.summary?.fuente === 'notion'}{t('Notion: {a} cambios en la app, {b} páginas actualizadas, {c} creadas', { a: r.summary?.actualizadas ?? 0, b: r.summary?.paginas_escritas ?? 0, c: r.summary?.paginas_creadas ?? 0 })}{:else}{t('{a} cambios en la app, {b} en el Sheet, {c} conflictos', { a: r.summary?.actualizadas ?? 0, b: r.summary?.celdas_escritas ?? 0, c: r.summary?.conflictos ?? 0 })}{#if r.summary?.agregadas || r.summary?.sacadas}{t(', {a} filas agregadas y {b} quitadas', { a: r.summary?.agregadas ?? 0, b: r.summary?.sacadas ?? 0 })}{/if}{/if}</li>
 				{/each}
 			</ul>
 		{/if}
@@ -260,10 +284,23 @@
 	.caja { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px; background: linear-gradient(160deg, rgba(240, 240, 232, .05), rgba(240, 240, 232, .015)); }
 	.caja h2 { font-size: 15px; margin-bottom: 6px; }
 	.caja p { font-size: 13.5px; line-height: 1.5; }
+	.pv-tools { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+	.respaldo { font-size: 12px; color: var(--muted); }
+	.auto { margin-top: 16px; }
+	.frase { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+	.punto { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--ok); }
+	.frase.espera .punto, .frase.corriendo .punto { background: var(--gold-2); }
+	.frase.error { color: var(--danger); }
+	.frase.error .punto { background: var(--danger); }
+	@media (prefers-reduced-motion: no-preference) { .frase.corriendo .punto { animation: latido 1.2s ease-in-out infinite; } }
+	@keyframes latido { 50% { opacity: .3; } }
+	.destinos { list-style: none; margin-top: 10px; display: grid; gap: 8px; }
+	.destinos li { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); }
+	.destinos b { color: var(--ink); font-size: 13.5px; }
+	.destinos .mal { color: var(--danger); overflow-wrap: anywhere; }
 	.estado { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 16px; }
 	.estado > div { display: flex; flex-direction: column; gap: 3px; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 	.estado b { font-size: 16px; }
-	.estado small { font-size: 12px; color: var(--muted); }
 	.conf .cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 	.dos { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0 6px; }
 	.lado { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; background: rgba(0, 26, 41, .45); }
@@ -284,7 +321,7 @@
 	.avisos b { color: var(--ink); }
 	code { font-size: 12px; overflow-wrap: anywhere; }
 	@media (min-width: 720px) {
-		.estado { grid-template-columns: 2fr 1fr 1fr 1fr; }
+		.estado { grid-template-columns: repeat(3, 1fr); }
 		.dos { grid-template-columns: 1fr 1fr; }
 		.fila { flex-direction: row; justify-content: space-between; align-items: center; }
 	}

@@ -1,7 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
 import { tr } from '#lib/i18n/core.js';
-import { contexto, contextoNotion, robot, notionConectado, sincronizarTodo } from '#lib/server/sheet/conexion.js';
+import { contexto, contextoNotion, robot, notionConectado } from '#lib/server/sheet/conexion.js';
+import { ejecutarSync, DESTINOS } from '#lib/server/sync/motor.js';
 import { resolverConflicto, accionPendiente } from '#lib/server/sheet/sync.js';
 import { resolverConflictoNotion, accionNotion } from '#lib/server/notion/sync.js';
 import { CAMPO_NOMBRE, mostrar } from '#lib/server/sheet/campos.js';
@@ -17,12 +18,25 @@ export async function load({ locals, parent }) {
 		db.from('sheet_pending').select('id, kind, sheet_key, data, person:people!sheet_pending_person_id_fkey(id, first_name, last_name, region_id, stage, city, country), candidate:people!sheet_pending_candidate_id_fkey(id, first_name, last_name, city, country, pipeline_status)').order('id'),
 		db.from('sheet_links').select('person_id', { count: 'exact', head: true }),
 		db.from('notion_pending').select('id, kind, page_id, data, person:people!notion_pending_person_id_fkey(id, first_name, last_name, city, country), candidate:people!notion_pending_candidate_id_fkey(id, first_name, last_name, city, country)').order('id'),
-		db.from('notion_links').select('person_id', { count: 'exact', head: true })
+		db.from('notion_links').select('person_id', { count: 'exact', head: true }),
+		db.from('sync_estado').select('destino, intento_at, ok_at, error, errores_seguidos'),
+		db.from('sync_control').select('corriendo_desde, llamado_at, fallos, fin_at').maybeSingle(),
+		db.from('sync_cola').select('created_at').order('created_at').limit(1),
+		db.from('sync_cola').select('id', { count: 'exact', head: true })
 	]);
 	await requireView(parent, 'sync');
-	/** @type {[{ data: any[] | null }, { data: any[] | null }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { count: number | null }]} */
-	const [runs, conflicts, pending, links, npending, nlinks] = /** @type {any} */ (await datos);
+	/** @type {[{ data: any[] | null }, { data: any[] | null }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { data: any }, { data: any[] | null }, { count: number | null }]} */
+	const [runs, conflicts, pending, links, npending, nlinks, estado, control, primera, cola] = /** @type {any} */ (await datos);
+	const porDestino = new Map((estado.data ?? []).map((e) => [e.destino, e]));
 	return {
+		auto: {
+			// cada destino conectado, con su última vez bien y su último error
+			destinos: DESTINOS.filter((d) => d.conectado()).map((d) => ({ id: d.id, nombre: d.nombre, ...(porDestino.get(d.id) ?? {}) })),
+			enCola: cola.count ?? 0,
+			esperandoDesde: primera.data?.[0]?.created_at ?? null,
+			corriendo: !!control.data?.corriendo_desde && Date.now() - Date.parse(control.data.corriendo_desde) < 3 * 60_000,
+			fallos: control.data?.fallos ?? 0
+		},
 		robot: robot(),
 		notion: notionConectado(),
 		vinculadas: links.count ?? 0,
@@ -67,6 +81,7 @@ const LISTO_NOTION = {
 function resumen(r, lang) {
 	const partes = [];
 	if (r.sheet) partes.push(tr(lang, 'Sheet: {a} personas comparadas, {b} cambios en la app, {c} celdas escritas, {d} conflictos', { a: r.sheet.vinculadas, b: r.sheet.actualizadas, c: r.sheet.celdas_escritas, d: r.sheet.conflictos })
+		+ (r.sheet.agregadas ? tr(lang, ', {n} agregadas al Sheet', { n: r.sheet.agregadas }) : '') + (r.sheet.sacadas ? tr(lang, ', {n} quitadas del Sheet', { n: r.sheet.sacadas }) : '')
 		+ (r.sheet.sacar ? tr(lang, ', {n} para sacar', { n: r.sheet.sacar }) : '') + (r.sheet.quitadas ? tr(lang, ', {n} quitadas por otra persona', { n: r.sheet.quitadas }) : '') + '.');
 	if (r.notion) partes.push(tr(lang, 'Notion: {a} fichas comparadas, {b} cambios en la app, {c} páginas actualizadas, {d} creadas allá, {e} fichas nuevas en la app, {f} conflictos', { a: r.notion.vinculadas, b: r.notion.actualizadas, c: r.notion.paginas_escritas, d: r.notion.paginas_creadas, e: r.notion.fichas_creadas, f: r.notion.conflictos })
 		+ (r.notion.quedan_para_notion ? tr(lang, '. Quedan {n} cambios para Notion: vuelve a presionar el botón', { n: r.notion.quedan_para_notion }) : '') + '.');
@@ -76,7 +91,8 @@ function resumen(r, lang) {
 /** @type {import('./$types').Actions} */
 export const actions = {
 	sincronizar: async ({ locals }) => {
-		const r = await sincronizarTodo(locals.supabase, 'boton');
+		const r = await ejecutarSync(locals.supabase, 'boton');
+		if (r.ocupado) return fail(409, { error: tr(locals.lang, 'Ya hay una sincronización en curso (empezó sola por un cambio). Espera unos segundos y recarga la página.') });
 		if (r.errores.length) return fail(400, { error: r.errores.join(' · '), ok: resumen(r, locals.lang) || undefined });
 		return { ok: tr(locals.lang, 'Listo. {resumen}', { resumen: resumen(r, locals.lang) }) };
 	},

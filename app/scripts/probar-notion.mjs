@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { sincronizarNotion, resolverConflictoNotion, accionNotion } from '../src/lib/server/notion/sync.js';
 import { crearNotion } from '../src/lib/server/notion/api.js';
 import { MAX_PAGINAS } from '../src/lib/server/notion/plan.js';
+import { STUBS } from './stubs-supabase.mjs';
 
 const dir = process.env.PGLITE;
 if (!dir) { console.error('Falta PGLITE=<carpeta con @electric-sql/pglite instalado>'); process.exit(1); }
@@ -21,16 +22,10 @@ const TOKEN = 'ejemplo-token-de-prueba-0123456789abcdef';
 const ADMIN = '00000000-0000-4000-8000-00000000ad01';
 const HOY = '2026-11-28';
 const db = new PGlite();
-await db.exec(`
-  create role anon; create role authenticated;
-  create schema auth;
-  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
-  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('prueba.uid', true), '')::uuid $$;
-  create schema vault;
-  create table vault.decrypted_secrets (name text, decrypted_secret text);
-  insert into vault.decrypted_secrets values ('sheet_sync_token', '${TOKEN}');`);
+await db.exec(STUBS(TOKEN));
 const migraciones = readdirSync(MIG).filter((x) => x.endsWith('.sql') && !x.includes('reloj') && !x.includes('mi_cuenta')).sort();
-const antesDeNotion = migraciones.filter((x) => !x.includes('notion'));
+const corte = migraciones.findIndex((x) => x.includes('notion'));
+const antesDeNotion = migraciones.slice(0, corte);
 for (const f of antesDeNotion) await db.exec(readFileSync(new URL(f, MIG), 'utf8'));
 await db.exec(`insert into auth.users (id, email) values ('${ADMIN}', 'admin@ejemplo.test'); insert into public.user_roles (user_id, role) values ('${ADMIN}', 'admin');`);
 
@@ -43,7 +38,7 @@ insert into public.people (first_name, last_name, region_id, country, city, emai
   ('Carla', 'Ejemplo', 'mex', 'México', 'Puebla', 'carla@ejemplo.test', 'ass', 'active', 'si', null, null, null, true),
   ('Federico', 'Ejemplos', 'atl', 'Colombia', 'Cali', 'fede.viejo@ejemplo.test', 'rec', 'active', 'todavia', null, null, null, true);
 insert into private.import_map (clave, tabla, fila) select 'notion:${PAG(1)}', 'people', id from public.people where first_name = 'Ana';`);
-for (const f of migraciones.filter((x) => x.includes('notion'))) await db.exec(readFileSync(new URL(f, MIG), 'utf8'));
+for (const f of migraciones.slice(corte)) await db.exec(readFileSync(new URL(f, MIG), 'utf8'));
 
 // ---------- Notion de mentira ----------
 /** Propiedad en el formato en que la API de Notion la devuelve. @param {string} tipo @param {any} v */

@@ -1,26 +1,12 @@
-// Lo llama el reloj semanal de Supabase (pg_cron, lunes 6:00 de Uruguay): sincroniza el
-// Sheet y después Notion. No hay sesión: se identifica con el token SHEET_SYNC_TOKEN, que
-// también vive en Vault y la base vuelve a comprobar. La respuesta solo trae conteos.
-import { error, json } from '@sveltejs/kit';
-import { createClient } from '@supabase/supabase-js';
-import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/public';
-import { SHEET_SYNC_TOKEN } from '$app/env/private';
-import { sincronizarTodo } from '#lib/server/sheet/conexion.js';
-
-/** Compara sin delatar por el tiempo cuántos caracteres coinciden. @param {string} a @param {string} b */
-function iguales(a, b) {
-	let d = a.length ^ b.length;
-	for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-	return d === 0;
-}
+// Ruta vieja del reloj de los lunes. Desde el 2 dic 2026 la sincronización es automática
+// (/api/sync), pero esta sigue andando por si algo la llama: hace una corrida completa.
+import { json } from '@sveltejs/kit';
+import { ejecutarSync } from '#lib/server/sync/motor.js';
+import { autorizarReloj } from '#lib/server/sync/reloj.js';
 
 /** @type {import('./$types').RequestHandler} */
 export async function POST({ request }) {
-	const token = SHEET_SYNC_TOKEN;
-	if (!token || !iguales(request.headers.get('authorization') ?? '', `Bearer ${token}`)) error(401, 'No autorizado');
-	const supabase = createClient(/** @type {string} */ (PUBLIC_SUPABASE_URL), /** @type {string} */ (PUBLIC_SUPABASE_PUBLISHABLE_KEY), {
-		auth: { persistSession: false, autoRefreshToken: false }
-	});
-	const r = await sincronizarTodo(supabase, 'semanal', token);
-	return json({ ok: !r.errores.length, ...r }, { status: r.errores.length ? 500 : 200 });
+	const { supabase, token } = autorizarReloj(request);
+	const r = await ejecutarSync(supabase, 'semanal', token);
+	return json({ ok: !r.errores.length, ocupado: r.ocupado, errores: r.errores }, { status: r.errores.length ? 500 : 200 });
 }

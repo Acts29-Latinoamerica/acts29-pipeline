@@ -482,17 +482,18 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
 
 - **Pipeline Dashboard (Google Sheets, cuenta de Acts 29):** es la **fuente oficial** de la red. La app lee y escribe los campos que el Sheet tiene. Diseño acordado el 27 nov 2026 (detalle en `app/SINCRONIZACION-SHEET.md`):
   - Va en los **dos sentidos**, en cinco campos: etapa, país, ciudad, email e iglesia. El nombre sigue saliendo de Notion; la fecha de evaluación del Sheet pasa al historial.
-  - Corre **sola los lunes** a las 6:00 (reloj de Supabase) y con el botón **Sincronizar ahora** (*Gestión › Sincronización*, solo admin).
+  - **Automática** (acordado el 2 dic 2026): cada cambio relevante en la app (los campos que ya se sincronizan con el Sheet y Notion) llega solo, en segundos. Un trigger de Supabase anota el cambio en una cola y avisa a la app (`/api/sync`); un reloj cada minuto reintenta lo que quedó (esperando más tras cada error) y otro **cada hora** trae lo editado a mano en el Sheet o Notion. Reemplaza la corrida de los lunes. El botón **Sincronizar ahora** (*Gestión › Sincronización*, solo admin) queda de respaldo, junto con la última vez que cada destino salió bien y su último error. Una sola corrida a la vez.
+  - **Destinos enchufables:** el Sheet y Notion son entradas de una lista (`app/src/lib/server/sync/motor.js`); Salesforce se suma ahí con la misma forma y toma solo la cola, los relojes y el estado en pantalla.
   - Lee y escribe con una **cuenta de servicio** (usuario robot de Google) del proyecto de Google Cloud de Acts 29. Su llave es un secreto de Cloudflare: nunca llega al navegador ni a GitHub.
   - Si cambió **solo un lado**, el otro se actualiza solo (en la app queda en el historial). Si cambiaron **los dos**, es un conflicto.
-  - Las filas nuevas del Sheet y las personas que faltan en él no se crean solas: la pantalla ofrece crearlas o agregarlas con un botón.
+  - Las filas nuevas del Sheet no se crean solas en la app: la pantalla ofrece crearlas con un botón. En cambio, quien pasa a «Va al Dashboard» **se agrega solo** al final del Sheet (hasta 10 por corrida; si ya hay una fila con su nombre o email, se pregunta).
   - **Quién va al Dashboard** (campo de la ficha): «Va al Dashboard» (se prepara para plantar), «Todavía no» (prospecto con pocos datos; las fichas nuevas arrancan así) o «Anciano de su iglesia» (evaluado para seguir en su iglesia: nunca va al Sheet).
   - **Salidas:** abandonó, transición / ex pastor, en pausa o no recomendado → salen del mapa y del pipeline y quedan en **Pipeline › Archivo**, con motivo, fecha y nota. Si pasó a iglesia establecida, sigue en el mapa con su iglesia. Las fichas no se borran; Notion queda de respaldo.
-  - Quien sale en la app aparece en «Para sacar del Sheet» (botón con confirmación). Si otro administrador borra la fila a mano en el Sheet, se respeta: sale del pipeline y la app pide el motivo.
+  - Quien sale en la app (o pasa a anciano o a iglesia establecida) **se quita solo** del Sheet (decidido el 2 dic 2026). Freno: si son más de 5 de golpe no se borra ninguna y quedan en «Para sacar del Sheet» con su botón. Si otro administrador borra la fila a mano en el Sheet, se respeta: sale del pipeline y la app pide el motivo.
 - **Notion:** guarda la información extra que el Sheet no tiene. Se sincroniza en los dos sentidos (diseño del 27 nov 2026, detalle en `app/SINCRONIZACION-SHEET.md`):
   - Notion manda en los datos extra (nombre, WhatsApp, nacimiento, dirección, esposa, redes, coach, próxima acción, formularios); la app, en etapa, país, ciudad, email, iglesia y Status, que se escriben en Notion como respaldo.
   - Las fichas nuevas de Notion se crean solas en la app como «todavía no»; si se parecen a alguien, se pregunta. Si alguien marca en Notion Transición, Archivado o Ancianos, la app pregunta antes de aplicarlo.
-  - Corre junto con el Sheet: los lunes y con el mismo botón.
+  - Corre junto con el Sheet, en la misma corrida automática (y con el mismo botón de respaldo).
 - **Portal de Acts 29** (`portal-admin.acts29.com`, con login de Microsoft de Acts 29):
   - **Plan A, a futuro y opcional:** sincronizar con su API, con un acceso oficial para la app que coordina Alex Urrea. Usa una clave propia de la app, no el usuario de nadie.
   - **Plan B, el de partida:** Facundo pasa los datos entre el portal y la app, a mano o con ayuda de OpenBot o BrokBot entrando al portal con el navegador.

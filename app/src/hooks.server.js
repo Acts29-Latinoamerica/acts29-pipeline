@@ -5,7 +5,7 @@ import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/p
 
 /** Rutas que se ven sin haber entrado */
 // las demás /api/… públicas se protegen con su token o con la llave del bot (la revisa la base)
-const PUBLIC = ['/login', '/privacidad', '/terminos', '/borrar-datos', '/auth/', '/configurar', '/api/sheet/semanal', '/api/recordatorios/diario', '/api/publicaciones/cron', '/api/v1/', '/api/mcp'];
+const PUBLIC = ['/login', '/privacidad', '/terminos', '/borrar-datos', '/auth/', '/configurar', '/api/sheet/semanal', '/api/sync','/api/recordatorios/diario', '/api/publicaciones/cron', '/api/v1/', '/api/mcp'];
 
 /** Países de América Latina y el Caribe, más España (código ISO de Cloudflare) */
 const HISPANOS = new Set('AR BO BR BZ CL CO CR CU DO EC ES GF GT GY HN HT JM MX NI PA PE PR PY SR SV TT UY VE BS BB AG DM GD KN LC VC AW CW BQ SX GP MQ KY TC VG VI AI MS'.split(' '));

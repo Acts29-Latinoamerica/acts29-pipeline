@@ -58,7 +58,9 @@
 			<article class="caja">
 				<h2>5. {t('Sincronización con el Sheet y Notion')}</h2>
 				<ul>
-					<li>{t('Corre sola')} <b>{t('los lunes a las 6:00')}</b> {t('(hora de Uruguay) y cuando tocas')} <b>{t('Gestión › Sincronización › Sincronizar ahora')}</b>.</li>
+					<li><b>{t('Es automática:')}</b> {t('cada cambio que haces en la app llega solo, en segundos, al Sheet y a Notion. Además, cada hora la app trae lo que alguien editó a mano allá.')}</li>
+					<li>{t('Si pasa alguien a «Va al Dashboard», se agrega solo al Sheet; si sale del pipeline o es anciano de su iglesia, su fila se quita sola.')}</li>
+					<li>{t('En')} <b>{t('Gestión › Sincronización')}</b> {t('ves cuándo salió bien por última vez y si hubo errores. El botón «Sincronizar ahora» queda de respaldo.')}</li>
 					<li><b>{t('El Sheet manda')}</b> {t('en etapa, país, ciudad, email e iglesia.')} <b>{t('Notion manda')}</b> {t('en los datos extra (WhatsApp, coach, próxima acción, formularios…). Lo que cambies en la app llega a los dos.')}</li>
 					<li>{t('Si algo cambió en los dos lados a la vez, la app no pisa nada: aparece un')} <b>{t('conflicto')}</b> {t('y eliges qué valor queda.')}</li>
 					<li>{t('Ahí también aparecen las listas para decidir: filas nuevas del Sheet, personas que esperan para el Sheet, quiénes hay que sacar del Sheet y fichas de Notion para revisar.')}</li>

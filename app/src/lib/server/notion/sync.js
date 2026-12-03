@@ -9,10 +9,10 @@ import { planificarNotion } from './plan.js';
  */
 
 const estadoDe = async (/** @type {CtxN} */ ctx) => /** @type {import('./plan.js').EstadoN} */ (await ctx.rpc('notion_sync_state', { p_token: ctx.token ?? null }));
-/** @param {CtxN} ctx @param {Record<string, unknown>} plan @param {'boton'|'semanal'|'accion'} origen */
+/** @param {CtxN} ctx @param {Record<string, unknown>} plan @param {import('../sheet/sync.js').Origen|'accion'} origen */
 const aplicar = (ctx, plan, origen) => ctx.rpc('notion_sync_apply', { p_plan: plan, p_origin: origen, p_token: ctx.token ?? null });
 
-/** Sincronización completa con Notion. @param {CtxN} ctx @param {'boton'|'semanal'} origen */
+/** Sincronización completa con Notion. @param {CtxN} ctx @param {import('../sheet/sync.js').Origen} origen */
 export async function sincronizarNotion(ctx, origen) {
 	try {
 		const [estado, crudas] = await Promise.all([estadoDe(ctx), ctx.notion.leer()]);

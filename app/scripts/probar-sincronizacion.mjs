@@ -13,6 +13,7 @@ import { sincronizar, resolverConflicto, accionPendiente } from '../src/lib/serv
 import { crearSheets } from '../src/lib/server/sheet/google.js';
 import { planificar, MARCADOR_QUITADA } from '../src/lib/server/sheet/plan.js';
 import { leerTabla } from '../src/lib/server/sheet/campos.js';
+import { STUBS } from './stubs-supabase.mjs';
 
 const dir = process.env.PGLITE;
 if (!dir) { console.error('Falta PGLITE=<carpeta con @electric-sql/pglite instalado>'); process.exit(1); }
@@ -24,15 +25,8 @@ const ADMIN = '00000000-0000-4000-8000-00000000ad01';
 const HOY = '2026-11-28';
 const db = new PGlite();
 // auth.uid() lee un valor de la sesión: así la prueba puede «entrar» como admin o como nadie.
-await db.exec(`
-  create role anon; create role authenticated;
-  create schema auth;
-  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
-  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('prueba.uid', true), '')::uuid $$;
-  create schema vault;
-  create table vault.decrypted_secrets (name text, decrypted_secret text);
-  insert into vault.decrypted_secrets values ('sheet_sync_token', '${TOKEN}');`);
-// todas las migraciones salvo la del reloj (pg_cron y pg_net no existen en PGlite)
+await db.exec(STUBS(TOKEN));
+// todas las migraciones salvo las de los relojes (pg_cron y pg_net no existen en PGlite)
 for (const f of readdirSync(MIG).filter((x) => x.endsWith('.sql') && !x.includes('reloj') && !x.includes('mi_cuenta')).sort())
 	await db.exec(readFileSync(new URL(f, MIG), 'utf8'));
 await db.exec(`
