@@ -42,6 +42,7 @@ export default {
 	'Ver {name}': 'View {name}',
 	'{n} participantes': '{n} participants',
 	'No hay actividades en esta región todavía.': 'There are no activities in this region yet.',
+	'No hay actividades con esos filtros.': 'No activities match those filters.',
 	'Anterior': 'Previous',
 	'Siguiente': 'Next'
 };

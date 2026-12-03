@@ -8,8 +8,8 @@
 	import ChurchCard from '#lib/components/ChurchCard.svelte';
 	import Boletin from '#lib/components/Boletin.svelte';
 	import { STAGES, MEMBER_TYPES, REGIONS, RG, cityLL } from '#lib/catalog.js';
-	import { TIPO_ACT } from '#lib/actividades.js';
-	import { rangeTxt } from '#lib/format.js';
+	import { TIPO_ACT, TIPOS_ACT, MESES } from '#lib/actividades.js';
+	import { norm, rangeTxt } from '#lib/format.js';
 	import { t, lang as uiLang } from '#lib/i18n.svelte.js';
 
 	/** @type {{ data: import('./$types').PageData }} */
@@ -28,7 +28,7 @@
 	// ---------- Red ----------
 	const pipeline = $derived(/** @type {{ region_id: string, stage: string, n: number }[]} */ (data.red?.pipeline ?? []));
 	const churches = $derived((data.red?.iglesias ?? []).map((/** @type {any} */ c) => ({ ...c, pastors: c.pastors.map((/** @type {string} */ name) => ({ person_id: null, name })) })));
-	let mode = $state(/** @type {'members'|'pipeline'} */ ('members'));
+	let mode = $state(/** @type {'members'|'pipeline'} */ ('pipeline'));
 	/** @type {string | null} */ let region = $state(null);
 	/** @type {number | null} */ let selChurch = $state(null);
 	const totalPipe = $derived(pipeline.reduce((s, x) => s + x.n, 0));
@@ -69,9 +69,24 @@
 	onMount(() => { touch = matchMedia('(hover: none)').matches; });
 
 	// ---------- Actividades ----------
+	// mismas vistas que Red › Actividades en la app: línea de tiempo (por defecto) y por región
 	const acts = $derived(/** @type {any[]} */ (data.actividades ?? []));
+	const hoyIso = new Date().toISOString().slice(0, 10);
 	let filtroRegion = $state('all');
-	const actsVisibles = $derived(acts.filter((a) => filtroRegion === 'all' || a.region_id === filtroRegion));
+	let filtroTipo = $state('all');
+	let q = $state('');
+	let formato = $state(/** @type {'tiempo'|'region'} */ ('tiempo'));
+	let anio = $state(new Date().getFullYear());
+	const actsVisibles = $derived(acts.filter((a) => (filtroRegion === 'all' || a.region_id === filtroRegion) && (filtroTipo === 'all' || a.type === filtroTipo)
+		&& (!q || norm(`${a.name} ${a.city} ${a.country}`).includes(norm(q)))));
+	const pasadas = $derived(actsVisibles.filter((a) => a.start_date <= hoyIso));
+	const anios = $derived([...new Set([...actsVisibles.map((a) => +a.start_date.slice(0, 4)), new Date().getFullYear()])].sort((x, y) => y - x));
+	const tiposConActs = $derived(TIPOS_ACT.filter(([id]) => acts.some((a) => a.type === id)));
+	const portadaDe = (/** @type {any} */ a) => a.cover ?? a.media.find((/** @type {any} */ m) => m.kind === 'img')?.id ?? null;
+	const cuentaDe = (/** @type {any} */ a) => {
+		const f = a.media.filter((/** @type {any} */ m) => m.kind === 'img').length, v = a.media.length - f;
+		return [f ? t(f === 1 ? '{n} foto' : '{n} fotos', { n: f }) : '', v ? t(v === 1 ? '{n} video' : '{n} videos', { n: v }) : ''].filter(Boolean).join(' · ') || t('Sin fotos');
+	};
 	/** @type {any} */ let abierta = $state(null);
 	let foto = $state(0);
 	$effect(() => {
@@ -83,6 +98,18 @@
 		};
 		addEventListener('keydown', k);
 		return () => removeEventListener('keydown', k);
+	});
+
+	// el alto del encabezado define el de cada vista (como en la app: --hh), así cada pestaña tiene su scroll
+	/** @type {HTMLElement | undefined} */ let headEl = $state();
+	$effect(() => {
+		const el = headEl;
+		if (!el) return;
+		const set = () => document.documentElement.style.setProperty('--hh', el.offsetHeight + 'px');
+		set();
+		const ro = new ResizeObserver(set);
+		ro.observe(el);
+		return () => ro.disconnect();
 	});
 
 	// ---------- Reporte ----------
@@ -103,7 +130,7 @@
 		</section>
 	</main>
 {:else}
-	<header class="pub-head no-print">
+	<header class="pub-head no-print" bind:this={headEl}>
 		<img class="logo" src="/marca/AL-Whitea29-recorte.png" alt="Acts 29 América Latina" />
 		<nav class="pub-tabs" aria-label={t('Secciones')}>
 			{#each VISTAS as [k, nombre] (k)}<button type="button" aria-current={vista === k ? 'page' : undefined} onclick={() => ir(k)}>{t(nombre)}</button>{/each}
@@ -115,7 +142,7 @@
 		</form>
 	</header>
 
-	<main class="pub-main">
+	<main>
 		{#if vista === 'red'}
 			<div class="app view active pub-red" class:panel-open={!!region} class:peek={!!highlight}>
 				<aside>
@@ -148,8 +175,8 @@
 				</aside>
 				<div class="mapwrap">
 					<div class="seg map-seg" role="group" aria-label={t('Modo de vista')}>
-						<button type="button" aria-pressed={mode === 'members'} onclick={() => { mode = 'members'; }}>{t('Miembros activos')}</button>
 						<button type="button" aria-pressed={mode === 'pipeline'} onclick={() => { mode = 'pipeline'; selChurch = null; }}>Pipeline</button>
+						<button type="button" aria-pressed={mode === 'members'} onclick={() => { mode = 'members'; }}>{t('Miembros activos')}</button>
 					</div>
 					<LatamMap {totals} active={region} {dots} {highlight} onopen={openRegion} onhover={() => {}} onmove={() => {}} />
 					<div class="map-hint">{touch ? t('Toca una región para abrirla') : t('Haz clic en una región para abrirla')}</div>
@@ -187,33 +214,78 @@
 				</section>
 			</div>
 		{:else if vista === 'acts'}
-			<section class="pub-sec">
+			<section class="view scroll active"><div class="pv">
 				<div class="pv-head">
 					<div><div class="eyebrow">{t('Acts 29 América Latina')}</div><h1 class="bebas">{t('Actividades')}</h1></div>
 					<div class="pv-tools">
+						<input class="field" type="search" placeholder={t('Buscar actividad o ciudad')} aria-label={t('Buscar actividad')} bind:value={q} />
 						<select class="field" aria-label={t('Región')} bind:value={filtroRegion}>
-							<option value="all">{t('Todas las regiones')} ({acts.length})</option>
-							{#each REGIONS as r (r.id)}<option value={r.id}>{t(r.name)} ({acts.filter((a) => a.region_id === r.id).length})</option>{/each}
+							<option value="all">{t('Todas las regiones')}</option>
+							{#each REGIONS as r (r.id)}<option value={r.id}>{t(r.name)}</option>{/each}
 						</select>
+						<select class="field" aria-label={t('Tipo de actividad')} bind:value={filtroTipo}>
+							<option value="all">{t('Todos los tipos')}</option>
+							{#each tiposConActs as [id, n] (id)}<option value={id}>{t(n)}</option>{/each}
+						</select>
+						<div class="seg" role="group" aria-label={t('Formato')}>
+							<button type="button" aria-pressed={formato === 'tiempo'} onclick={() => (formato = 'tiempo')}>{t('Línea de tiempo')}</button>
+							<button type="button" aria-pressed={formato === 'region'} onclick={() => (formato = 'region')}>{t('Por región')}</button>
+						</div>
 					</div>
 				</div>
-				<div class="pub-acts">
-					{#each actsVisibles as a (a.id)}
-						{@const portada = a.cover ?? a.media.find((/** @type {any} */ m) => m.kind === 'img')?.id}
-						<button type="button" class="pub-act" onclick={() => { abierta = a; foto = 0; }} aria-label={t('Ver {name}', { name: a.name })}>
-							{#if portada}<img src={medio(portada, 600)} alt="" loading="lazy" />{:else}<span class="sin-foto" aria-hidden="true"></span>{/if}
-							<span class="txt">
-								<span class="tipo">{t(TIPO_ACT[a.type] ?? a.type)} · {t(RG[a.region_id]?.name ?? '')}</span>
-								<b>{a.name}</b>
-								<span>{a.city}, {t(a.country)} · {rangeTxt(a.start_date, a.end_date ?? a.start_date)}</span>
-								<span class="meta">{a.attendees ? t('{n} participantes', { n: a.attendees }) : ''}{a.attendees && a.media.length ? ' · ' : ''}{a.media.length ? t('{n} fotos y videos', { n: a.media.length }) : ''}</span>
-							</span>
-						</button>
-					{:else}<p class="g-note">{t('No hay actividades en esta región todavía.')}</p>{/each}
+
+				<div class="ac-sum">
+					<div><b>{pasadas.length}</b>{t('actividades registradas')}</div>
+					<div><b>{pasadas.filter((a) => a.start_date.startsWith(String(new Date().getFullYear()))).length}</b>{t('en {y}', { y: new Date().getFullYear() })}</div>
+					<div><b>{pasadas.reduce((n, a) => n + a.media.length, 0)}</b>{t('fotos y videos')}</div>
+					<div><b>{new Set(pasadas.map((a) => a.country)).size}</b>{t('países')}</div>
 				</div>
-			</section>
+
+				{#snippet tapa(/** @type {any} */ a)}
+					{@const p = portadaDe(a)}
+					<div class="ph" style="--h:{(Math.abs(a.id) * 47) % 360}">{#if p}<img src={medio(p, 500)} alt="" loading="lazy" />{:else}<svg class="cam" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="4" /></svg>{/if}</div>
+				{/snippet}
+
+				{#if !actsVisibles.length}
+					<div class="ac-empty">{t('No hay actividades con esos filtros.')}</div>
+				{:else if formato === 'region'}
+					{#each REGIONS.filter((r) => filtroRegion === 'all' || r.id === filtroRegion) as r (r.id)}
+						{@const g = actsVisibles.filter((a) => a.region_id === r.id)}
+						<section class="ac-region">
+							<h3><i style="background:{r.color}"></i>{t(r.name)}<small>{t(g.length === 1 ? '{n} actividad' : '{n} actividades', { n: g.length })}</small></h3>
+							{#if g.length}
+								<div class="ac-grid">
+									{#each g as a, i (a.id)}
+										<button type="button" class="ac-card" style="animation-delay:{Math.min(i, 10) * 40}ms" onclick={() => { abierta = a; foto = 0; }}>
+											<div class="cover">{@render tapa(a)}{#if a.start_date > hoyIso}<span class="badge-up">{t('Próxima')}</span>{/if}<span class="cnt">{cuentaDe(a)}</span></div>
+											<div class="bd"><div class="tp">{t(TIPO_ACT[a.type] ?? a.type)}</div><div class="tt">{a.name}</div><div class="mm"><i class="rdot" style="background:{RG[a.region_id]?.color}"></i>{a.city}, {t(a.country)} · {rangeTxt(a.start_date, a.end_date ?? a.start_date)}</div></div>
+										</button>
+									{/each}
+								</div>
+							{:else}<div class="ac-empty">{t('Todavía no hay actividades registradas en esta región.')}</div>{/if}
+						</section>
+					{/each}
+				{:else}
+					<div class="years" role="group" aria-label={t('Año')}>{#each anios as y (y)}<button type="button" aria-pressed={y === anio} onclick={() => (anio = y)}>{y}</button>{/each}</div>
+					{#each MESES as m, mi (m)}
+						{@const g = actsVisibles.filter((a) => +a.start_date.slice(0, 4) === anio && +a.start_date.slice(5, 7) === mi + 1).sort((x, y) => x.start_date.localeCompare(y.start_date))}
+						<div class="tlm" class:empty={!g.length}>
+							<div class="tlm-m"><b>{t(m)}</b>{#if g.length}<small>{t(g.length === 1 ? '{n} actividad' : '{n} actividades', { n: g.length })}</small>{/if}</div>
+							<div class="tlm-items">
+								{#each g as a, i (a.id)}
+									<button type="button" class="tli" style="animation-delay:{i * 40}ms" onclick={() => { abierta = a; foto = 0; }}>
+										{@render tapa(a)}
+										<div><div class="tp">{t(TIPO_ACT[a.type] ?? a.type)}{a.start_date > hoyIso ? ` · ${t('próxima')}` : ''}</div><div class="tt">{a.name}</div><div class="mm"><i class="rdot" style="background:{RG[a.region_id]?.color}"></i>{t(RG[a.region_id]?.name ?? '')} · {a.city}, {t(a.country)} · {cuentaDe(a)}</div></div>
+										<div class="day">{+a.start_date.slice(8, 10)}<small>{t(m).toLowerCase()}</small></div>
+									</button>
+								{/each}
+							</div>
+						</div>
+					{/each}
+				{/if}
+			</div></section>
 		{:else}
-			<section class="pub-sec">
+			<section class="view scroll active"><div class="pv">
 				<div class="pv-head no-print">
 					<div><div class="eyebrow">{t('Acts 29 América Latina')}</div><h1 class="bebas">{t('Reporte anual {anio}', { anio: data.anio })}</h1></div>
 					<div class="pv-tools">
@@ -223,7 +295,7 @@
 					</div>
 				</div>
 				<Boletin d={data.reporte} lang={langRep} {medio} />
-			</section>
+			</div></section>
 		{/if}
 	</main>
 
@@ -259,22 +331,12 @@
 	.pub-tabs button { background: none; border: 0; color: var(--muted); font: inherit; font-weight: 600; font-size: 14px; padding: 10px 14px; border-radius: 99px; cursor: pointer; white-space: nowrap; min-height: 44px; }
 	.pub-tabs button[aria-current='page'] { background: var(--gold); color: var(--deep); }
 	.pub-lang { flex: none; }
-	.pub-main { min-height: calc(100vh - 60px); }
-	.pub-red { min-height: calc(100vh - 60px); }
-	.pub-sec { max-width: 1180px; margin: 0 auto; padding: 24px 18px 60px; }
 	.pub-etapas { display: grid; gap: 8px; margin-bottom: 12px; }
 	.pub-etapas div { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .04); }
 	.pub-etapas i { width: 12px; height: 12px; border-radius: 4px; }
 	.pub-etapas span { flex: 1; }
 	.pub-etapas b { font-family: 'Bebas Neue'; font-weight: 400; font-size: 22px; }
-	.pub-acts { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 8px; }
-	.pub-act { display: grid; text-align: left; padding: 0; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03); color: inherit; font: inherit; cursor: pointer; transition: transform .2s, border-color .2s; }
-	.pub-act:hover, .pub-act:focus-visible { transform: translateY(-2px); border-color: var(--gold); }
-	.pub-act img, .pub-act .sin-foto { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: linear-gradient(135deg, rgba(189, 149, 85, .25), rgba(0, 38, 59, .6)); }
-	.pub-act .txt { display: grid; gap: 3px; padding: 12px 14px 14px; font-size: 13px; color: var(--muted); }
-	.pub-act b { color: var(--ink); font-size: 15px; }
 	.tipo { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--gold-2); }
-	.pub-act .meta { font-size: 12px; }
 	.pub-visor { position: fixed; inset: 0; z-index: 60; background: rgba(0, 10, 18, .82); display: grid; place-items: center; padding: 16px; }
 	.pv-card { width: min(980px, 100%); max-height: 100%; overflow: auto; background: var(--deep, #001a29); border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px; padding: 18px; display: grid; gap: 12px; }
 	.pv-top { display: flex; gap: 12px; align-items: flex-start; }
@@ -291,6 +353,6 @@
 	@media print {
 		:global(.no-print), .pub-head { display: none !important; }
 		:global(html), :global(body) { background: #fff !important; }
-		.pub-sec { padding: 0; max-width: none; }
+		:global(main), :global(.view.scroll), :global(.pv) { height: auto !important; overflow: visible !important; padding: 0 !important; }
 	}
 </style>

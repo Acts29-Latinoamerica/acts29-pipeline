@@ -25,6 +25,8 @@ function idiomaInicial(event) {
 	if (q === 'en' || q === 'es') return q;
 	const c = event.cookies.get('lang');
 	if (c === 'en' || c === 'es') return c;
+	// el link público para sustentadores arranca en inglés (pedido de Facundo, 3 dic 2026)
+	if (event.url.pathname.startsWith('/p/')) return 'en';
 	const nav = (event.request.headers.get('accept-language') ?? '').trim().slice(0, 2).toLowerCase();
 	const pais = (event.request.headers.get('cf-ipcountry') ?? /** @type {any} */ (event.platform)?.cf?.country ?? '').toUpperCase();
 	const pais_conocido = /^[A-Z]{2}$/.test(pais) && pais !== 'XX' && pais !== 'T1';
