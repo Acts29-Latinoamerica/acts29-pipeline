@@ -47,11 +47,9 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Roles e invitaciones del equipo: solo el administrador
-drop policy "roles: admin" on public.user_roles;
-create policy "roles: admin" on public.user_roles for all to authenticated
+alter policy "roles: admin" on public.user_roles
   using ((select private.is_owner())) with check ((select private.is_owner()));
-drop policy "invitaciones: admin" on public.role_invites;
-create policy "invitaciones: admin" on public.role_invites for all to authenticated
+alter policy "invitaciones: admin" on public.role_invites
   using ((select private.is_owner())) with check ((select private.is_owner()));
 -- Dirección sí puede invitar evaluadores al armar una evaluación presencial
 -- (src/routes/evaluaciones: insert … on conflict do nothing), pero no otros roles
