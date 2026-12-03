@@ -51,7 +51,7 @@
 </script>
 
 <div class="phone">
-	<div class="ph-top"><img src="/marca/AL-Whitea29.png" alt={t('Acts 29 América Latina')} /><span class="me" style="display:grid">{initials(p)}</span></div>
+	<div class="ph-top"><img src="/marca/AL-Whitea29-recorte.png" alt={t('Acts 29 América Latina')} /><span class="me" style="display:grid">{initials(p)}</span></div>
 	<h2 class="bebas ph-hi">{t('Hola,')} <em>{p.first_name}</em></h2>
 
 	{#if FUERA}

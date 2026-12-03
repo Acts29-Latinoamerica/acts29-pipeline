@@ -30,7 +30,7 @@ header{
   border-bottom:1px solid var(--line);background:rgba(0,26,41,.55);backdrop-filter:blur(10px);
   position:relative;z-index:30;
 }
-header .logo{height:38px;width:auto;display:block}
+header .logo{height:40px;width:auto;display:block}
 header .divider{width:1px;height:28px;background:var(--line)}
 header .app-name{font-size:26px;line-height:1;color:var(--gold-2);white-space:nowrap}
 .seg button,.demo{white-space:nowrap}
@@ -273,7 +273,7 @@ aside{padding:24px 20px 32px 24px;overflow:auto;border-right:1px solid var(--lin
 @media (max-width:900px){
   body{overflow:auto}
   header{padding:0 16px;gap:12px}
-  header .logo{height:30px}
+  header .logo{height:36px}
   header .divider,header .app-name,.demo{display:none}
   .seg{margin-left:auto}
   .seg button{padding:7px 12px;font-size:12px}
@@ -758,7 +758,7 @@ button.post:hover{background:rgba(240,240,232,.14)}
 .pl-note .seg{margin-left:auto}
 .phone{width:min(420px,100%);border-radius:34px;border:1px solid var(--line-2);background:linear-gradient(175deg,#08405f,#00263B 35%,#001f31);padding:22px 18px 26px;box-shadow:0 30px 80px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px}
 .ph-top{display:flex;align-items:center;justify-content:space-between}
-.ph-top img{height:28px}
+.ph-top img{height:26px}
 .ph-hi{font-size:40px;line-height:1;margin-top:8px}
 .ph-hi em{font-style:normal;color:var(--gold-2)}
 .pcard{padding:16px;border-radius:18px;background:rgba(0,26,41,.5);border:1px solid var(--line)}

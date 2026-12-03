@@ -90,7 +90,7 @@
 
 {#if authed}
 	<header bind:this={headerEl}>
-		<a class="logo-link" href="/" aria-label={t('Inicio')}><img class="logo" src="/marca/AL-Whitea29.png" alt={t('Acts 29 América Latina')} /></a>
+		<a class="logo-link" href="/" aria-label={t('Inicio')}><img class="logo" src="/marca/AL-Whitea29-recorte.png" alt={t('Acts 29 América Latina')} /></a>
 		<span class="divider" aria-hidden="true"></span>
 		{#if groups.length > 1}
 			<nav class="nav" aria-label={t('Secciones')}>

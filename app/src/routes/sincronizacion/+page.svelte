@@ -48,8 +48,11 @@
 				<h1 class="bebas">{t('Sincronización')}</h1>
 				<p class="p-sub">{t('La app, el Pipeline Dashboard (Google Sheet, pestaña Latam) y Notion se mantienen al día solos: cada cambio en la app llega en segundos, y cada hora la app trae lo que alguien editó a mano en el Sheet o en Notion. El Sheet manda en etapa, país, ciudad, email e iglesia; Notion, en los datos extra.')}</p>
 			</div>
-			<form class="pv-tools" method="POST" action="?/sincronizar" use:enhance={enviar('todo')}>
-				<button class="btn alt" disabled={!data.robot || !!ocupado}>{ocupado === 'todo' ? t('Sincronizando…') : t('Sincronizar ahora')}</button>
+			<form class="pv-tools sync-tools" method="POST" action="?/sincronizar" use:enhance={enviar('todo')}>
+				<button class="btn sync-btn" class:girando={ocupado === 'todo'} disabled={!data.robot || !!ocupado}>
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" /><path d="M3 21v-5h5" /><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8" /><path d="M21 3v5h-5" /></svg>
+					<span>{ocupado === 'todo' ? t('Sincronizando…') : t('Sincronizar ahora')}</span>
+				</button>
 				<small class="respaldo">{t('Respaldo: normalmente no hace falta.')}</small>
 			</form>
 		</div>
@@ -284,8 +287,22 @@
 	.caja { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px; background: linear-gradient(160deg, rgba(240, 240, 232, .05), rgba(240, 240, 232, .015)); }
 	.caja h2 { font-size: 15px; margin-bottom: 6px; }
 	.caja p { font-size: 13.5px; line-height: 1.5; }
-	.pv-tools { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-	.respaldo { font-size: 12px; color: var(--muted); }
+	/* botón de respaldo: píldora con ícono, centrada en el celular */
+	.sync-tools { flex-direction: column; align-items: center; gap: 6px; }
+	.sync-tools .sync-btn {
+		flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+		min-height: 44px; padding: 10px 22px; border-radius: 999px; white-space: nowrap;
+		background: rgba(226, 193, 133, .08); color: var(--gold-2); border: 1px solid rgba(226, 193, 133, .45);
+		font-size: 13.5px; letter-spacing: .01em;
+		transition: background .2s, border-color .2s, transform .2s;
+	}
+	.sync-tools .sync-btn:hover:not(:disabled) { background: rgba(226, 193, 133, .16); border-color: var(--gold-2); transform: translateY(-1px); }
+	.sync-tools .sync-btn:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; }
+	.sync-btn svg { width: 17px; height: 17px; flex: none; }
+	@media (prefers-reduced-motion: no-preference) { .sync-btn.girando svg { animation: girar 1s linear infinite; } }
+	@keyframes girar { to { transform: rotate(360deg); } }
+	.respaldo { font-size: 12px; color: var(--muted); text-align: center; }
+	@media (max-width: 900px) { .sync-tools .sync-btn { min-width: 230px; } }
 	.auto { margin-top: 16px; }
 	.frase { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
 	.punto { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--ok); }
