@@ -10,8 +10,8 @@ const ok = (id, result) => ({ jsonrpc: '2.0', id, result });
 /** @param {any} id @param {number} code @param {string} message */
 const mal = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
-/** @param {any} m @param {string} llave */
-async function responder(m, llave) {
+/** @param {any} m @param {string} llave @param {string} origen */
+async function responder(m, llave, origen) {
 	const id = m?.id ?? null;
 	switch (m?.method) {
 		case 'initialize':
@@ -25,7 +25,7 @@ async function responder(m, llave) {
 		case 'tools/list':
 			return ok(id, { tools: HERRAMIENTAS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
 		case 'tools/call': {
-			const r = await llamar(llave, String(m.params?.name ?? ''), m.params?.arguments ?? {});
+			const r = await llamar(llave, String(m.params?.name ?? ''), m.params?.arguments ?? {}, origen);
 			if (!r.ok && (r.estado === 401 || r.estado === 403)) return mal(id, -32001, /** @type {string} */ (r.error));
 			return ok(id, r.ok
 				? { content: [{ type: 'text', text: JSON.stringify(r.datos, null, 1) }], structuredContent: Array.isArray(r.datos) ? { resultados: r.datos } : r.datos }
@@ -37,16 +37,17 @@ async function responder(m, llave) {
 }
 
 /** @type {import('./$types').RequestHandler} */
-export async function POST({ request }) {
+export async function POST({ request, url }) {
 	const llave = llaveDe(request);
+	const origen = url.origin;
 	if (!llave) return json(mal(null, -32001, 'Falta la llave del bot (Authorization: Bearer a29_…).'), { status: 401 });
 	const cuerpo = await request.json().catch(() => null);
 	if (!cuerpo) return json(mal(null, -32700, 'JSON inválido'), { status: 400 });
 	if (Array.isArray(cuerpo)) {
-		const rs = (await Promise.all(cuerpo.map((m) => responder(m, llave)))).filter(Boolean);
+		const rs = (await Promise.all(cuerpo.map((m) => responder(m, llave, origen)))).filter(Boolean);
 		return rs.length ? json(rs) : new Response(null, { status: 202 });
 	}
-	const r = await responder(cuerpo, llave);
+	const r = await responder(cuerpo, llave, origen);
 	// las notificaciones (sin id) no llevan respuesta
 	return r ? json(r, { headers: { 'mcp-protocol-version': VERSION } }) : new Response(null, { status: 202 });
 }

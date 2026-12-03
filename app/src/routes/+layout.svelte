@@ -33,7 +33,7 @@
 		const t0 = setTimeout(() => (cargando = true), 120);
 		return () => clearTimeout(t0);
 	});
-	const current = $derived(viewOf(page.url.pathname));
+	const current = $derived(viewOf(page.url.pathname, page.url.search));
 	const groups = $derived(GROUPS.map((g) => ({ ...g, views: g.views.filter((v) => data.views.includes(v)) })).filter((g) => g.views.length));
 	const group = $derived(groups.find((g) => current && g.views.includes(current)));
 
@@ -41,6 +41,19 @@
 	/** @type {Record<string, string>} */
 	const lastIn = $state({});
 	$effect(() => { if (group && current) lastIn[group.id] = current; });
+	// En el celular la fila de sub-pestañas se desliza: que la activa quede a la vista
+	$effect(() => {
+		current;
+		const id = setTimeout(() => {
+			const a = document.querySelector('.subnav [aria-current="page"]');
+			const s = a?.parentElement;
+			if (!a || !s) return;
+			const r = a.getBoundingClientRect(), rs = s.getBoundingClientRect();
+			if (r.right > rs.right) s.scrollLeft += r.right - rs.right + 16;
+			else if (r.left < rs.left) s.scrollLeft -= rs.left - r.left + 16;
+		}, 60);
+		return () => clearTimeout(id);
+	});
 	/** @param {{ id: string, views: string[] }} g */
 	const groupHref = (g) => VIEWS[/** @type {keyof typeof VIEWS} */ (lastIn[g.id] && g.views.includes(lastIn[g.id]) ? lastIn[g.id] : g.views[0])].href;
 

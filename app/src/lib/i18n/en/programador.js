@@ -1,6 +1,8 @@
 // Inglés: Programador de publicaciones.
 export default {
 	'Programador': 'Scheduler',
+	'Archivo {n}': 'File {n}',
+	'Ver en grande: archivo {n} de {total}': 'View large: file {n} of {total}',
 	'Usa los Servicios de API de YouTube: al conectar aceptas las': 'It uses the YouTube API Services: by connecting you agree to the',
 	'y se aplica la': 'and the',
 	'Política de Privacidad de Google': 'Google Privacy Policy applies',

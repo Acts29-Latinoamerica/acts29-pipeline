@@ -36,18 +36,12 @@
 	const simple = () => async (/** @type {any} */ { update, result }) => { await update({ reset: false }); if (result.type === 'failure') toast(result.data?.error ?? t('No se pudo.')); else if (result.data?.ok) { toast(result.data.ok); editarCanva = false; } };
 </script>
 
-<svelte:head><title>{t('Medios y marca')} · Pipeline A29</title></svelte:head>
+<svelte:head><title>{t(PESTANAS.find(([k]) => k === tab)?.[2] ?? 'Medios')} · Pipeline A29</title></svelte:head>
 
 <section class="view scroll active">
 	<div class="pv">
-		<div class="pv-head">
-			<div><div class="eyebrow">{t('Comunicación')}</div><h1 class="bebas">{t('Medios y marca')}</h1></div>
-			<div class="pv-tools"><div class="tabs" role="tablist" style="margin:0">
-				{#each PESTANAS.filter(([k]) => k !== 'programador' || data.admin) as [k, largo, corto] (k)}
-					<button role="tab" aria-selected={tab === k} onclick={() => (k === 'programador' ? goto('/medios/programador') : ir({ tab: k === 'publicaciones' ? null : k }))}><span class="l-long">{t(largo)}</span><span class="l-short">{t(corto)}</span></button>
-				{/each}
-			</div></div>
-		</div>
+		<!-- Las pestañas (Publicaciones, Fotos, Marca, Programador) están en la barra de arriba, como en el Pipeline -->
+		<h1 class="sr-only">{t(PESTANAS.find(([k]) => k === tab)?.[1] ?? 'Medios')}</h1>
 
 		{#if tab === 'marca'}
 			<section class="md-sec"><div class="sec2"><h3>{t('Logos oficiales')}</h3><small>{t('Acts 29 América Latina · no deformar ni recolorear, dejar aire alrededor')}</small></div>

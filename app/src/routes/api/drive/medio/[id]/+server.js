@@ -7,7 +7,12 @@ import { tr } from '#lib/i18n/core.js';
 /** @type {import('./$types').RequestHandler} */
 export async function GET({ params, url, locals, request }) {
 	if (!locals.user) error(401, tr(locals.lang, 'Entra para ver las fotos.'));
-	const { data: m } = await locals.supabase.from('activity_media').select('kind, mime_type').eq('drive_file_id', params.id).maybeSingle();
+	let { data: m } = await locals.supabase.from('activity_media').select('kind, mime_type').eq('drive_file_id', params.id).maybeSingle();
+	// los diseños que suben los bots para el programador (solo los ve quien maneja el programador)
+	if (!m) {
+		const { data: mime } = await locals.supabase.rpc('bot_subida_mime', { p_drive: params.id });
+		if (mime) m = { kind: 'img', mime_type: mime };
+	}
 	if (!m) error(404, tr(locals.lang, 'No encontré ese archivo.'));
 	const tam = Number(url.searchParams.get('tam') ?? 0);
 	const priv = { 'cache-control': 'private, max-age=86400' };

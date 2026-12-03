@@ -12,6 +12,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:100vh;height:
     radial-gradient(900px 700px at -5% 105%,#001c2c 0%,transparent 60%);
   background-size:24px 24px,auto,auto;background-repeat:repeat,no-repeat,no-repeat}
 
+/* Texto solo para lectores de pantalla */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
 /* ---------- Ingreso ---------- */
 .auth{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;height:auto}
 .auth-card{width:min(440px,100%);padding:32px 28px 26px;border-radius:24px;background:linear-gradient(170deg,#063651,#00263B 55%);border:1px solid var(--line-2);box-shadow:0 40px 90px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px;animation:rise .6s var(--ease) both}

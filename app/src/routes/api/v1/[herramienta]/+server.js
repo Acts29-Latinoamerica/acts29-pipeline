@@ -10,8 +10,8 @@ export async function GET({ params }) {
 }
 
 /** @type {import('./$types').RequestHandler} */
-export async function POST({ params, request }) {
+export async function POST({ params, request, url }) {
 	const args = await request.json().catch(() => ({}));
-	const r = await llamar(llaveDe(request), params.herramienta, args);
+	const r = await llamar(llaveDe(request), params.herramienta, args, url.origin);
 	return r.ok ? json({ ok: true, datos: r.datos }) : json({ ok: false, error: r.error }, { status: r.estado });
 }

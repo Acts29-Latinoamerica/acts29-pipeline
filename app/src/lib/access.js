@@ -11,7 +11,11 @@ export const VIEWS = {
 	planter: { href: '/plantador', label: 'Vista del plantador' },
 	archive: { href: '/archivo', label: 'Archivo' },
 	acts: { href: '/actividades', label: 'Actividades' },
-	media: { href: '/medios', label: 'Medios y marca' },
+	// Medios: cuatro sub-pestañas como las del Pipeline (Fotos y Marca son pestañas de /medios)
+	media: { href: '/medios', label: 'Publicaciones' },
+	mediaFotos: { href: '/medios?tab=fotos', label: 'Fotos' },
+	mediaMarca: { href: '/medios?tab=marca', label: 'Marca' },
+	mediaProg: { href: '/medios/programador', label: 'Programador' },
 	budget: { href: '/presupuesto', label: 'Presupuesto' },
 	report: { href: '/reporte', label: 'Reporte anual' },
 	sync: { href: '/sincronizacion', label: 'Sincronización' },
@@ -22,12 +26,12 @@ export const VIEWS = {
 
 /** @type {Record<Role, (keyof typeof VIEWS)[]>} */
 const BY_ROLE = {
-	admin: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'budget', 'report', 'sync', 'reminders', 'bots'],
+	admin: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'mediaFotos', 'mediaMarca', 'mediaProg', 'budget', 'report', 'sync', 'reminders', 'bots'],
 	// Dirección (Francisco, Mariana, Alex): todo menos lo técnico y el seguimiento del coordinador
-	direction: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'budget', 'report'],
-	region_leader: ['map', 'people', 'evals', 'archive', 'acts', 'budget', 'media'],
+	direction: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'mediaFotos', 'mediaMarca', 'mediaProg', 'budget', 'report'],
+	region_leader: ['map', 'people', 'evals', 'archive', 'acts', 'budget', 'media', 'mediaFotos', 'mediaMarca'],
 	evaluator: ['map', 'people', 'evals', 'archive'],
-	member: ['map', 'acts', 'media'],
+	member: ['map', 'acts', 'media', 'mediaFotos', 'mediaMarca'],
 	planter: ['planter']
 };
 
@@ -36,7 +40,7 @@ export const GROUPS = [
 	{ id: 'red', label: 'Red', views: ['map'] },
 	{ id: 'pipe', label: 'Pipeline', views: ['people', 'evals', 'planter', 'archive'] },
 	{ id: 'acts', label: 'Actividades', views: ['acts'] },
-	{ id: 'media', label: 'Medios', views: ['media'] },
+	{ id: 'media', label: 'Medios', views: ['media', 'mediaFotos', 'mediaMarca', 'mediaProg'] },
 	{ id: 'admin', label: 'Gestión', views: ['budget', 'report', 'sync', 'reminders', 'bots'] }
 ];
 
@@ -69,9 +73,14 @@ export function capabilities(roles) {
 	};
 }
 
-/** Vista que corresponde a una ruta */
-/** @param {string} path */
-export function viewOf(path) {
+/** Vista que corresponde a una ruta (en Medios, la pestaña sale de «?tab=») */
+/** @param {string} path @param {string} [search] */
+export function viewOf(path, search = '') {
+	if (path.startsWith('/medios/programador')) return 'mediaProg';
+	if (path === '/medios') {
+		const tab = new URLSearchParams(search).get('tab');
+		return tab === 'fotos' ? 'mediaFotos' : tab === 'marca' ? 'mediaMarca' : 'media';
+	}
 	const hit = Object.entries(VIEWS).find(([, v]) => (v.href === '/' ? path === '/' : path.startsWith(v.href)));
 	return /** @type {keyof typeof VIEWS | undefined} */ (hit?.[0]);
 }

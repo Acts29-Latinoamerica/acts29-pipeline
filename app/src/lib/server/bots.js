@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/public';
 import { RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO } from '$app/env/private';
 import { enviarResend } from '#lib/server/recordatorios.js';
+import { bajarDiseno, guardarDiseno } from '#lib/server/disenos.js';
 
 const REGIONES = ['mex', 'car', 'cam', 'atl', 'and', 'cs'];
 const ETAPAS = ['rec', 'ent', 'ass', 'c1', 'c2'];
@@ -77,13 +78,21 @@ export const HERRAMIENTAS = [
 		} }
 	},
 	{
+		name: 'subir_diseno', nivel: 'escritura',
+		description: 'Sube una imagen propia (una lámina de carrusel, un post o una historia diseñados en Canva o en la computadora) para usarla en crear_publicacion. Una imagen por llamada: JPEG, PNG o WebP de hasta 25 MB; para Instagram conviene 1080×1350 (4:5). Dos formas: (1) con «url», una dirección https pública de la imagen (por ejemplo la descarga que da Canva al exportar): la app la descarga y devuelve «archivo» al instante. (2) Sin «url»: devuelve «subida», un enlace de un solo uso (vence en 30 minutos) al que se manda el archivo con PUT, por ejemplo: curl -X PUT -H "Content-Type: application/octet-stream" --data-binary @lamina1.png "<subida>?nombre=lamina1.png". La respuesta de ese PUT trae «archivo». Después pasa los «archivo» en «fotos» de crear_publicacion, en el orden del carrusel.',
+		inputSchema: { type: 'object', properties: {
+			url: { type: 'string', description: 'Dirección https pública de la imagen (opcional)' },
+			nombre: { type: 'string', description: 'Nombre corto para reconocerla en el Drive, por ejemplo «Carrusel Pascua 1» (opcional)' }
+		} }
+	},
+	{
 		name: 'crear_publicacion', nivel: 'escritura',
-		description: 'Carga una publicación en el programador, en estado «Para revisar» y firmada con el nombre del bot. No se publica sola: un administrador la revisa, la aprueba y elige la hora. Solo con fotos del banco marcadas «Apta para redes» (usa fotos_aptas para obtener los archivo_drive). Texto en español, de «tú», con el hashtag #Acts29AL.',
+		description: 'Carga una publicación en el programador, en estado «Para revisar» y firmada con el nombre del bot. No se publica sola: un administrador la revisa, la aprueba y elige la hora. En «fotos» van fotos del banco marcadas «Apta para redes» (los archivo_drive de fotos_aptas) o diseños propios subidos con subir_diseno (su «archivo»), en el orden en que se ven. Texto en español, de «tú», con el hashtag #Acts29AL.',
 		inputSchema: { type: 'object', properties: {
 			redes: { type: 'array', items: { type: 'string', enum: ['instagram', 'facebook'] }, description: 'Por defecto, solo Instagram' },
 			tipo: { type: 'string', enum: ['post', 'carrusel', 'historia'], description: 'post: 1 foto; carrusel: de 2 a 10; historia: 1 foto' },
 			texto: { type: 'string', description: 'Hasta 2200 caracteres' },
-			fotos: lista,
+			fotos: { ...lista, description: 'archivo_drive de fotos_aptas o «archivo» de subir_diseno, en orden' },
 			programada_para: { type: 'string', description: 'Fecha y hora sugerida, ISO 8601 (opcional; la confirma el administrador)' }
 		}, required: ['tipo', 'fotos'] }
 	}
@@ -95,13 +104,24 @@ export const llaveDe = (req) => (req.headers.get('authorization') ?? '').replace
 /**
  * Ejecuta una herramienta con la llave del bot. Devuelve { ok, datos } o { ok: false, error, estado }.
  * @param {string} llave @param {string} herramienta @param {any} args
+ * @param {string} [origen] dirección de la app, para armar el enlace de subida de subir_diseno
  */
-export async function llamar(llave, herramienta, args) {
+export async function llamar(llave, herramienta, args, origen = 'https://app.acts29latinos.com') {
 	if (!/^a29_[0-9a-f]{48}$/.test(llave)) return { ok: false, estado: 401, error: 'Falta la llave del bot (Authorization: Bearer a29_…).' };
 	if (!HERRAMIENTAS.some((h) => h.name === herramienta)) return { ok: false, estado: 404, error: `Herramienta desconocida: ${herramienta}` };
 	const db = createClient(/** @type {string} */ (PUBLIC_SUPABASE_URL), /** @type {string} */ (PUBLIC_SUPABASE_PUBLISHABLE_KEY), { auth: { persistSession: false, autoRefreshToken: false } });
 	const { data, error } = await db.rpc('bot_herramienta', { p_llave: llave, p_herramienta: herramienta, p_args: args ?? {} });
 	if (error) return { ok: false, estado: error.code === '42501' ? 403 : 400, error: error.message };
+	// subir_diseno: la base da un enlace de un solo uso; con «url» la app baja la imagen y la guarda ya
+	if (herramienta === 'subir_diseno') {
+		const d = /** @type {any} */ (data);
+		const subida = `${origen}/api/v1/subida/${d.token}`;
+		if (!args?.url) return { ok: true, datos: { subida, metodo: 'PUT', vence: d.vence, como: `curl -X PUT -H "Content-Type: application/octet-stream" --data-binary @archivo.png "${subida}?nombre=archivo.png"` } };
+		try {
+			const b = await bajarDiseno(String(args.url));
+			return { ok: true, datos: await guardarDiseno({ subida: d.token, bytes: b.bytes, nombre: String(args.nombre ?? '') || b.nombre }) };
+		} catch (e) { return { ok: false, estado: 400, error: e instanceof Error ? e.message : String(e) }; }
+	}
 	// lo que carga un bot queda «Para revisar»: se avisa al coordinador
 	if (herramienta === 'crear_publicacion' && RESEND_API_KEY && RESEND_REPLY_TO) {
 		const texto = `Un bot cargó una publicación para revisar en el programador de redes (`+ ((/** @type {any} */ (data)?.redes ?? []).join(' y ') || 'Instagram') + `).\n\nRevísala, apruébala y elige la hora en https://app.acts29latinos.com/medios/programador`;

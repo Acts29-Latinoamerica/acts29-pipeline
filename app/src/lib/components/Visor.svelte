@@ -3,7 +3,8 @@
 	import { onMount, tick } from 'svelte';
 	import { t } from '#lib/i18n.svelte.js';
 
-	/** @type {{ lista: { drive_file_id: string, kind: string, name: string }[], inicio: number, titulo: string, onCerrar: () => void }} */
+	// Cada archivo viene del Drive (drive_file_id) o ya tiene su dirección (url, p. ej. las fotos del programador)
+	/** @type {{ lista: { drive_file_id?: string, url?: string, kind: string, name: string }[], inicio: number, titulo: string, onCerrar: () => void }} */
 	let { lista, inicio, titulo, onCerrar } = $props();
 
 	let i = $state(0);
@@ -11,7 +12,8 @@
 	/** @type {HTMLElement | undefined} */ let tira = $state();
 	/** @type {Element | null} */ let foco = null;
 	const m = $derived(lista[i]);
-	const src = (/** @type {string} */ id, tam = 0) => `/api/drive/medio/${encodeURIComponent(id)}${tam ? `?tam=${tam}` : ''}`;
+	/** @param {{ drive_file_id?: string, url?: string }} x */
+	const src = (x, tam = 0) => x.url ?? `/api/drive/medio/${encodeURIComponent(x.drive_file_id ?? '')}${tam ? `?tam=${tam}` : ''}`;
 
 	onMount(() => {
 		i = Math.max(0, Math.min(inicio, lista.length - 1));
@@ -39,12 +41,12 @@
 	<button class="lb-nav lb-prev" type="button" aria-label={t('Anterior')} disabled={lista.length < 2} onclick={() => paso(-1)}><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M15 5l-7 7 7 7" /></svg></button>
 	<figure class="lb-fig">
 		<div class="lb-media">
-			{#key m?.drive_file_id}
+			{#key i}
 				{#if m?.kind === 'video'}
 					<!-- svelte-ignore a11y_media_has_caption -->
-					<video src={src(m.drive_file_id)} controls playsinline preload="metadata" poster={src(m.drive_file_id, 1200)}></video>
+					<video src={src(m)} controls playsinline preload="metadata" poster={m.url ? undefined : src(m, 1200)}></video>
 				{:else if m}
-					<img src={src(m.drive_file_id, 1600)} alt={m.name} />
+					<img src={src(m, 1600)} alt={m.name} />
 				{/if}
 			{/key}
 		</div>
@@ -52,8 +54,8 @@
 	</figure>
 	<button class="lb-nav lb-next" type="button" aria-label={t('Siguiente')} disabled={lista.length < 2} onclick={() => paso(1)}><svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" fill="none"><path d="M9 5l7 7-7 7" /></svg></button>
 	<div class="lb-thumbs" bind:this={tira}>
-		{#each lista as x, j (x.drive_file_id)}
-			<button type="button" class="ph" style="--h:210" aria-label={t('Ir a {n}', { n: j + 1 })} aria-current={j === i} onclick={() => (i = j)}><img src={src(x.drive_file_id, 160)} alt="" loading="lazy" /></button>
+		{#each lista as x, j (j)}
+			<button type="button" class="ph" style="--h:210" aria-label={t('Ir a {n}', { n: j + 1 })} aria-current={j === i} onclick={() => (i = j)}>{#if x.kind === 'video' && x.url}<span class="lb-vid" aria-hidden="true">▶</span>{:else}<img src={src(x, 160)} alt="" loading="lazy" />{/if}</button>
 		{/each}
 	</div>
 </div>

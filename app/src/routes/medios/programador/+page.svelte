@@ -7,9 +7,23 @@
 	import { sb } from '#lib/supabase-browser.js';
 	import { toast } from '#lib/ui.svelte.js';
 	import { t, loc } from '#lib/i18n.svelte.js';
+	import Visor from '#lib/components/Visor.svelte';
 
 	/** @type {{ data: import('./$types').PageData }} */
 	let { data } = $props();
+
+	// Visor: las fotos y videos de una publicación en grande, con flechas para recorrer el carrusel
+	/** @type {{ lista: { url?: string, drive_file_id?: string, kind: string, name: string }[], inicio: number, titulo: string } | null} */
+	let visor = $state(null);
+	/** @param {any[]} medios @param {number} inicio @param {string} titulo */
+	function verEnGrande(medios, inicio, titulo) {
+		const lista = medios.map((m, i) => ({
+			...(m.ruta ? { url: urlDe(m.ruta) } : { drive_file_id: String(m.drive_file_id ?? '') }),
+			kind: m.tipo === 'video' ? 'video' : 'img',
+			name: t('Archivo {n}', { n: i + 1 })
+		}));
+		if (lista.length) visor = { lista, inicio, titulo };
+	}
 
 	const TIPOS = /** @type {const} */ ([['post', 'Post', 'Una foto'], ['carrusel', 'Carrusel', 'De 2 a 10 fotos o videos'], ['reel', 'Reel', 'Un video vertical'], ['historia', 'Historia', 'Una foto o un video, 24 horas']]);
 	const REDES = /** @type {const} */ ([['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube']]);
@@ -233,10 +247,11 @@
 			if (m.ruta || !m.drive_file_id || !ed) continue;
 			subiendo++;
 			try {
-				const r = await fetch(`/api/drive/medio/${encodeURIComponent(m.drive_file_id)}?tam=1440`);
+				// los diseños subidos van completos (no la miniatura), para que los textos queden nítidos
+				const r = await fetch(`/api/drive/medio/${encodeURIComponent(m.drive_file_id)}${m.origen === 'subida' ? '' : '?tam=1440'}`);
 				if (!r.ok) throw new Error(String(r.status));
 				const ruta = await subirBlob(await aJpeg(await r.blob(), ed.tipo), 'img', 'jpg');
-				if (ed) ed.medios[i] = { ruta, tipo: 'img', origen: 'banco', ...(m.medio_id ? { medio_id: m.medio_id } : {}) };
+				if (ed) ed.medios[i] = { ruta, tipo: 'img', origen: m.origen === 'subida' ? 'subida' : 'banco', ...(m.medio_id ? { medio_id: m.medio_id } : {}) };
 			} catch (err) { toast(t('No se pudo traer la foto: {e}', { e: err instanceof Error ? err.message : String(err) })); }
 			finally { subiendo--; }
 		}
@@ -347,8 +362,11 @@
 			{#if c.filas.length > 1 && c.filas.some((p) => (p.texto ?? '') !== c.texto)}<small class="pg-nota">{t('Con texto propio en:')} {c.filas.filter((p) => (p.texto ?? '') !== c.texto).map((p) => nombreRed(p.red)).join(', ')}</small>{/if}
 			{#if c.medios.length}
 				<div class="pg-thumbs">
-					{#each c.medios.slice(0, 4) as m, i (i)}
-						<span class="pg-thumb">{#if m.tipo === 'img'}<img src={mini(m)} alt="" loading="lazy" />{:else}<span aria-label={t('Video')}>▶</span>{/if}{#if i === 3 && c.medios.length > 4}<i>+{c.medios.length - 4}</i>{/if}</span>
+					{#each c.medios as m, i (i)}
+						<button type="button" class="pg-thumb" aria-label={t('Ver en grande: archivo {n} de {total}', { n: i + 1, total: c.medios.length })} onclick={() => verEnGrande(c.medios, i, nombreTipo(c.tipo))}>
+							{#if m.tipo === 'img'}<img src={mini(m)} alt="" loading="lazy" />{:else}<span aria-hidden="true">▶</span>{/if}
+							{#if c.medios.length > 1}<i aria-hidden="true">{i + 1}/{c.medios.length}</i>{/if}
+						</button>
 					{/each}
 				</div>
 			{/if}
@@ -398,8 +416,8 @@
 
 <section class="view scroll active">
 	<div class="pv pg">
-		<div class="pv-head">
-			<div><div class="eyebrow"><a href="/medios" class="pg-volver">{t('Medios y marca')}</a></div><h1 class="bebas">{t('Programador de publicaciones')}</h1></div>
+		<div class="pv-head pg-head">
+			<h1 class="sr-only">{t('Programador de publicaciones')}</h1>
 			<div class="pv-tools">
 				<div class="seg" role="group" aria-label={t('Vista')}>
 					<button aria-pressed={vista === 'lista'} onclick={() => { vista = 'lista'; recordar('pg-vista', 'lista'); }}>{t('Lista')}</button>
@@ -533,9 +551,11 @@
 
 					<div class="pg-lbl">{t('Fotos y videos')} <small>{ed.medios.length}/{maximo}</small></div>
 					<div class="pg-medios">
-						{#each ed.medios as m, i (m.ruta ?? m.drive_file_id)}
+						{#each ed.medios as m, i (`${i}:${m.ruta ?? m.drive_file_id}`)}
 							<div class="pg-medio">
-								{#if m.tipo === 'img'}<img src={mini(m)} alt="" />{:else}<video src={mini(m)} muted playsinline preload="metadata"></video>{/if}
+								<button type="button" class="pg-medio-ver" aria-label={t('Ver en grande: archivo {n} de {total}', { n: i + 1, total: ed.medios.length })} onclick={() => ed && verEnGrande(ed.medios, i, nombreTipo(ed.tipo))}>
+									{#if m.tipo === 'img'}<img src={mini(m)} alt="" />{:else}<video src={mini(m)} muted playsinline preload="metadata"></video>{/if}
+								</button>
 								<div class="pg-medio-acc">
 									{#if ed.medios.length > 1}<button type="button" aria-label={t('Mover antes')} onclick={() => moverMedio(i, -1)}>‹</button><button type="button" aria-label={t('Mover después')} onclick={() => moverMedio(i, 1)}>›</button>{/if}
 									<button type="button" aria-label={t('Quitar')} onclick={() => ed?.medios.splice(i, 1)}>✕</button>
@@ -643,6 +663,8 @@
 	</div>
 {/if}
 
+{#if visor}<Visor lista={visor.lista} inicio={visor.inicio} titulo={visor.titulo} onCerrar={() => (visor = null)} />{/if}
+
 <style>
 	.pg { max-width: 1100px; padding-bottom: 80px; }
 	.pg-volver { color: inherit; text-decoration: none; }
@@ -692,10 +714,15 @@
 	.pg-estado { font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 2px 8px; border: 1px solid currentColor; color: var(--gold-2); }
 	.pg-texto { font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 	.pg-texto.abierto { display: block; }
-	.pg-thumbs { display: flex; gap: 6px; }
-	.pg-thumb { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: var(--navy-3); display: grid; place-items: center; color: var(--muted); }
-	.pg-thumb img { width: 100%; height: 100%; object-fit: cover; }
-	.pg-thumb i { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 10, 18, .6); color: #fff; font-style: normal; font-weight: 800; font-size: 15px; }
+	/* Miniaturas grandes (4:5, como en Instagram), todas a la vista; se desliza de costado si son muchas */
+	.pg-thumbs { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; scrollbar-width: thin; }
+	.pg-thumb { position: relative; flex: 0 0 auto; width: 132px; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: var(--navy-3); display: grid; place-items: center; color: var(--muted); border: 1px solid var(--line); padding: 0; cursor: zoom-in; scroll-snap-align: start; font-size: 22px; }
+	.pg-thumb:hover { border-color: var(--gold); }
+	.pg-thumb:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+	.pg-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+	.pg-thumb i { position: absolute; right: 6px; top: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(0, 10, 18, .7); color: #fff; font-style: normal; font-weight: 700; font-size: 11px; }
+	@media (max-width: 600px) { .pg-thumb { width: 38vw; max-width: 150px; } }
+	.pg-medio-ver { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
 	.pg-error { font-size: 12.5px; color: var(--danger); overflow-wrap: anywhere; }
 	.pg-acc { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
 	.pg-acc .btn { min-height: 38px; padding: 8px 14px; font-size: 13px; }

@@ -125,6 +125,25 @@ export async function abrirSubida({ carpeta: padre, nombre, tipo, tamano, origen
 	return url;
 }
 
+/**
+ * Sube un archivo desde el servidor (lo usan los diseños que mandan los bots).
+ * @param {{ carpeta: string, nombre: string, tipo: string, cuerpo: Uint8Array }} o
+ * @returns {Promise<{ id: string, name: string, mimeType: string, imageMediaMetadata?: { width?: number, height?: number } }>}
+ */
+export async function subirArchivo({ carpeta: padre, nombre, tipo, cuerpo }) {
+	const sesion = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,mimeType,imageMediaMetadata(width,height)', {
+		method: 'POST',
+		headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': tipo, 'X-Upload-Content-Length': String(cuerpo.byteLength) },
+		body: JSON.stringify({ name: nombre, parents: [padre] })
+	});
+	await revisar(sesion, 'subir archivos');
+	const url = sesion.headers.get('location');
+	if (!url) throw new Error('El Drive no devolvió la dirección de subida.');
+	const r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': tipo }, body: /** @type {BodyInit} */ (/** @type {unknown} */ (cuerpo)) });
+	await revisar(r, 'subir el archivo');
+	return /** @type {any} */ (await r.json());
+}
+
 /** Datos de un archivo. @param {string} id */
 export async function archivo(id) {
 	const r = await fetch(`${API}/files/${encodeURIComponent(id)}?supportsAllDrives=true&fields=id,name,mimeType,parents,thumbnailLink,imageMediaMetadata(width,height),videoMediaMetadata(width,height)`, { headers: { Authorization: `Bearer ${await token()}` } });
