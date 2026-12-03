@@ -291,5 +291,21 @@ export default {
 	'Marcar como enviado': 'Mark as sent',
 	'Copiar texto': 'Copy text',
 	'Sale desde {from}. Lo que crees, envíes o marques queda en el historial de la ficha.': 'Sent from {from}. Whatever you create, send or mark stays in the profile history.',
-	'tu cuenta de Google': 'your Google account'
+	'tu cuenta de Google': 'your Google account',
+	// las 3 autos
+	'Las 3 autos': 'The three selfs',
+	'Autosustentable': 'Self-sustaining',
+	'Autogobernada': 'Self-governing',
+	'Autorreplicante': 'Self-reproducing',
+	'Cumplida el {d}': 'Met on {d}',
+	'¿Por qué se considera cumplida? (opcional)': 'Why is it considered met? (optional)',
+	'Marcar cumplida': 'Mark as met',
+	'Marcar': 'Mark',
+	'Desmarcar': 'Unmark',
+	'Cumplió las 3 autos: es iglesia establecida. Si desmarcas una, vuelve a Cohort 2.': 'It met the three selfs: it is an established church. If you unmark one, it goes back to Cohort 2.',
+	'Cuando la plantación cumpla las tres, pasa sola a iglesia establecida y sus pastores salen del pipeline.': 'When the plant meets all three, it becomes an established church and its pastors leave the pipeline.',
+	'¡Cumplió las 3 autos! La iglesia pasó a establecida y sus pastores salieron del pipeline.': 'It met the three selfs! The church is now established and its pastors left the pipeline.',
+	'Se desmarcó: la iglesia volvió a Cohort 2.': 'Unmarked: the church went back to Cohort 2.',
+	'{n} de 3 autos': '{n} of 3 selfs',
+	'Autosustentable, autogobernada y autorreplicante': 'Self-sustaining, self-governing and self-reproducing'
 };

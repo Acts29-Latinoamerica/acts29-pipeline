@@ -21,6 +21,8 @@
 	};
 
 	const authed = $derived(!!data.user && data.roles.length > 0);
+	// link público para sustentadores (/p/…): se ve igual con o sin cuenta, sin el menú de la app
+	const publica = $derived(page.url.pathname.startsWith('/p/'));
 
 	// Mientras carga otra página: barra arriba y la pestaña tocada marcada, para que no parezca trancado
 	const yendoA = $derived(navigating.to?.url.pathname ?? null);
@@ -101,7 +103,9 @@
 	$effect(() => { page.url.pathname; closeFicha(); menuOpen = false; });
 </script>
 
-{#if authed}
+{#if publica}
+	{@render children()}
+{:else if authed}
 	<header bind:this={headerEl}>
 		<a class="logo-link" href="/" aria-label={t('Inicio')}><img class="logo" src="/marca/AL-Whitea29-recorte.png" alt={t('Acts 29 América Latina')} /></a>
 		<span class="divider" aria-hidden="true"></span>

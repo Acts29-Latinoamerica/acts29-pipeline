@@ -66,7 +66,10 @@ Todas las personas tienen siempre una **próxima acción** (texto corto), un **r
    - Si forma parte de un **grupo o cohort**
    - **Quiénes integran** ese grupo
 
-   El cohort es una entidad propia, con nombre, mentor e integrantes, y desde la ficha de cada persona se ve su grupo. Las iglesias de Cohort 2 son las **plantaciones** de Miembros activos (sección 5). No se miden indicadores de los tres «autos».
+   El cohort es una entidad propia, con nombre, mentor e integrantes, y desde la ficha de cada persona se ve su grupo. Las iglesias de Cohort 2 son las **plantaciones** de Miembros activos (sección 5). **Las 3 autos (3 dic 2026):** cada plantación en Cohort 2 tiene tres marcadores: autosustentable, autogobernada y autorreplicante. Como la evaluación es relativa, se marcan a mano desde la ficha, con fecha y una nota opcional de por qué se consideran cumplidas. Las marca el administrador o Dirección.
+   - Cuando se marca la tercera, la iglesia **pasa sola a establecida** y sus pastores salen del pipeline, con registro en el historial.
+   - Si después se desmarca una, la iglesia vuelve a Cohort 2.
+   - Las tarjetas de las plantaciones muestran «N de 3 autos», y el reporte anual lista las que llegaron a las tres en el año.
 
 Además:
 - **Tipos de evaluación:** plantador, iglesia existente (que tiene visita a la iglesia), plantador transcultural e iglesia establecida (solo por invitación).
@@ -416,6 +419,27 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
   - **Presupuesto** asignado y gastado por región.
 - **Descarga en PDF en español o en inglés.** En inglés se traducen las etapas, los tipos de actividad, las regiones, las fechas y el formato de los montos, para la red global.
 - Mientras no haya historial, el pipeline de años anteriores muestra el estado actual. Desde que la app esté en uso, se guarda el cierre de cada año.
+- **Formato boletín (3 dic 2026):** el reporte es una página con diseño de la marca, pensada para sustentadores y partners (componente `Boletin.svelte`, datos de la función `reporte_datos`). Secciones:
+  1. Carta de apertura.
+  2. El año en números.
+  3. El pipeline: texto, barras por etapa (con qué es cada una) y por región, y cuántos avanzaron a cada etapa en el año.
+  4. Evaluaciones presenciales.
+  5. Iglesias y plantaciones: las que llegaron a las 3 autos, las nuevas iglesias miembro y las plantaciones en Cohort 2 con su avance en las autos.
+  6. Actividades, con foto de portada y descripción.
+  7. Presupuesto: solo para el equipo.
+  8. Cierre.
+- Los textos se arman solos con los datos, en la voz de `marca/guia-de-voz.md`. La carta de apertura y el cierre de cada año se pueden reemplazar con «Escribir carta del año», en español y en inglés.
+- Se descarga con «Imprimir o guardar PDF», que deja solo el boletín. Las fotos se ven en la app publicada, que es la que tiene acceso al Drive.
+
+## 9d-bis. Link público para sustentadores (3 dic 2026)
+
+- Desde Gestión › Reporte anual › «Link público», el administrador o Dirección crean un link (`/p/<token>`) para compartir sin que la otra persona cree una cuenta. Se puede **apagar** en cualquier momento, y desde ese momento deja de funcionar.
+- **Lo que ve quien tiene el link:**
+  - **Red:** el mapa, con las iglesias miembro y sus pastores (establecidas y plantaciones en Cohort 2) y su avance en las 3 autos. Del pipeline, **solo números** por etapa y región, nunca nombres de aplicantes ni de quienes están en proceso.
+  - **Actividades:** todas, con todas sus fotos y videos (decisión de Facundo). Nunca los gastos.
+  - **Reporte anual:** el boletín, sin el presupuesto.
+- **Lo que nunca ve:** fichas, próximas acciones, evaluaciones individuales, notas, gastos ni presupuesto.
+- La base revisa el token en cada consulta (funciones `publico_red`, `publico_actividades`, `publico_medio` y `reporte_datos`). Las tablas siguen cerradas para quien no tiene cuenta, y los buscadores no indexan el link.
 
 ## 9e. Medios y marca
 

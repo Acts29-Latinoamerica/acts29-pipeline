@@ -39,7 +39,7 @@
 		p = null; priv = null; err = '';
 		const c = sb();
 		const { data, error } = await c.from('people')
-			.select('*, church:churches(id, name, kind, address_text, address_lat, phone, website, social, launch_date, member_since), cohort:cohorts(name, year, mentor_name)')
+			.select('*, church:churches(id, name, kind, autos, address_text, address_lat, phone, website, social, launch_date, member_since), cohort:cohorts(name, year, mentor_name)')
 			.eq('id', pid).maybeSingle();
 		if (error || !data) { err = t('No encontramos esta ficha o no tienes acceso a ella.'); return; }
 		p = data;
@@ -152,6 +152,25 @@
 		p = { ...p, dashboard: v };
 		toast(v === 'si' ? t('Va al Dashboard: en la próxima sincronización aparece para agregar al Sheet.') : t('Guardado.'));
 	}
+	// ---------- las 3 autos (PRODUCT.md §4.1) ----------
+	const AUTOS = [['sustentable', 'Autosustentable'], ['gobernada', 'Autogobernada'], ['replicante', 'Autorreplicante']];
+	let autoAbierta = $state('');
+	let autoNota = $state('');
+	const autos = $derived(/** @type {Record<string, { fecha: string, nota: string | null }>} */ (p?.church?.autos ?? {}));
+	const verAutos = $derived(!!p?.church && (p.stage === 'c2' || (p.church.kind === 'established' && Object.keys(autos).length > 0)));
+	/** @param {string} k @param {boolean} cumplida */
+	async function marcarAuto(k, cumplida) {
+		guardando = true;
+		const { data: r, error } = await sb().rpc('marcar_auto', { p_church: p.church.id, p_auto: k, p_cumplida: cumplida, p_nota: cumplida ? autoNota.trim() || null : null });
+		guardando = false;
+		if (error) { toast(error.message); return; }
+		autoAbierta = ''; autoNota = '';
+		toast(r === 'establecida' ? t('¡Cumplió las 3 autos! La iglesia pasó a establecida y sus pastores salieron del pipeline.')
+			: r === 'cohort2' ? t('Se desmarcó: la iglesia volvió a Cohort 2.') : t('Guardado.'));
+		await load(p.id);
+		if (r !== 'ok') await invalidateAll();
+	}
+
 	/** @param {string} m */
 	async function salida(m) {
 		guardando = true;
@@ -321,13 +340,45 @@
 								{#if p.recommendation}<dt>{t('Recomendación')}</dt><dd style="color:{p.recommendation === 'not_recommended' ? 'var(--danger)' : 'var(--ok)'}">{t(REC[/** @type {keyof typeof REC} */ (p.recommendation)])}</dd>{/if}
 							</dl>
 							{#if p.stage === 'c1' && p.recommendation_conditions}<p class="g-note" style="margin-top:12px">{t('Condiciones: {c}', { c: p.recommendation_conditions })}</p>{/if}
-							{#if p.stage === 'c2'}<p class="g-note" style="margin-top:12px">{t('Plantación en Cohort 2: sigue trabajando para ser autosustentable, autogobernada y autorreplicante.')}</p>{/if}
+							{#if p.stage === 'c2' && !p.church}<p class="g-note" style="margin-top:12px">{t('Plantación en Cohort 2: sigue trabajando para ser autosustentable, autogobernada y autorreplicante.')}</p>{/if}
 						{/if}
 					</div>
 
 					<div class="box"><h5>{t('Mentor y cohort')}</h5>
 						<dl><dt>Mentor</dt><dd>{p.mentor_name ?? t('Sin asignar')}</dd><dt>{t('Grupo')}</dt><dd>{p.cohort ? `${p.cohort.name}` : '—'}</dd></dl>
 						{#if peers.length}<div class="peers">{#each peers as q (q.id)}<button type="button" class="av" title={shortName(q)} aria-label={t('Ficha de {name}', { name: shortName(q) })} style="background:{ST[q.stage]?.hex ?? '#BD9555'}" onclick={() => openFicha(q.id)}><span style="color:var(--deep)">{initials(q)}</span></button>{/each}</div>{/if}
+					</div>
+				{/if}
+
+				{#if verAutos}
+					<div class="box span2 autos-box"><h5>{t('Las 3 autos')} <span class="autos-n">{Object.keys(autos).length} / 3</span></h5>
+						<p class="g-note" style="margin:0 0 10px">{p.church.kind === 'established'
+							? t('Cumplió las 3 autos: es iglesia establecida. Si desmarcas una, vuelve a Cohort 2.')
+							: t('Cuando la plantación cumpla las tres, pasa sola a iglesia establecida y sus pastores salen del pipeline.')}</p>
+						<ul class="autos">
+							{#each AUTOS as [k, nombre] (k)}
+								{@const a = autos[k]}
+								<li class:ok={!!a}>
+									<span class="autos-ico" aria-hidden="true">{a ? '✓' : ''}</span>
+									<div class="autos-txt">
+										<b>{t(nombre)}</b>
+										{#if a}<small>{t('Cumplida el {d}', { d: fmt.format(/** @type {Date} */ (D(a.fecha))) })}{a.nota ? ' · ' + a.nota : ''}</small>
+										{:else}<small>{t('Todavía no')}</small>{/if}
+										{#if autoAbierta === k}
+											<div class="autos-form">
+												<input class="field" type="text" placeholder={t('¿Por qué se considera cumplida? (opcional)')} aria-label={t('Nota')} bind:value={autoNota} />
+												<button class="btn" disabled={guardando} onclick={() => marcarAuto(k, true)}>{t('Marcar cumplida')}</button>
+												<button class="btn ghost" onclick={() => (autoAbierta = '')}>{t('Cancelar')}</button>
+											</div>
+										{/if}
+									</div>
+									{#if caps.admin && autoAbierta !== k}
+										{#if a}<button class="btn ghost" disabled={guardando} onclick={() => marcarAuto(k, false)}>{t('Desmarcar')}</button>
+										{:else}<button class="btn ghost" onclick={() => { autoAbierta = k; autoNota = ''; }}>{t('Marcar')}</button>{/if}
+									{/if}
+								</li>
+							{/each}
+						</ul>
 					</div>
 				{/if}
 
@@ -407,6 +458,16 @@
 	.lnk b { color: var(--gold-2); font-weight: 700; }
 	.peers button.av { cursor: pointer; }
 	.ficha-loading { position: relative; }
+	.autos-n { float: right; font-weight: 700; color: var(--gold-2); }
+	.autos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+	.autos li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .02); }
+	.autos li.ok { border-color: rgba(122, 200, 150, .35); background: rgba(122, 200, 150, .07); }
+	.autos-ico { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid rgba(255, 255, 255, .25); font-weight: 800; font-size: 13px; color: var(--deep); }
+	.autos li.ok .autos-ico { background: var(--ok); border-color: var(--ok); }
+	.autos-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+	.autos-txt small { color: var(--muted); font-size: 12.5px; }
+	.autos-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+	.autos-form .field { flex: 1 1 220px; }
 	.f-alertas { list-style: none; margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(240, 122, 107, .35); background: rgba(240, 122, 107, .08); display: grid; gap: 4px; font-size: 13px; }
 	.f-alertas b { color: var(--danger); }
 	.dash-st { font-size: 14px; font-weight: 700; color: var(--gold-2); }

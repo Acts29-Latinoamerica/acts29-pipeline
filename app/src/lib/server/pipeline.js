@@ -25,7 +25,7 @@ export async function loadPeople(sb, caps) {
 /** @param {import('@supabase/supabase-js').SupabaseClient} sb */
 export async function loadChurches(sb) {
 	const [{ data: churches, error }, { data: pastors }] = await Promise.all([
-		sb.from('churches').select('id, name, kind, region_id, country, city, address_text, address_lat, address_lng, member_since, launch_date').not('kind', 'is', null).order('name'),
+		sb.from('churches').select('id, name, kind, region_id, country, city, address_text, address_lat, address_lng, member_since, launch_date, autos').not('kind', 'is', null).order('name'),
 		sb.rpc('church_pastors')
 	]);
 	if (error) throw new Error(error.message);
