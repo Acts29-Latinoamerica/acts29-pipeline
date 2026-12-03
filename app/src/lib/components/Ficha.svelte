@@ -14,7 +14,7 @@
 	import { alertasDe, TIPOS, textoAlerta } from '#lib/alertas.js';
 	import { t, lang } from '#lib/i18n.svelte.js';
 
-	/** @type {{ id: number, caps: { seesPrivate: boolean, admin: boolean, team: boolean } }} */
+	/** @type {{ id: number, caps: { seesPrivate: boolean, admin: boolean, team: boolean, seguimiento?: boolean } }} */
 	let { id, caps } = $props();
 
 	/** @type {any} */ let p = $state(null);
@@ -82,7 +82,9 @@
 	}
 
 	const s = $derived(p?.stage ? ST[p.stage] : null);
-	const alertas = $derived(p ? alertasDe(p) : []);
+	// seguimiento del coordinador (próxima acción, alertas, último contacto): solo el administrador (PRODUCT.md §3)
+	const seg = $derived(!!caps.seguimiento);
+	const alertas = $derived(p && seg ? alertasDe(p) : []);
 	const idx = $derived(p?.stage ? STAGES.findIndex((x) => x.id === p.stage) : -1);
 	const o = $derived(p ? OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)] : null);
 	const due = $derived(dueChip(p?.due_date));
@@ -209,12 +211,14 @@
 						{/each}
 					</ol>
 				</div>
+				{#if seg}
 				<div class="next">
 					<div><div class="lbl">{t('Próxima acción')}</div><div class="act">{p.next_action ?? t('Sin próxima acción')}</div></div>
 					<span class="spacer"></span>
 					{#if o}<span class="chip {'cls' in o ? o.cls : ''}">{t(o.t)}</span>{/if}<span class="chip {due.cls}">{due.text}</span>
-					{#if caps.admin}<button class="btn" onclick={() => (modo = 'accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>{/if}
+					<button class="btn" onclick={() => (modo = 'accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>
 				</div>
+				{/if}
 				{#if alertas.length}
 					<ul class="f-alertas" aria-label={t('Alertas')}>{#each alertas as a (a.tipo)}<li><b>{t(TIPOS[a.tipo])}.</b> {textoAlerta(a, t)}</li>{/each}</ul>
 				{/if}
@@ -228,7 +232,7 @@
 							<section class="acc-grupo" aria-labelledby="acc-seg">
 								<h6 id="acc-seg">{t('Seguimiento')}</h6>
 								<div class="acc-btns">
-									<button class="btn" class:ghost={modo !== 'accion'} disabled={p.pipeline_status !== 'active'} onclick={() => abrirForm('accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>
+									{#if seg}<button class="btn" class:ghost={modo !== 'accion'} disabled={p.pipeline_status !== 'active'} onclick={() => abrirForm('accion')}>{p.next_action ? t('Marcar hecho') : t('Cargar próxima acción')}</button>{/if}
 									<button class="btn" class:ghost={modo !== 'etapa'} disabled={p.pipeline_status !== 'active'} onclick={() => abrirForm('etapa')}>{t('Mover de etapa')}</button>
 								</div>
 								{#if p.pipeline_status !== 'active'}<p class="acc-nota">{t('Está fuera del pipeline: para cambiar su etapa o su próxima acción, primero devuélvela al pipeline (recuadro «Pipeline Dashboard y salida», más abajo).')}</p>{/if}
@@ -268,7 +272,7 @@
 					<dt>{t('Email')}</dt><dd>{p.email ?? '—'}</dd>
 					<dt>WhatsApp</dt><dd>{p.whatsapp ?? '—'}</dd>
 					<dt>{t('Nacimiento')}</dt><dd>{p.birth_date ? fmtYear.format(/** @type {Date} */ (D(p.birth_date))) : '—'}</dd>
-					{#if lastContact !== null}<dt>{t('Último contacto')}</dt><dd>{lastContact === 0 ? t('hoy') : t('hace {n} días', { n: lastContact })}</dd>{/if}
+					{#if seg && lastContact !== null}<dt>{t('Último contacto')}</dt><dd>{lastContact === 0 ? t('hoy') : t('hace {n} días', { n: lastContact })}</dd>{/if}
 				</dl></div>
 
 				<div class="box"><h5>{t('Familia')}</h5><dl>

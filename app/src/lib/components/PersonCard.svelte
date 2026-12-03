@@ -9,6 +9,8 @@
 	const s = $derived(ST[p.stage]);
 	const o = $derived(OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)] ?? { t: 'Sin responsable' });
 	const due = $derived(dueChip(p.due_date));
+	// sin seguimiento del coordinador, la persona llega sin esos datos (server/pipeline.js)
+	const seg = $derived('action_owner' in p);
 </script>
 
 <button type="button" class="card" style="animation-delay:{Math.min(i, 12) * 45}ms" onclick={() => openFicha(p.id)}>
@@ -18,5 +20,5 @@
 		<span class="c-meta" style="display:block">{p.city}, {t(p.country)}{p.stage === 'ass' && p.assessment_step ? ' · ' + t(ASS_STEPS[p.assessment_step - 1]) : ''}</span>
 		{#if p.next_action}<span class="c-next" style="display:block">→ {p.next_action}</span>{/if}
 	</span>
-	<span class="c-side"><span class="chip {'cls' in o ? o.cls : ''}">{t(o.t)}</span><span class="chip {due.cls}">{due.text}</span></span>
+	{#if seg}<span class="c-side"><span class="chip {'cls' in o ? o.cls : ''}">{t(o.t)}</span><span class="chip {due.cls}">{due.text}</span></span>{/if}
 </button>

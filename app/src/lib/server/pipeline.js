@@ -3,14 +3,23 @@
 
 const PERSON_COLS = 'id, first_name, last_name, region_id, country, city, church_id, church_name, stage, assessment_step, next_action, action_owner, due_date, dashboard, stage_since, pipeline_since, last_contact_on';
 
-/** @param {import('@supabase/supabase-js').SupabaseClient} sb @param {{ team: boolean }} caps */
+// Seguimiento del coordinador (próxima acción, responsable, fechas y lo que genera
+// las alertas): solo le llega a quien tiene caps.seguimiento (PRODUCT.md §3).
+const SEGUIMIENTO = ['next_action', 'action_owner', 'due_date', 'stage_since', 'pipeline_since', 'last_contact_on'];
+
+/** @param {import('@supabase/supabase-js').SupabaseClient} sb @param {{ team: boolean, seguimiento?: boolean }} caps */
 export async function loadPeople(sb, caps) {
 	if (!caps.team) return [];
 	const { data, error } = await sb.from('people').select(PERSON_COLS)
 		.not('stage', 'is', null).eq('pipeline_status', 'active')
-		.order('due_date', { ascending: true, nullsFirst: false });
+		.order(caps.seguimiento ? 'due_date' : 'last_name', { ascending: true, nullsFirst: false });
 	if (error) throw new Error(error.message);
-	return data ?? [];
+	if (caps.seguimiento) return data ?? [];
+	return (data ?? []).map((p) => {
+		const q = /** @type {Record<string, any>} */ ({ ...p });
+		for (const k of SEGUIMIENTO) delete q[k];
+		return /** @type {typeof p} */ (q);
+	});
 }
 
 /** @param {import('@supabase/supabase-js').SupabaseClient} sb */

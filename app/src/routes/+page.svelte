@@ -154,14 +154,15 @@
 		<div class="kpis">
 			{#if mode === 'pipeline'}
 				<div class="kpi"><div class="n" use:countUp={visible.length}>0</div><div class="l">Pipeline Dashboard Latam</div></div>
-				{#if caps.admin}
+				{#if caps.seguimiento}
 					<div class="kpi gold"><div class="n" use:countUp={visible.filter((p) => p.action_owner === 'coordinator').length}>0</div><div class="l">{t('Te toca a ti')}</div></div>
+					<a class="kpi alert ka" href="/personas?dashboard=si&alerta=vencida"><div class="n" use:countUp={conAlerta('vencida')}>0</div><div class="l">{t('Pasos vencidos')}</div></a>
+					<a class="kpi alert ka" href="/personas?dashboard=si&alerta=trabado"><div class="n" use:countUp={conAlerta('etapa', 'pipeline')}>0</div><div class="l">{t('Trabados en su etapa')}</div></a>
+					<a class="kpi ka" href="/personas?dashboard=si&alerta=contacto"><div class="n" use:countUp={conAlerta('contacto')}>0</div><div class="l">{t('Sin contacto hace +{n} días', { n: PLAZOS.contacto })}</div></a>
 				{:else}
+					<!-- sin el seguimiento del coordinador (PRODUCT.md §3): ni tareas ni alertas -->
 					<div class="kpi gold"><div class="n" use:countUp={visible.filter((p) => p.stage === 'ass').length}>0</div><div class="l">{t('En Assessment')}</div></div>
 				{/if}
-				<a class="kpi alert ka" href="/personas?dashboard=si&alerta=vencida"><div class="n" use:countUp={conAlerta('vencida')}>0</div><div class="l">{t('Pasos vencidos')}</div></a>
-				<a class="kpi alert ka" href="/personas?dashboard=si&alerta=trabado"><div class="n" use:countUp={conAlerta('etapa', 'pipeline')}>0</div><div class="l">{t('Trabados en su etapa')}</div></a>
-				<a class="kpi ka" href="/personas?dashboard=si&alerta=contacto"><div class="n" use:countUp={conAlerta('contacto')}>0</div><div class="l">{t('Sin contacto hace +{n} días', { n: PLAZOS.contacto })}</div></a>
 				<div class="kpi"><div class="n" use:countUp={visible.filter((p) => p.stage === 'ass' && p.assessment_step === 3).length}>0</div><div class="l">{t('Prontos para evaluación')}</div></div>
 				{#if data.ancianos}
 					<a class="kpi wide conf anc" href="/personas?dashboard=anciano" style="color:inherit;text-decoration:none">
@@ -204,7 +205,7 @@
 			</div>
 		</div>
 
-		{#if mode === 'pipeline' && caps.admin && mine.length}
+		{#if mode === 'pipeline' && caps.seguimiento && mine.length}
 			<div>
 				<div class="eyebrow" style="margin-bottom:10px">{t('Te toca a ti')}</div>
 				<div class="todo" class:all={todoAll}>

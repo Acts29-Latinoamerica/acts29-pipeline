@@ -36,6 +36,7 @@ export const FORM_CLS = { pending: 'pe', following: 'se', approved: 'ap' };
 
 export const ROLE_LBL = {
 	admin: 'Administrador',
+	direction: 'Dirección de la red',
 	region_leader: 'Líder de región',
 	evaluator: 'Evaluador',
 	member: 'Miembro de la red',

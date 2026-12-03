@@ -1,7 +1,7 @@
 // Qué secciones ve cada rol (PRODUCT.md §3). Los roles se suman.
 // Esto decide el menú; los datos los protege la base (RLS), no la pantalla.
 
-/** @typedef {'admin'|'region_leader'|'evaluator'|'member'|'planter'} Role */
+/** @typedef {'admin'|'direction'|'region_leader'|'evaluator'|'member'|'planter'} Role */
 /** @typedef {{ role: Role, region_id: string | null }} UserRole */
 
 export const VIEWS = {
@@ -23,6 +23,8 @@ export const VIEWS = {
 /** @type {Record<Role, (keyof typeof VIEWS)[]>} */
 const BY_ROLE = {
 	admin: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'budget', 'report', 'sync', 'reminders', 'bots'],
+	// Dirección (Francisco, Mariana, Alex): todo menos lo técnico y el seguimiento del coordinador
+	direction: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'budget', 'report'],
 	region_leader: ['map', 'people', 'evals', 'archive', 'acts', 'budget', 'media'],
 	evaluator: ['map', 'people', 'evals', 'archive'],
 	member: ['map', 'acts', 'media'],
@@ -52,12 +54,17 @@ export function allowedViews(roles, hasProfile) {
 /** @param {UserRole[]} roles */
 export function capabilities(roles) {
 	const has = (/** @type {Role} */ r) => roles.some((x) => x.role === r);
+	const gestion = has('admin') || has('direction');
 	return {
-		admin: has('admin'),
-		team: has('admin') || has('evaluator') || has('region_leader'), // ve el pipeline
-		seesPrivate: has('admin') || has('evaluator'), // ve «Solo equipo»
+		admin: gestion, // edita fichas, etapas, evaluaciones, presupuesto, medios
+		owner: has('admin'), // el administrador de la app (Facundo): accesos, bots, sincronización
+		// seguimiento del coordinador de evaluaciones: próxima acción, «Te toca a ti»,
+		// vencidos y alertas. Solo el administrador (PRODUCT.md §3, 3 dic 2026)
+		seguimiento: has('admin'),
+		team: gestion || has('evaluator') || has('region_leader'), // ve el pipeline
+		seesPrivate: gestion || has('evaluator'), // ve «Solo equipo»
 		member: has('member'),
-		onlyMember: has('member') && !(has('admin') || has('evaluator') || has('region_leader')),
+		onlyMember: has('member') && !(gestion || has('evaluator') || has('region_leader')),
 		leaderRegions: roles.filter((r) => r.role === 'region_leader').map((r) => r.region_id)
 	};
 }

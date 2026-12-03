@@ -25,7 +25,7 @@
 			<h2>2. {t('La portada: el Pipeline Dashboard Latam')}</h2>
 			<ul>
 				<li>{t('Muestra a quienes están en el')} <b>Pipeline Dashboard</b>{t(': los mismos números que el Sheet, por etapa y por región. Toca una región del mapa para ver quiénes son.')}</li>
-				<li><b>{t('Te toca a ti')}</b>{t(': personas cuya próxima acción depende del coordinador.')} <b>{t('Pasos vencidos')}</b>{t(': próximas acciones con la fecha pasada.')}</li>
+				{#if data.seguimiento}<li><b>{t('Te toca a ti')}</b>{t(': personas cuya próxima acción depende del coordinador.')} <b>{t('Pasos vencidos')}</b>{t(': próximas acciones con la fecha pasada.')}</li>{/if}
 				<li>{t('Los')} <b>{t('ancianos en el pipeline')}</b> {t('(evaluados para seguir en su iglesia, sin plantar) aparecen aparte: no van al Dashboard.')}</li>
 				<li>{t('Con el botón')} <b>{t('Miembros activos')}</b>{t(', arriba del mapa, ves las iglesias miembro de pacto.')}</li>
 			</ul>
@@ -37,7 +37,7 @@
 				<li><b>{t('Pipeline › Personas')}</b> {t('tiene a todos los que están en el pipeline. Puedes filtrar por región, etapa y por si van al Dashboard.')}</li>
 				<li>{t('Toca a alguien para abrir su')} <b>{t('ficha')}</b>{t(': contacto, familia, iglesia, proceso, historial y, para administradores y evaluadores, la sección')} <b>{t('Solo equipo')}</b>.</li>
 				{#if data.admin}
-					<li><b>{t('Marcar hecho')}</b>{t(': anota en el historial lo que se hizo y te pide la siguiente acción, con responsable y fecha. Toda persona tiene siempre una próxima acción.')}</li>
+					{#if data.seguimiento}<li><b>{t('Marcar hecho')}</b>{t(': anota en el historial lo que se hizo y te pide la siguiente acción, con responsable y fecha. Toda persona tiene siempre una próxima acción.')}</li>{/if}
 					<li><b>{t('Mover de etapa')}</b>{t(': Reclutamiento, Entrenamiento, Assessment (con su paso 1 a 3), Cohort 1 o Cohort 2.')}</li>
 					<li><b>{t('Editar datos')}</b>{t(': nombre, contacto, país y ciudad, mentor, iglesia y familia.')}</li>
 					<li><b>Pipeline Dashboard</b>{t(': cada ficha dice si la persona')} <i>{t('va al Dashboard')}</i>{t(', si')} <i>{t('todavía no')}</i> {t('(prospecto con pocos datos; las fichas nuevas arrancan así) o si es')} <i>{t('anciano de su iglesia')}</i>.</li>
@@ -54,7 +54,7 @@
 			</ul>
 		</article>
 
-		{#if data.admin}
+		{#if data.owner}
 			<article class="caja">
 				<h2>5. {t('Sincronización con el Sheet y Notion')}</h2>
 				<ul>
@@ -69,7 +69,7 @@
 		{/if}
 
 		<article class="caja">
-			<h2>{data.admin ? '6' : '5'}. {t('Cuidado de los datos')}</h2>
+			<h2>{data.owner ? '6' : '5'}. {t('Cuidado de los datos')}</h2>
 			<ul>
 				<li>{t('Los datos de aplicantes y de evaluaciones son')} <b>{t('confidenciales')}</b>{t(': no los copies a otros servicios ni a mensajes públicos.')}</li>
 				<li>{t('La sección «Solo equipo» la ven solo administradores y evaluadores. Los plantadores nunca la ven.')}</li>

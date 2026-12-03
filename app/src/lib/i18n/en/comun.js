@@ -61,6 +61,7 @@ export default {
 
 	// roles
 	'Administrador': 'Administrator',
+	'Dirección de la red': 'Network leadership',
 	'Líder de región': 'Region leader',
 	'Evaluador': 'Assessor',
 	'Miembro de la red': 'Network member',

@@ -13,14 +13,17 @@
 	let region = $state('all');
 	let dash = $state('all');
 	let alerta = $state('todas');
-	$effect(() => { dash = data.dashboard; alerta = data.alerta; }); // los filtros pueden venir en el enlace (?dashboard=anciano&alerta=vencida)
+	$effect(() => { dash = data.dashboard; alerta = data.caps?.seguimiento ? data.alerta : 'todas'; }); // los filtros pueden venir en el enlace (?dashboard=anciano&alerta=vencida)
 	const hoy = new Date();
 	const ALERTA = { alguna: ['vencida', 'etapa', 'pipeline', 'contacto'], vencida: ['vencida'], trabado: ['etapa', 'pipeline'], contacto: ['contacto'] };
 	const conAlertas = $derived(data.people.map((p) => ({ ...p, alertas: alertasDe(p, hoy) })));
 	const DASH = { si: '', anciano: 'Anciano · no va al Dashboard', todavia: 'Todavía no está en el Dashboard' };
 	let layout = $state(/** @type {'list'|'board'} */ ('list'));
 	let stages = $state(new Set(STAGE_ORDER));
+	// seguimiento del coordinador (próxima acción, responsable, vencimientos, alertas): solo el administrador
+	const seg = $derived(!!data.caps?.seguimiento);
 	let sort = $state(/** @type {'name'|'region'|'stage'|'due'} */ ('due'));
+	$effect(() => { if (!seg && sort === 'due') sort = 'stage'; });
 
 	const base = $derived(conAlertas.map((p) => ({ ...p, name: shortName(p) }))
 		.filter((p) => (region === 'all' || p.region_id === region) && (dash === 'all' || p.dashboard === dash)
@@ -39,7 +42,7 @@
 		if (s.has(id) && s.size > 1) s.delete(id); else s.add(id);
 		stages = s;
 	}
-	const COLS = [['name', 'Persona'], ['region', 'Región'], ['stage', 'Etapa'], ['', 'Próxima acción'], ['', 'Responsable'], ['due', 'Vence']];
+	const COLS = $derived([['name', 'Persona'], ['region', 'Región'], ['stage', 'Etapa'], ...(seg ? [['', 'Próxima acción'], ['', 'Responsable'], ['due', 'Vence']] : [])]);
 </script>
 
 <svelte:head><title>{t('Personas')} · Pipeline A29</title></svelte:head>
@@ -60,13 +63,13 @@
 					<option value="anciano">{t('Ancianos de su iglesia')} ({data.people.filter((p) => p.dashboard === 'anciano').length})</option>
 					<option value="todavia">{t('Todavía no en el Dashboard')} ({data.people.filter((p) => p.dashboard === 'todavia').length})</option>
 				</select>
-				<select class="field" aria-label={t('Alertas')} bind:value={alerta}>
+				{#if seg}<select class="field" aria-label={t('Alertas')} bind:value={alerta}>
 					<option value="todas">{t('Sin filtro de alertas')}</option>
 					<option value="alguna">{t('Con alguna alerta')} ({conAlertas.filter((p) => p.alertas.length).length})</option>
 					<option value="vencida">{t('Próxima acción vencida')} ({conAlertas.filter((p) => p.alertas.some((x) => x.tipo === 'vencida')).length})</option>
 					<option value="trabado">{t('Trabados')} ({conAlertas.filter((p) => p.alertas.some((x) => x.tipo === 'etapa' || x.tipo === 'pipeline')).length})</option>
 					<option value="contacto">{t('Sin contacto')} ({conAlertas.filter((p) => p.alertas.some((x) => x.tipo === 'contacto')).length})</option>
-				</select>
+				</select>{/if}
 				<div class="seg" role="group" aria-label={t('Formato')}>
 					<button type="button" aria-pressed={layout === 'list'} onclick={() => (layout = 'list')}>{t('Lista')}</button>
 					<button type="button" aria-pressed={layout === 'board'} onclick={() => (layout = 'board')}>{t('Tablero')}</button>
@@ -96,9 +99,11 @@
 							<td><span class="who"><span class="av" style="background:{s.hex}"><span style="color:var(--deep)">{initials(p)}</span></span><span>{p.name}<small>{p.city}, {t(p.country)}{#if DASH[/** @type {keyof typeof DASH} */ (p.dashboard)]}<span class="dash-tag">{t(DASH[/** @type {keyof typeof DASH} */ (p.dashboard)])}</span>{/if}{#each p.alertas.filter((x) => x.tipo !== 'vencida') as x (x.tipo)}<span class="alerta-tag">⚠ {textoAlerta(x, t)}</span>{/each}</small></span></span></td>
 							<td><span class="rg"><i style="background:{RG[p.region_id].color}"></i>{t(RG[p.region_id].name)}</span></td>
 							<td><span class="st"><i style="background:{s.hex}"></i><span>{t(s.name)}{#if p.stage === 'ass' && p.assessment_step}<small>{t(ASS_STEPS[p.assessment_step - 1])}</small>{/if}</span></span></td>
-							<td>{p.next_action ?? '—'}</td>
-							<td><span class="chip {'cls' in o ? o.cls : ''}">{t(o.t)}</span></td>
-							<td><span class="chip {due.cls}">{due.text}</span></td>
+							{#if seg}
+								<td>{p.next_action ?? '—'}</td>
+								<td><span class="chip {'cls' in o ? o.cls : ''}">{t(o.t)}</span></td>
+								<td><span class="chip {due.cls}">{due.text}</span></td>
+							{/if}
 						</tr>
 					{/each}
 				</tbody>

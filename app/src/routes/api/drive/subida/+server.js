@@ -20,7 +20,7 @@ export async function POST({ request, locals, url }) {
 	const { data: a } = await locals.supabase.from('activities').select('id, region_id, drive_folder_id').eq('id', Number(b.actividad)).maybeSingle();
 	if (!a) error(404, tr(locals.lang, 'No encontré la actividad.'));
 	const [{ data: roles }] = await Promise.all([locals.supabase.from('user_roles').select('role, region_id').eq('user_id', locals.user.id)]);
-	const puede = (roles ?? []).some((r) => r.role === 'admin' || (r.role === 'region_leader' && r.region_id === a.region_id));
+	const puede = (roles ?? []).some((r) => r.role === 'admin' || r.role === 'direction' || (r.role === 'region_leader' && r.region_id === a.region_id));
 	if (!puede) error(403, tr(locals.lang, 'No puedes subir archivos a esta actividad.'));
 	if (!a.drive_folder_id) error(409, tr(locals.lang, 'La actividad todavía no tiene carpeta en el Drive.'));
 	const subida = await abrirSubida({ carpeta: a.drive_folder_id, nombre, tipo, tamano, origen: url.origin });
