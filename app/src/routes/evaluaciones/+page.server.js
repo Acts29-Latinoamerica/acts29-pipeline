@@ -18,6 +18,9 @@ export async function load({ locals, parent, url }) {
 	const lista = /** @type {any[]} */ (eventos ?? []);
 	const ids = [...new Set(lista.flatMap((e) => e.applicants.map((/** @type {any} */ a) => a.person_id)))];
 	/** @type {any[]} */ let candidatos = [];
+	// quienes ya salieron del pipeline (no recomendados, en pausa): también se registran en la
+	// evaluación a la que fueron, sin volver a entrar al pipeline (pedido de Facundo, 4 dic 2026)
+	/** @type {any[]} */ let fuera = [];
 	/** @type {string[]} */ let conAcceso = [];
 	/** @type {any[]} */
 	const pedidos = [ids.length ? db.from('person_forms').select('person_id, form, status').in('person_id', ids) : Promise.resolve({ data: [] })];
@@ -27,9 +30,12 @@ export async function load({ locals, parent, url }) {
 		pedidos.push(db.from('profiles').select('email'));
 		// firma de los emails tipo: el nombre y el cargo que la persona puso en «Mi cuenta»
 		pedidos.push(db.from('profiles').select('full_name, title').eq('id', user?.id ?? '').maybeSingle());
+		pedidos.push(db.from('people').select('id, first_name, last_name, city, country, region_id, stage, pipeline_status, left_on')
+			.in('pipeline_status', ['archived', 'paused']).eq('is_example', false).order('last_name'));
 	}
-	const [forms, cand, perfiles, yo] = /** @type {any[]} */ (await Promise.all(pedidos));
+	const [forms, cand, perfiles, yo, afuera] = /** @type {any[]} */ (await Promise.all(pedidos));
 	candidatos = cand?.data ?? [];
+	fuera = afuera?.data ?? [];
 	conAcceso = (perfiles?.data ?? []).map((/** @type {any} */ p) => String(p.email ?? '').toLowerCase()).filter(Boolean);
 	/** @type {Record<number, { aprobados: number, total: number }>} */
 	const formularios = {};
@@ -42,7 +48,7 @@ export async function load({ locals, parent, url }) {
 	const proximas = lista.filter((e) => e.status !== 'done' && e.status !== 'cancelled').sort((a, b) => a.start_date.localeCompare(b.start_date));
 	const elegida = lista.find((e) => e.id === pedido) ?? proximas[0] ?? lista[0] ?? null;
 	return {
-		eventos: lista, elegida: elegida?.id ?? null, formularios, candidatos, conAcceso, hoy, admin: caps.admin, seesPrivate: caps.seesPrivate,
+		eventos: lista, elegida: elegida?.id ?? null, formularios, candidatos, fuera, conAcceso, hoy, admin: caps.admin, seesPrivate: caps.seesPrivate,
 		yo: { name: yo?.data?.full_name ?? null, title: yo?.data?.title ?? null }, cuenta: user?.email ?? ''
 	};
 }

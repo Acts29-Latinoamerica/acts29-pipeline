@@ -47,6 +47,8 @@
 	const enLista = $derived(new Set((ev?.applicants ?? []).map((/** @type {any} */ a) => a.person_id)));
 	// para una próxima: quienes están en Assessment; para una realizada, también Cohort 1 y 2 (ya pudieron avanzar)
 	const sumables = $derived(data.candidatos.filter((p) => !enLista.has(p.id) && (ev?.status === 'done' || p.stage === 'ass')));
+	// quienes salieron del pipeline (no recomendados, en pausa): se registran sin volver a entrar
+	const sumablesFuera = $derived(data.fuera.filter((p) => !enLista.has(p.id)));
 
 	let modo = $state(/** @type {''|'editar'|'nueva'|'logistica'|'email'} */ (''));
 	let asistente = $state(false);
@@ -374,12 +376,21 @@
 								{/if}
 							</div>
 						{:else}<p class="empty-note">{t('Todavía sin aplicantes.')}</p>{/each}
-						{#if data.admin && sumables.length}
+						{#if data.admin && (sumables.length || sumablesFuera.length)}
 							<form class="sumar" method="POST" action="?/aplicante" use:enhance={enviar}>
 								<input type="hidden" name="id" value={ev.id} />
 								<select class="field" name="person" required aria-label={t('Aplicante para agregar')}>
 									<option value="">{ev.status === 'done' ? t('Agregar quién participó…') : t('Agregar aplicante en Assessment…')}</option>
-									{#each sumables as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · {p.stage === 'ass' ? `${t('paso {n}', { n: p.assessment_step ?? 1 })}${p.assessment_step === 3 ? ` ${t('(pronto)')}` : ''}` : t(ST[p.stage]?.name ?? '')}</option>{/each}
+									{#if sumables.length}
+										<optgroup label={t('En el pipeline')}>
+											{#each sumables as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · {p.stage === 'ass' ? `${t('paso {n}', { n: p.assessment_step ?? 1 })}${p.assessment_step === 3 ? ` ${t('(pronto)')}` : ''}` : t(ST[p.stage]?.name ?? '')}</option>{/each}
+										</optgroup>
+									{/if}
+									{#if sumablesFuera.length}
+										<optgroup label={t('Salieron del pipeline (no recomendados, en pausa)')}>
+											{#each sumablesFuera as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · {p.pipeline_status === 'paused' ? t('En pausa') : t('Archivo')}</option>{/each}
+										</optgroup>
+									{/if}
 								</select>
 								<button class="btn ghost" disabled={ocupado}>{t('Agregar')}</button>
 							</form>
