@@ -21,12 +21,13 @@ export const VIEWS = {
 	sync: { href: '/sincronizacion', label: 'Sincronización' },
 	reminders: { href: '/recordatorios', label: 'Recordatorios' },
 	bots: { href: '/bots', label: 'Bots' },
+	team: { href: '/equipo', label: 'Equipo y accesos' },
 	profile: { href: '/perfil', label: 'Mi perfil' }
 };
 
 /** @type {Record<Role, (keyof typeof VIEWS)[]>} */
 const BY_ROLE = {
-	admin: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'mediaFotos', 'mediaMarca', 'mediaProg', 'budget', 'report', 'sync', 'reminders', 'bots'],
+	admin: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'mediaFotos', 'mediaMarca', 'mediaProg', 'budget', 'report', 'sync', 'reminders', 'bots', 'team'],
 	// Dirección (Francisco, Mariana, Alex): todo menos lo técnico y el seguimiento del coordinador
 	direction: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'mediaFotos', 'mediaMarca', 'mediaProg', 'budget', 'report'],
 	region_leader: ['map', 'people', 'evals', 'archive', 'acts', 'budget', 'media', 'mediaFotos', 'mediaMarca'],
@@ -41,7 +42,7 @@ export const GROUPS = [
 	{ id: 'pipe', label: 'Pipeline', views: ['people', 'evals', 'planter', 'archive'] },
 	{ id: 'acts', label: 'Actividades', views: ['acts'] },
 	{ id: 'media', label: 'Medios', views: ['media', 'mediaFotos', 'mediaMarca', 'mediaProg'] },
-	{ id: 'admin', label: 'Gestión', views: ['budget', 'report', 'sync', 'reminders', 'bots'] }
+	{ id: 'admin', label: 'Gestión', views: ['budget', 'report', 'team', 'sync', 'reminders', 'bots'] }
 ];
 
 /**
