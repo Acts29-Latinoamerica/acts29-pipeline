@@ -388,7 +388,7 @@
 									{/if}
 									{#if sumablesFuera.length}
 										<optgroup label={t('Salieron del pipeline (Archivo o en pausa)')}>
-											{#each sumablesFuera as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · {p.pipeline_status === 'paused' ? t('En pausa') : t('Archivo')}</option>{/each}
+											{#each sumablesFuera as p (p.id)}<option value={p.id}>{shortName(p)}{p.city ? ` · ${p.city}` : ''} · {p.pipeline_status === 'paused' ? t('En pausa') : t('Archivo')}</option>{/each}
 										</optgroup>
 									{/if}
 								</select>
