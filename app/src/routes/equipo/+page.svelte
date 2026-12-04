@@ -57,8 +57,8 @@
 				<article class="eq-u">
 					<span class="eq-av">{#if u.foto}<img src={u.foto} alt="" referrerpolicy="no-referrer" />{:else}{iniciales(u.nombre || u.email)}{/if}</span>
 					<div class="eq-q">
-						<b>{u.nombre || u.email}{#if u.yo} <small class="eq-yo">{t('(tú)')}</small>{/if}</b>
-						<small>{u.email}{u.cargo ? ` · ${u.cargo}` : ''}</small>
+						<b>{u.nombre || u.email}{#if u.yo}&nbsp;<small class="eq-yo">{t('(tú)')}</small>{/if}</b>
+						{#if u.nombre || u.cargo}<small>{[u.nombre ? u.email : '', u.cargo].filter(Boolean).join(' · ')}</small>{/if}
 						<small class="eq-ult">{u.ultimo ? t('Último ingreso: {f}', { f: fechaHora.format(new Date(u.ultimo)) }) : t('Todavía no entró')}</small>
 					</div>
 					<div class="eq-roles">
