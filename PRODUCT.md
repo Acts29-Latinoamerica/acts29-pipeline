@@ -539,6 +539,10 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
   - Gana el lado que cambió: si cambió en Notion, se trae a la app; si se cambió desde la ficha (fila «Miembro de A29 desde», con «Cambiar fecha»), se escribe en Notion en la próxima sincronización. Se escribe también en las páginas de los demás pastores de la misma iglesia.
   - Si alguien tiene la fecha en Notion pero en la app no tiene iglesia vinculada, el resumen de Sincronización lo nombra.
 - **Evaluaciones presenciales ↔ actividades (4 dic 2026):** una evaluación y su actividad con fotos se vinculan solas cuando coinciden el país y las fechas (±3 días), sea cual sea la que se cree primero, también al importar del Drive. Así en Actividades no aparece una tarjeta duplicada sin fotos. Monterrey 2026 (actividad 8043 y evaluación 7007) se unió a mano.
+- **Aplicantes y evaluadores con buscador (4 dic 2026):**
+  - Para agregar aplicantes hay un buscador (por nombre, ciudad o país) en lugar del menú largo, con dos grupos: «En el pipeline» y «Salieron del pipeline (Archivo o en pausa)». Los segundos se registran en la evaluación con su recomendación, sin volver a entrar al pipeline. Así se cargaron los no recomendados de Guatemala 2026.
+  - Los evaluadores se buscan entre los **pastores de la red** (iglesias miembro y plantaciones en Cohort 2) o entre quienes **evaluaron antes**. Al elegir uno se completan nombre y email, y el evaluador queda unido a su ficha (`assessment_event_evaluators.person_id`; su nombre lleva a la ficha). Si no está en ninguna lista, se escribe el nombre a mano como antes.
+  - El buscador es un componente propio (`Buscador.svelte`), con teclado (↑ ↓ Enter Esc), para reutilizar en otras listas largas.
 
 ## 12. IA (fuera de la app, US$0)
 
