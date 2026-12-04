@@ -202,6 +202,9 @@ select option{background:#0a2c41;color:var(--ink)}
   select option::checkmark{content:"✓";color:var(--gold-2);order:1;margin-left:auto}
   select option:disabled{opacity:.45;cursor:not-allowed}
   select optgroup{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:6px 6px 2px}
+  select optgroup::label{padding:8px 6px 4px}
+  select optgroup option{font-size:13.5px;letter-spacing:normal;text-transform:none;color:var(--ink)}
+  select optgroup option:checked{color:var(--gold-2)}
 }
 
 /* ---------- Campos de fecha ---------- */
