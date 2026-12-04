@@ -152,11 +152,33 @@ textarea.field{border-radius:14px;min-width:0;padding:12px 14px;line-height:1.55
   .tlm.empty .tlm-m{padding-bottom:0}
   .tlm.empty .tlm-m b{font-size:16px}
   .tlm.empty .tlm-m::before{width:10px;height:10px;left:-27px;top:4px;border-color:var(--dim)}
-  .tli{grid-template-columns:72px minmax(0,1fr);gap:12px;padding:8px;min-width:0}
-  .tli .ph{height:58px}
-  .tli .tt{font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
-  .tli .mm{display:block;font-size:11.5px;line-height:1.45}
+  /* tarjeta en el celular: foto grande arriba, el día encima de la foto y el texto debajo */
+  .tli{grid-template-columns:1fr;gap:0;padding:0;min-width:0;overflow:hidden;position:relative;border-radius:16px}
+  .tli .ph{height:180px;border-radius:0}
+  .tli>div:not(.ph):not(.day){padding:12px 14px 14px;min-width:0}
+  .tli .tp{font-size:11.5px}
+  .tli .tt{font-size:17px;line-height:1.3;overflow-wrap:anywhere;margin-top:4px}
+  .tli .mm{display:block;font-size:13.5px;line-height:1.5;margin-top:6px}
   .tli .mm .rdot{display:inline-block;vertical-align:middle;margin:-2px 6px 0 0}
+  .tli .day{display:flex!important;align-items:baseline;gap:5px;position:absolute;top:10px;left:10px;padding:6px 11px 5px;border-radius:12px;background:rgba(0,26,41,.85);backdrop-filter:blur(6px);font-size:28px;line-height:1;color:var(--gold-2)}
+  .tli .day small{display:inline;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+}
+
+/* Actividades · línea de tiempo en la computadora (4 dic 2026): tarjetas el doble de grandes
+   (antes la foto era de 110 × 72 y el texto de 12–14 px) */
+@media (min-width:901px){
+  .tli{grid-template-columns:220px minmax(0,1fr) auto;gap:22px;padding:10px;border-radius:18px}
+  .tli .ph{height:132px;border-radius:12px}
+  .tli .tp{font-size:12.5px}
+  .tli .tt{font-size:19px;line-height:1.3;margin-top:5px}
+  .tli .mm{font-size:14.5px;margin-top:9px;gap:6px 8px}
+  .tli .mm .rdot{width:10px;height:10px}
+  .tli .day{font-size:46px;padding-right:16px;min-width:70px}
+  .tli .day small{font-size:12.5px;margin-top:2px}
+  .tlm-m b{font-size:34px}
+  .tlm-m small{font-size:12.5px}
+  .tlm{grid-template-columns:110px 1fr}
+  .tlm-items{gap:14px}
 }
 
 /* ---------- Carga entre páginas (30 nov 2026) ---------- */
