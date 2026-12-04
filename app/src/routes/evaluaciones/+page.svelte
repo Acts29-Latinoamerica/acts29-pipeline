@@ -352,7 +352,7 @@
 							<div class="ap">
 								<button type="button" onclick={() => openFicha(p.id)}>
 									<span class="av" style="background:{ST[p.stage]?.hex ?? 'var(--dim)'}"><span style="color:var(--deep)">{initials(p)}</span></span>
-									<span style="flex:1"><b>{shortName(p)}</b><small>{p.city}, {t(p.country)}{fm ? ` · ${t('{a}/{b} formularios', { a: fm.aprobados, b: fm.total })}` : ''}{p.stage === 'ass' && p.assessment_step ? ` · ${t(ASS_STEPS[p.assessment_step - 1])}` : ''}</small></span>
+									<span style="flex:1"><b>{shortName(p)}</b><small>{p.city ? `${p.city}, ` : ''}{t(p.country)}{fm ? ` · ${t('{a}/{b} formularios', { a: fm.aprobados, b: fm.total })}` : ''}{p.stage === 'ass' && p.assessment_step ? ` · ${t(ASS_STEPS[p.assessment_step - 1])}` : ''}</small></span>
 									{#if a.recommendation}<span class="chip {a.recommendation === 'not_recommended' ? '' : 'ok'}">{t(REC[/** @type {keyof typeof REC} */ (a.recommendation)])}</span>
 									{:else if fm}<span class="chip {fm.aprobados === fm.total ? 'ok' : 'soon'}">{fm.aprobados === fm.total ? t('Listo') : t('Faltan formularios')}</span>{/if}
 								</button>
