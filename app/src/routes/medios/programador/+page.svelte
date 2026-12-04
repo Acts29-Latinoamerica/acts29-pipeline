@@ -107,7 +107,8 @@
 	const dias = $derived.by(() => {
 		const desc = pestana === 'publicada';
 		/** @type {Fila[]} */ const filas = visibles.filter((c) => c.bandeja === pestana).map((c) => ({ tipo: 'pub', c, t: c.fecha ? new Date(c.fecha).getTime() : NaN }));
-		if (pestana === 'cola' && !filtroRed) for (const d of libres) filas.push({ tipo: 'libre', d, t: d.getTime() });
+		// (los «lugares libres» ya no se muestran: la hora se elige al crear la publicación, y así solo
+		// quedan los días que tienen algo — pedido de Facundo, 4 dic 2026)
 		/** @type {Map<string, { fecha: Date | null, filas: Fila[] }>} */ const m = new Map();
 		for (const f of filas) {
 			const d = Number.isNaN(f.t) ? null : new Date(f.t);
@@ -178,13 +179,16 @@
 	/** @type {HTMLFormElement | undefined} */ let formRepro = $state();
 	/** @param {Tarjeta} c */
 	const sePuedeMover = (c) => c.editable && c.bandeja !== 'publicada';
+	// los próximos 14 días, para la franja donde se suelta una publicación en la vista de lista
+	const proximos = $derived([...Array(14)].map((_, i) => { const d = hoy0(); d.setDate(d.getDate() + i); return d; }));
 	/** @param {Date} dia */
 	async function soltar(dia) {
 		const c = arrastrada; arrastrada = null; sobre = null;
-		if (!c?.fecha) return;
-		const vieja = new Date(c.fecha);
-		if (mismoDia(vieja, dia)) return;
-		const nueva = new Date(dia); nueva.setHours(vieja.getHours(), vieja.getMinutes(), 0, 0);
+		if (!c) return;
+		// mantiene la hora; un borrador sin fecha toma las 10:00
+		const vieja = c.fecha ? new Date(c.fecha) : null;
+		if (vieja && mismoDia(vieja, dia)) return;
+		const nueva = new Date(dia); nueva.setHours(vieja ? vieja.getHours() : 10, vieja ? vieja.getMinutes() : 0, 0, 0);
 		if (nueva.getTime() < Date.now()) { toast(t('Esa hora ya pasó. Elige una fecha futura.')); return; }
 		repro = { ids: idsEditables(c), fecha: nueva.toISOString() };
 		await tick();
@@ -359,7 +363,9 @@
 {#snippet tarjeta(/** @type {Tarjeta} */ c)}
 	{@const largo = c.texto.length > 170 || c.texto.split('\n').length > 3}
 	{@const abierto = abiertos.has(c.key)}
-	<article class="pg-item {c.bandeja}">
+	<article class="pg-item {c.bandeja}" class:arrastrando={arrastrada?.key === c.key} draggable={sePuedeMover(c)}
+		ondragstart={(e) => { if ((/** @type {HTMLElement} */ (e.target)).closest?.('button, a, input, textarea, select, form')) { e.preventDefault(); return; } arrastrada = c; menu = null; e.dataTransfer?.setData('text/plain', c.key); if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'; }}
+		ondragend={() => { arrastrada = null; sobre = null; }}>
 		<div class="pg-hora">{c.fecha ? hora(c.fecha) : '—'}</div>
 		<div class="pg-cuerpo">
 			<div class="pg-chips">
@@ -510,9 +516,26 @@
 			<div class="tabs pg-tabs" role="tablist">
 				{#each pestanas as [k, n] (k)}<button role="tab" aria-selected={pestana === k} class:err={k === 'error'} onclick={() => (pestana = k)}>{t(n)} <span>{cuenta[k]}</span></button>{/each}
 			</div>
+			{#if arrastrada}
+				<!-- mientras se arrastra: los próximos 14 días para soltarla, como en una app de tareas -->
+				<div class="pg-franja" role="group" aria-label={t('Soltar en otro día')}>
+					<span class="pg-franja-t">{t('Soltar en…')}</span>
+					{#each proximos as d (d.getTime())}
+						{@const k = d.toDateString()}
+						{@const et = etiquetaDia(d)}
+						<div class="pg-franja-d" class:sobre={sobre === k} class:actual={!!arrastrada.fecha && mismoDia(new Date(arrastrada.fecha), d)} role="listitem"
+							ondragover={(e) => { e.preventDefault(); sobre = k; }} ondragleave={() => { if (sobre === k) sobre = null; }} ondrop={(e) => { e.preventDefault(); soltar(d); }}>
+							<small>{et.pre || new Intl.DateTimeFormat(loc(), { weekday: 'short' }).format(d)}</small><b>{d.getDate()}</b>
+						</div>
+					{/each}
+				</div>
+			{/if}
 			{#each dias as g (g.fecha?.getTime() ?? 'sin')}
 				{@const et = g.fecha ? etiquetaDia(g.fecha) : null}
-				<h2 class="pg-dia-t">{#if et}{#if et.pre}<b>{et.pre}</b> <span>{et.larga}</span>{:else}<b class="cap">{et.larga}</b>{/if}{:else}<b>{t('Sin fecha')}</b>{/if}</h2>
+				{@const kd = g.fecha?.toDateString() ?? 'sin'}
+				<h2 class="pg-dia-t" class:sobre={!!g.fecha && sobre === kd}
+					ondragover={(e) => { if (arrastrada && g.fecha && g.fecha >= hoy0()) { e.preventDefault(); sobre = kd; } }} ondragleave={() => { if (sobre === kd) sobre = null; }}
+					ondrop={(e) => { e.preventDefault(); if (g.fecha) soltar(g.fecha); }}>{#if et}{#if et.pre}<b>{et.pre}</b> <span>{et.larga}</span>{:else}<b class="cap">{et.larga}</b>{/if}{:else}<b>{t('Sin fecha')}</b>{/if}</h2>
 				<div class="pg-lista">
 					{#each g.filas as f (f.tipo === 'pub' ? f.c.key : 'libre' + f.t)}
 						{#if f.tipo === 'pub'}{@render tarjeta(f.c)}
@@ -553,8 +576,9 @@
 					{:else}<div class="pg-dia vacio"></div>{/if}
 				{/each}
 			</div>
-			<form method="POST" action="?/reprogramar" bind:this={formRepro} use:enhance={simple} hidden>{#each repro.ids as id (id)}<input type="hidden" name="id" value={id} />{/each}<input type="hidden" name="fecha" value={repro.fecha} /></form>
 		{/if}
+		<!-- cambio de fecha al soltar una publicación en otro día (lista o calendario) -->
+		<form method="POST" action="?/reprogramar" bind:this={formRepro} use:enhance={simple} hidden>{#each repro.ids as id (id)}<input type="hidden" name="id" value={id} />{/each}<input type="hidden" name="fecha" value={repro.fecha} /></form>
 	</div>
 </section>
 
@@ -852,6 +876,19 @@
 	.pg-hashtags { display: flex; gap: 6px; flex-wrap: wrap; }
 	.pg-hashtags .chip { cursor: pointer; }
 	.pg-guardar { display: grid; gap: 10px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+	/* arrastrar en la lista: la tarjeta se puede tomar y soltar en otro día */
+	.pg-item[draggable='true'] { cursor: grab; }
+	.pg-item.arrastrando { opacity: .45; }
+	.pg-dia-t.sobre { color: var(--gold-2); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 6px; }
+	.pg-franja { position: fixed; z-index: 90; left: 50%; top: calc(var(--hh, 64px) + 10px); translate: -50% 0; display: flex; align-items: stretch; gap: 6px; max-width: calc(100vw - 24px); overflow-x: auto;
+		padding: 8px; border-radius: 16px; background: rgba(10, 44, 65, .97); border: 1px solid var(--line-2); box-shadow: 0 18px 44px rgba(0, 0, 0, .5); animation: rise .2s var(--ease) both; }
+	.pg-franja-t { align-self: center; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 0 6px; white-space: nowrap; }
+	.pg-franja-d { flex: none; width: 54px; padding: 6px 0; border-radius: 12px; border: 1px dashed var(--line-2); display: flex; flex-direction: column; align-items: center; gap: 2px; transition: background .15s, border-color .15s; }
+	.pg-franja-d small { font-size: 10.5px; color: var(--muted); text-transform: capitalize; white-space: nowrap; }
+	.pg-franja-d b { font-family: 'Bebas Neue'; font-size: 22px; line-height: 1; font-weight: 400; }
+	.pg-franja-d.actual { opacity: .4; }
+	.pg-franja-d.sobre { background: var(--gold); border-color: var(--gold); }
+	.pg-franja-d.sobre small, .pg-franja-d.sobre b { color: var(--deep); }
 	.pg-confirmo { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; cursor: pointer; }
 	.pg-cola { margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--line-2); background: rgba(189, 149, 85, .07); display: flex; flex-direction: column; gap: 12px; animation: rise .25s var(--ease) both; }
 	.pg-cola-f { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }

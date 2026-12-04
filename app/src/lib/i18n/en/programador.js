@@ -2,6 +2,8 @@
 export default {
 	'Programador': 'Scheduler',
 	'Pasar a la cola': 'Add to queue',
+	'Soltar en otro día': 'Drop on another day',
+	'Soltar en…': 'Drop on…',
 	'Confirmar y pasar a la cola': 'Confirm and add to queue',
 	'En la cola. Sale sola a la hora elegida.': 'In the queue. It goes out on its own at the chosen time.',
 	'Archivo {n}': 'File {n}',
