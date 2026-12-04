@@ -41,7 +41,8 @@
 	<span class="c-side">
 		<span class="chip" style="color:{mt.hex};border-color:{mt.hex}66">{t(mt.one)}</span>
 		{#if c.pastors.length > 1}<span class="chip" title={c.pastors.map((/** @type {any} */ p) => p.name).join(' · ')}>{t('{n} pastores', { n: c.pastors.length })}</span>{/if}
-		<span class="chip ok">{t(c.kind === 'plantation' ? 'Lanzada en {y}' : 'Miembro desde {y}', { y: c.member_since ?? '—' })}</span>
+		<span class="chip ok">{t('Miembro desde {y}', { y: c.member_since ?? '—' })}</span>
+		{#if c.kind === 'plantation' && c.launch_date}<span class="chip">{t('Lanzada en {y}', { y: String(c.launch_date).slice(0, 4) })}</span>{/if}
 		{#if c.kind === 'plantation' && c.autos != null}<span class="chip" title={t('Autosustentable, autogobernada y autorreplicante')}>{t('{n} de 3 autos', { n: typeof c.autos === 'number' ? c.autos : Object.keys(c.autos).length })}</span>{/if}
 		{#each planters as p (p.person_id)}
 			<button type="button" class="chip fp" onclick={() => openFicha(p.person_id)}>{planters.length > 1 ? t('Ficha de {name}', { name: p.name.split(' ')[0] }) : t('Ver ficha')}</button>

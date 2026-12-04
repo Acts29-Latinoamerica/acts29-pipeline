@@ -7,7 +7,9 @@ export const PROP = {
 	nombre: 'Name', email: 'Email', pais: 'País', region: 'Region', ciudad: 'Ciudad', iglesia: 'Nombre Iglesia', status: 'Status',
 	whatsapp: 'Whatsapp', nacimiento: 'Fecha nacimiento', dir_personal: 'Dirección personal', esposa: 'Esposa', tel_esposa: 'Tel esposa',
 	redes: 'Redes', coach: 'Coach', proxima: 'Próxima acción', fecha_proxima: 'Fecha próxima acción',
-	aprobados: 'Formularios aprobados', seguimiento: 'Formularios en seguimiento'
+	aprobados: 'Formularios aprobados', seguimiento: 'Formularios en seguimiento',
+	// dato de la iglesia, no de la persona: va aparte (sync.js → fechasMiembro)
+	miembro: 'Fecha miembro A29'
 };
 /** Datos extra: Notion manda; van y vienen. */
 export const EXTRAS = /** @type {const} */ (['nombre', 'whatsapp', 'nacimiento', 'dir_personal', 'esposa', 'tel_esposa', 'redes', 'coach', 'proxima', 'fecha_proxima', 'formularios']);

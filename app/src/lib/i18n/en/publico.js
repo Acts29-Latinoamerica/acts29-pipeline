@@ -44,5 +44,13 @@ export default {
 	'No hay actividades en esta región todavía.': 'There are no activities in this region yet.',
 	'No hay actividades con esos filtros.': 'No activities match those filters.',
 	'Anterior': 'Previous',
-	'Siguiente': 'Next'
+	'Siguiente': 'Next',
+	// fecha de membresía (Notion «Fecha miembro A29»)
+	'. Fecha de membresía traída para {n} iglesias': '. Membership date brought in for {n} churches',
+	'. {n} fechas de membresía escritas en Notion': '. {n} membership dates written to Notion',
+	'. Con «Fecha miembro A29» pero sin iglesia en la app: {lista}': '. With “Fecha miembro A29” but no church in the app: {lista}',
+	'Miembro de A29 desde': 'Acts 29 member since',
+	'Sin fecha': 'No date',
+	'Cambiar fecha': 'Change date',
+	'Fecha de membresía guardada. Llega a Notion en la próxima sincronización.': 'Membership date saved. It reaches Notion on the next sync.'
 };

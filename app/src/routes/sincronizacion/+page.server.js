@@ -84,7 +84,10 @@ function resumen(r, lang) {
 		+ (r.sheet.agregadas ? tr(lang, ', {n} agregadas al Sheet', { n: r.sheet.agregadas }) : '') + (r.sheet.sacadas ? tr(lang, ', {n} quitadas del Sheet', { n: r.sheet.sacadas }) : '')
 		+ (r.sheet.sacar ? tr(lang, ', {n} para sacar', { n: r.sheet.sacar }) : '') + (r.sheet.quitadas ? tr(lang, ', {n} quitadas por otra persona', { n: r.sheet.quitadas }) : '') + '.');
 	if (r.notion) partes.push(tr(lang, 'Notion: {a} fichas comparadas, {b} cambios en la app, {c} páginas actualizadas, {d} creadas allá, {e} fichas nuevas en la app, {f} conflictos', { a: r.notion.vinculadas, b: r.notion.actualizadas, c: r.notion.paginas_escritas, d: r.notion.paginas_creadas, e: r.notion.fichas_creadas, f: r.notion.conflictos })
-		+ (r.notion.quedan_para_notion ? tr(lang, '. Quedan {n} cambios para Notion: vuelve a presionar el botón', { n: r.notion.quedan_para_notion }) : '') + '.');
+		+ (r.notion.quedan_para_notion ? tr(lang, '. Quedan {n} cambios para Notion: vuelve a presionar el botón', { n: r.notion.quedan_para_notion }) : '')
+		+ (r.notion.iglesias_fecha_miembro ? tr(lang, '. Fecha de membresía traída para {n} iglesias', { n: r.notion.iglesias_fecha_miembro }) : '')
+		+ (r.notion.fechas_miembro_a_notion ? tr(lang, '. {n} fechas de membresía escritas en Notion', { n: r.notion.fechas_miembro_a_notion }) : '')
+		+ (r.notion.fecha_miembro_sin_iglesia?.length ? tr(lang, '. Con «Fecha miembro A29» pero sin iglesia en la app: {lista}', { lista: r.notion.fecha_miembro_sin_iglesia.join(', ') }) : '') + '.');
 	return partes.join(' ');
 }
 

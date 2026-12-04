@@ -1,6 +1,6 @@
 // Orquesta la sincronización con Notion: lee la base, pide el estado a la base de la app,
 // decide (plan.js), escribe en Notion y guarda todo de una sola vez (notion_sync_apply).
-import { leerPagina, canonApp, haciaApp, haciaNotion, personaDesdeNotion, EXTRAS, DE_LA_APP } from './campos.js';
+import { leerPagina, canonApp, haciaApp, haciaNotion, personaDesdeNotion, EXTRAS, DE_LA_APP, PROP } from './campos.js';
 import { planificarNotion } from './plan.js';
 
 /**
@@ -43,6 +43,10 @@ export async function sincronizarNotion(ctx, origen) {
 		plan.summary.paginas_escritas = escrituras.slice(0, hechas).filter((e) => e.page_id).length;
 		plan.summary.paginas_creadas = escrituras.slice(0, hechas).filter((e) => !e.page_id).length;
 		plan.summary.quedan_para_notion += escrituras.length - hechas;
+		if (!error) {
+			try { Object.assign(plan.summary, await fechasMiembro(ctx, paginas)); }
+			catch (err) { error = `Fecha miembro A29: ${err instanceof Error ? err.message : String(err)}`; }
+		}
 		await aplicar(ctx, error ? { ...plan, summary: { ...plan.summary, aviso: error } } : plan, origen);
 		if (error) throw new Error(`Se guardó lo demás, pero Notion falló: ${error}`);
 		return plan.summary;
@@ -51,6 +55,21 @@ export async function sincronizarNotion(ctx, origen) {
 		if (!/Sin permiso|Se guardó lo demás/.test(msg)) await aplicar(ctx, { error: msg }, origen).catch(() => {});
 		throw e;
 	}
+}
+
+/**
+ * «Fecha miembro A29»: es de la iglesia, no de la persona, así que va aparte del plan.
+ * La base decide por iglesia qué lado cambió (notion_fechas_miembro); acá se escribe en Notion lo que pide.
+ * @param {CtxN} ctx @param {import('./campos.js').PaginaNotion[]} paginas
+ */
+async function fechasMiembro(ctx, paginas) {
+	const r = await ctx.rpc('notion_fechas_miembro', { p_items: paginas.map((p) => ({ page_id: p.page_id, fecha: p.raw.miembro ?? '' })), p_token: ctx.token ?? null });
+	for (const x of r?.para_notion ?? []) await ctx.notion.actualizar(x.page_id, { [PROP.miembro]: { date: { start: x.fecha } } });
+	return {
+		iglesias_fecha_miembro: (r?.actualizadas ?? []).length,
+		fechas_miembro_a_notion: (r?.para_notion ?? []).length,
+		fecha_miembro_sin_iglesia: (r?.sin_iglesia ?? []).map((/** @type {any} */ s) => s.nombre)
+	};
 }
 
 /** Busca la página actual de una persona en Notion. */

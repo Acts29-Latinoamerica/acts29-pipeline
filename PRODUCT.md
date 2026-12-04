@@ -534,6 +534,11 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
   - En los campos que existen en el Sheet, **gana el Sheet**. En los campos extra, gana Notion.
   - Si un dato no coincide entre fuentes, la app **no pisa nada sola**: muestra el conflicto (qué dice cada fuente) y el coordinador elige.
   - **[pendiente]** Definir el lugar del portal en este orden cuando esté la API, con Alex.
+- **«Fecha miembro A29» (4 dic 2026):** la propiedad de Notion se sincroniza con la iglesia de cada pastor, no con la persona.
+  - En la app se guarda la fecha completa y el año. El año es el que usan «Miembro desde» en el mapa y «Nuevas iglesias miembro» en el reporte anual.
+  - Gana el lado que cambió: si cambió en Notion, se trae a la app; si se cambió desde la ficha (fila «Miembro de A29 desde», con «Cambiar fecha»), se escribe en Notion en la próxima sincronización. Se escribe también en las páginas de los demás pastores de la misma iglesia.
+  - Si alguien tiene la fecha en Notion pero en la app no tiene iglesia vinculada, el resumen de Sincronización lo nombra.
+- **Evaluaciones presenciales ↔ actividades (4 dic 2026):** una evaluación y su actividad con fotos se vinculan solas cuando coinciden el país y las fechas (±3 días), sea cual sea la que se cree primero, también al importar del Drive. Así en Actividades no aparece una tarjeta duplicada sin fotos. Monterrey 2026 (actividad 8043 y evaluación 7007) se unió a mano.
 
 ## 12. IA (fuera de la app, US$0)
 

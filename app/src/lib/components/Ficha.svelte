@@ -39,7 +39,7 @@
 		p = null; priv = null; err = '';
 		const c = sb();
 		const { data, error } = await c.from('people')
-			.select('*, church:churches(id, name, kind, autos, address_text, address_lat, phone, website, social, launch_date, member_since), cohort:cohorts(name, year, mentor_name)')
+			.select('*, church:churches(id, name, kind, autos, member_on, address_text, address_lat, phone, website, social, launch_date, member_since), cohort:cohorts(name, year, mentor_name)')
 			.eq('id', pid).maybeSingle();
 		if (error || !data) { err = t('No encontramos esta ficha o no tienes acceso a ella.'); return; }
 		p = data;
@@ -169,6 +169,20 @@
 			: r === 'cohort2' ? t('Se desmarcó: la iglesia volvió a Cohort 2.') : t('Guardado.'));
 		await load(p.id);
 		if (r !== 'ok') await invalidateAll();
+	}
+
+	// ---------- fecha de membresía de la iglesia (Notion «Fecha miembro A29») ----------
+	let editFecha = $state(false);
+	let fechaMiembro = $state('');
+	async function guardarFechaMiembro() {
+		guardando = true;
+		const { error } = await sb().rpc('fijar_fecha_miembro', { p_church: p.church.id, p_fecha: fechaMiembro });
+		guardando = false;
+		if (error) { toast(error.message); return; }
+		editFecha = false;
+		toast(t('Fecha de membresía guardada. Llega a Notion en la próxima sincronización.'));
+		await load(p.id);
+		await invalidateAll();
 	}
 
 	/** @param {string} m */
@@ -316,6 +330,17 @@
 					</dd>
 					{#if p.church?.kind === 'plantation'}<dt>{t('En la red')}</dt><dd style="color:var(--gold-2)">{t('Plantación · miembro de pacto')}</dd>
 					{:else if p.church?.kind === 'established'}<dt>{t('En la red')}</dt><dd style="color:var(--gold-2)">{t('Establecida · miembro de pacto')}</dd>{/if}
+					{#if p.church?.kind}
+						<dt>{t('Miembro de A29 desde')}</dt>
+						<dd>
+							{#if editFecha}
+								<span class="fm-edit"><input class="field" type="date" aria-label={t('Miembro de A29 desde')} bind:value={fechaMiembro} /><button class="btn" disabled={guardando || !fechaMiembro} onclick={guardarFechaMiembro}>{t('Guardar')}</button><button class="btn ghost" onclick={() => (editFecha = false)}>{t('Cancelar')}</button></span>
+							{:else}
+								{p.church.member_on ? fmtYear.format(/** @type {Date} */ (D(p.church.member_on))) : (p.church.member_since ?? t('Sin fecha'))}
+								{#if caps.admin}<button type="button" class="chip fp" onclick={() => { fechaMiembro = p.church.member_on ?? ''; editFecha = true; }}>{t('Cambiar fecha')}</button>{/if}
+							{/if}
+						</dd>
+					{/if}
 				</dl></div>
 
 				<div class="box"><h5>{t('Redes')}</h5>
@@ -458,6 +483,8 @@
 	.lnk b { color: var(--gold-2); font-weight: 700; }
 	.peers button.av { cursor: pointer; }
 	.ficha-loading { position: relative; }
+	.fm-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+	.fm-edit .field { max-width: 170px; }
 	.autos-n { float: right; font-weight: 700; color: var(--gold-2); }
 	.autos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 	.autos li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .02); }
