@@ -1,6 +1,9 @@
 // Inglés: Programador de publicaciones.
 export default {
 	'Programador': 'Scheduler',
+	'Pasar a la cola': 'Add to queue',
+	'Confirmar y pasar a la cola': 'Confirm and add to queue',
+	'En la cola. Sale sola a la hora elegida.': 'In the queue. It goes out on its own at the chosen time.',
 	'Archivo {n}': 'File {n}',
 	'Ver en grande: archivo {n} de {total}': 'View large: file {n} of {total}',
 	'Usa los Servicios de API de YouTube: al conectar aceptas las': 'It uses the YouTube API Services: by connecting you agree to the',

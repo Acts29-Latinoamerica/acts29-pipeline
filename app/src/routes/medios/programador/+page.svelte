@@ -205,6 +205,17 @@
 	/** @type {HTMLInputElement | undefined} */ let archivoEl = $state();
 
 	function manana() { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return aLocal(d.toISOString()); }
+	// «Pasar a la cola» desde la tarjeta de un borrador: propone su fecha si es futura, o mañana a las 10
+	let cola = $state(/** @type {string | null} */ (null));
+	let colaFecha = $state(''), colaOk = $state(false), guardandoCola = $state(false);
+	/** @param {Tarjeta} c */
+	function abrirCola(c) {
+		if (cola === c.key) { cola = null; return; }
+		const f = c.fecha ? new Date(c.fecha) : null;
+		colaFecha = f && f.getTime() > Date.now() + 5 * 60000 ? aLocal(f.toISOString()) : manana();
+		colaOk = false;
+		cola = c.key;
+	}
 	/** @param {Date} [dia] @param {boolean} [exacta] */
 	function nueva(dia = new Date(), exacta = false) {
 		// a las 10:00 del día elegido; si ya pasó, a las 10:00 del día siguiente
@@ -378,6 +389,10 @@
 				{:else if c.bandeja === 'error'}
 					<form method="POST" action="?/reintentar" use:enhance={simple}>{#each idsEditables(c) as id (id)}<input type="hidden" name="id" value={id} />{/each}<button class="btn">{t('Reintentar')}</button></form>
 					<button type="button" class="btn ghost" onclick={() => editar(c)}>{t('Editar')}</button>
+				{:else if c.bandeja === 'borrador' || c.bandeja === 'revisar'}
+					<!-- borradores y «Para revisar»: el paso natural es pasarlos a la cola -->
+					<button type="button" class="btn" aria-expanded={cola === c.key} onclick={() => abrirCola(c)}>{t('Pasar a la cola')}</button>
+					<button type="button" class="btn ghost" onclick={() => editar(c)}>{t('Editar')}</button>
 				{:else if !c.filas.some((p) => p.estado === 'publicando')}
 					<form method="POST" action="?/publicarAhora" use:enhance={confirmarAhora(c)}>{#each idsEditables(c) as id (id)}<input type="hidden" name="id" value={id} />{/each}<button class="btn">{t('Publicar ahora')}</button></form>
 					<button type="button" class="btn ghost" onclick={() => editar(c)}>{t('Editar')}</button>
@@ -386,6 +401,9 @@
 					<button type="button" class="btn ghost" aria-label={t('Más acciones')} aria-haspopup="menu" aria-expanded={menu === c.key} onclick={(e) => { e.stopPropagation(); menu = menu === c.key ? null : c.key; }}>⋯</button>
 					{#if menu === c.key}
 						<div class="pg-menu" role="menu">
+							{#if c.bandeja === 'borrador' || c.bandeja === 'revisar'}
+								<form method="POST" action="?/publicarAhora" use:enhance={confirmarAhora(c)}>{#each idsEditables(c) as id (id)}<input type="hidden" name="id" value={id} />{/each}<button role="menuitem">{t('Publicar ahora')}</button></form>
+							{/if}
 							<form method="POST" action="?/duplicar" use:enhance={simple}>{#each c.filas as p (p.id)}<input type="hidden" name="id" value={p.id} />{/each}<button role="menuitem">{t('Duplicar')}</button></form>
 							{#if c.editable && !c.filas.some((p) => p.estado === 'publicando')}
 								<form method="POST" action="?/cancelar" use:enhance={() => { if (!confirm(t('¿Cancelar esta publicación? No va a salir.'))) return; return simple(); }}>{#each idsEditables(c) as id (id)}<input type="hidden" name="id" value={id} />{/each}<button role="menuitem" class="peligro">{t('Cancelar publicación')}</button></form>
@@ -394,6 +412,20 @@
 					{/if}
 				</div>
 			</div>
+			{#if cola === c.key}
+				<!-- pasar a la cola sin abrir el editor: fecha y hora, confirmación y listo -->
+				<form class="pg-cola" method="POST" action="?/aCola" use:enhance={() => { guardandoCola = true; return async ({ result, update }) => { guardandoCola = false; if (result.type === 'success') cola = null; await update(); }; }}>
+					{#each idsEditables(c) as id (id)}<input type="hidden" name="id" value={id} />{/each}
+					<input type="hidden" name="fecha" value={colaFecha ? new Date(colaFecha).toISOString() : ''} />
+					<input type="hidden" name="confirmo" value={colaOk ? 'si' : ''} />
+					<label class="pg-cola-f"><span>{t('Fecha y hora')}</span><input class="field" type="datetime-local" bind:value={colaFecha} required /></label>
+					<label class="pg-confirmo"><input type="checkbox" bind:checked={colaOk} />{t('Revisé el texto, los archivos y los permisos de las fotos.')}</label>
+					<div class="pg-cola-b">
+						<button class="btn" disabled={guardandoCola || !colaOk || !colaFecha}>{guardandoCola ? t('Guardando…') : t('Confirmar y pasar a la cola')}</button>
+						<button type="button" class="btn ghost" onclick={() => (cola = null)}>{t('Cancelar')}</button>
+					</div>
+				</form>
+			{/if}
 		</div>
 	</article>
 {/snippet}
@@ -821,6 +853,10 @@
 	.pg-hashtags .chip { cursor: pointer; }
 	.pg-guardar { display: grid; gap: 10px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
 	.pg-confirmo { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; cursor: pointer; }
+	.pg-cola { margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid var(--line-2); background: rgba(189, 149, 85, .07); display: flex; flex-direction: column; gap: 12px; animation: rise .25s var(--ease) both; }
+	.pg-cola-f { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+	.pg-cola-f .field { min-width: 0; max-width: 280px; text-transform: none; letter-spacing: 0; font-weight: 400; }
+	.pg-cola-b { display: flex; gap: 8px; flex-wrap: wrap; }
 	.pg-confirmo input { margin-top: 3px; accent-color: var(--gold); width: 18px; height: 18px; flex: none; }
 	.pg-previa { min-width: 0; }
 	.pg-tel { margin-top: 6px; width: min(300px, 100%); border-radius: 18px; overflow: hidden; background: #fff; color: #111; border: 1px solid var(--line-2); }

@@ -140,6 +140,29 @@ export const actions = {
 		return { ok: tr(locals.lang, 'Sale en los próximos 5 minutos.') };
 	},
 
+	// Un borrador (o algo «Para revisar») pasa a la cola con su fecha y hora, sin abrir el editor
+	// (pedido de Facundo, 4 dic 2026). Pide la misma confirmación y los mismos controles que «Programar».
+	aCola: async ({ locals, request }) => {
+		const f = await request.formData();
+		const ids = idsDe(f);
+		const lang = locals.lang;
+		if (f.get('confirmo') !== 'si') return fail(400, { error: tr(lang, 'Para programar, confirma que revisaste el texto, los archivos y los permisos de las fotos.') });
+		const fecha = new Date(String(f.get('fecha') ?? ''));
+		if (Number.isNaN(fecha.getTime())) return fail(400, { error: tr(lang, 'Elige la fecha y la hora.') });
+		if (fecha.getTime() < Date.now() - 5 * 60000) return fail(400, { error: tr(lang, 'Esa hora ya pasó. Elige una fecha futura.') });
+		const { data: filas } = await locals.supabase.from('publicaciones').select('id, red, tipo, medios, estado').in('id', ids);
+		const lista = (filas ?? []).filter((p) => p.estado === 'borrador' || p.estado === 'revisar');
+		if (!lista.length) return fail(400, { error: tr(lang, 'Esa publicación ya salió o está saliendo: no se puede cambiar.') });
+		for (const p of lista) {
+			const mal = revisarMedios(p.tipo, p.medios ?? [], lang, [p.red]);
+			if (mal) return fail(400, { error: mal });
+		}
+		const r = await locals.supabase.from('publicaciones').update({ estado: 'programada', programada_para: new Date(Math.max(fecha.getTime(), Date.now())).toISOString() })
+			.in('id', lista.map((p) => p.id)).in('estado', ['borrador', 'revisar']).select('id');
+		if (r.error || !r.data?.length) return fail(400, { error: r.error?.message ?? tr(lang, 'No se pudo.') });
+		return { ok: tr(lang, 'En la cola. Sale sola a la hora elegida.') };
+	},
+
 	duplicar: async ({ locals, request }) => {
 		const ids = idsDe(await request.formData());
 		const { data: filas } = await locals.supabase.from('publicaciones').select('red, tipo, texto, medios, programada_para').in('id', ids);
