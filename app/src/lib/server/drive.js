@@ -33,6 +33,28 @@ async function token() {
 	return cache.token;
 }
 
+/**
+ * Pide a Google Drive que avise a `direccion` cada vez que cambie el archivo (sincronización al
+ * instante con el Sheet, PRODUCT.md §11). Google vence la suscripción a las 24 h como mucho:
+ * un reloj la renueva cada 12 h (las viejas se apagan solas al vencer).
+ * @param {string} archivo id del archivo @param {string} direccion URL https que recibe el aviso
+ * @param {string} clave texto que Google devuelve en cada aviso (X-Goog-Channel-Token)
+ * @returns {Promise<{ id: string, vence: string | null }>}
+ */
+export async function vigilarArchivo(archivo, direccion, clave) {
+	const r = await fetch(`${API}/files/${encodeURIComponent(archivo)}/watch?supportsAllDrives=true`, {
+		method: 'POST',
+		headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+		body: JSON.stringify({ id: crypto.randomUUID(), type: 'web_hook', address: direccion, token: clave, expiration: Date.now() + 7 * 864e5 })
+	});
+	if (!r.ok) {
+		const j = await r.json().catch(() => ({}));
+		throw new Error(`Google Drive no aceptó la suscripción (${r.status}${j?.error?.message ? `: ${j.error.message}` : ''}).`);
+	}
+	const j = await r.json();
+	return { id: j.id, vence: j.expiration ? new Date(Number(j.expiration)).toISOString() : null };
+}
+
 /** @param {Response} r @param {string} que */
 async function revisar(r, que) {
 	if (r.ok) return;
