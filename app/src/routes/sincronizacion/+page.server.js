@@ -39,6 +39,9 @@ export async function load({ locals, parent }) {
 		},
 		robot: robot(),
 		notion: notionConectado(),
+		// clave de verificación del webhook de Notion (la manda Notion al crear la suscripción;
+		// se pega una sola vez en Notion › Pipeline A29 › Webhooks › Verify). Solo el administrador la ve.
+		claveNotion: /** @type {string | null} */ ((await locals.supabase.rpc('sync_secreto', { p_fuente: 'notion' })).data ?? null),
 		vinculadas: links.count ?? 0,
 		vinculadasNotion: nlinks.count ?? 0,
 		runs: runs.data ?? [],

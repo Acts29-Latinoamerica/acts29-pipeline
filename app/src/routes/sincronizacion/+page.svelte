@@ -3,6 +3,8 @@
 	import { openFicha } from '#lib/ui.svelte.js';
 	import { ST } from '#lib/catalog.js';
 	import { t, loc } from '#lib/i18n.svelte.js';
+	import { copiarTexto } from '#lib/copiar.js';
+	let copiada = $state(false);
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -46,7 +48,7 @@
 			<div>
 				<div class="eyebrow">{t('Gestión')}</div>
 				<h1 class="bebas">{t('Sincronización')}</h1>
-				<p class="p-sub">{t('La app, el Pipeline Dashboard (Google Sheet, pestaña Latam) y Notion se mantienen al día solos: cada cambio en la app llega en segundos, y cada hora la app trae lo que alguien editó a mano en el Sheet o en Notion. El Sheet manda en etapa, país, ciudad, email e iglesia; Notion, en los datos extra.')}</p>
+				<p class="p-sub">{t('La app, el Pipeline Dashboard (Google Sheet, pestaña Latam) y Notion se mantienen al día solos: cada cambio en la app llega en segundos, y lo que alguien edita a mano en el Sheet o en Notion llega en uno o dos minutos. El Sheet manda en etapa, país, ciudad, email e iglesia; Notion, en los datos extra.')}</p>
 			</div>
 			<form class="pv-tools sync-tools" method="POST" action="?/sincronizar" use:enhance={enviar('todo')}>
 				<button class="btn sync-btn" class:girando={ocupado === 'todo'} disabled={!data.robot || !!ocupado}>
@@ -55,6 +57,15 @@
 				</button>
 				<small class="respaldo">{t('Respaldo: normalmente no hace falta.')}</small>
 			</form>
+		</div>
+
+		<div class="caja avisos-ya">
+			<h2>{t('Avisos al instante')}</h2>
+			<p>{t('Cuando alguien edita el Sheet o una ficha en Notion, el propio servicio le avisa a la app y la sincronización arranca sola, en uno o dos minutos. La vuelta de cada hora queda de respaldo.')}</p>
+			{#if data.claveNotion}
+				<p class="nota">{t('Notion: si la suscripción todavía dice «You must verify your endpoint», copia esta clave y pégala en Notion › Developer connections › Pipeline A29 › Webhooks › Verify. Es una sola vez.')}</p>
+				<button type="button" class="btn ghost" onclick={async () => { await copiarTexto(/** @type {string} */ (data.claveNotion)); copiada = true; setTimeout(() => (copiada = false), 2500); }}>{copiada ? t('Copiada') : t('Copiar clave de verificación de Notion')}</button>
+			{/if}
 		</div>
 
 		{#if form?.error}<p class="aviso mal" role="alert">{form.error}</p>{/if}
