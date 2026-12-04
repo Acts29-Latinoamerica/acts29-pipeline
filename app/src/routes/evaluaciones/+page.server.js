@@ -6,7 +6,7 @@ import { tr } from '#lib/i18n/core.js';
 
 const EV_COLS = 'id, city, country, region_id, start_date, end_date, status, venue_type, venue_name, venue_address, notes, checklist, logistica, seguimiento,'
 	+ ' applicants:assessment_event_applicants(person_id, recommendation, person:people(id, first_name, last_name, city, country, stage, assessment_step, pipeline_status, recommendation_conditions, email, spouse_email)),'
-	+ ' evaluators:assessment_event_evaluators(id, name, email, user_id, status)';
+	+ ' evaluators:assessment_event_evaluators(id, name, email, user_id, status, person_id)';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent, url }) {
@@ -32,10 +32,14 @@ export async function load({ locals, parent, url }) {
 		pedidos.push(db.from('profiles').select('full_name, title').eq('id', user?.id ?? '').maybeSingle());
 		pedidos.push(db.from('people').select('id, first_name, last_name, city, country, region_id, stage, pipeline_status, left_on')
 			.neq('pipeline_status', 'active').eq('is_example', false).order('last_name'));
+		// pastores de la red (iglesias miembro y plantaciones en Cohort 2), para elegir evaluadores
+		pedidos.push(db.from('people').select('id, first_name, last_name, email, city, country, stage, church:churches(name)')
+			.not('church_id', 'is', null).eq('pipeline_status', 'active').eq('is_example', false).or('stage.is.null,stage.eq.c2').order('last_name'));
 	}
-	const [forms, cand, perfiles, yo, afuera] = /** @type {any[]} */ (await Promise.all(pedidos));
+	const [forms, cand, perfiles, yo, afuera, past] = /** @type {any[]} */ (await Promise.all(pedidos));
 	candidatos = cand?.data ?? [];
 	fuera = afuera?.data ?? [];
+	const pastores = /** @type {any[]} */ (past?.data ?? []);
 	conAcceso = (perfiles?.data ?? []).map((/** @type {any} */ p) => String(p.email ?? '').toLowerCase()).filter(Boolean);
 	/** @type {Record<number, { aprobados: number, total: number }>} */
 	const formularios = {};
@@ -48,7 +52,7 @@ export async function load({ locals, parent, url }) {
 	const proximas = lista.filter((e) => e.status !== 'done' && e.status !== 'cancelled').sort((a, b) => a.start_date.localeCompare(b.start_date));
 	const elegida = lista.find((e) => e.id === pedido) ?? proximas[0] ?? lista[0] ?? null;
 	return {
-		eventos: lista, elegida: elegida?.id ?? null, formularios, candidatos, fuera, conAcceso, hoy, admin: caps.admin, seesPrivate: caps.seesPrivate,
+		eventos: lista, elegida: elegida?.id ?? null, formularios, candidatos, fuera, pastores, conAcceso, hoy, admin: caps.admin, seesPrivate: caps.seesPrivate,
 		yo: { name: yo?.data?.full_name ?? null, title: yo?.data?.title ?? null }, cuenta: user?.email ?? ''
 	};
 }
@@ -208,7 +212,9 @@ export const actions = {
 		const name = txt(f.get('name'), 120);
 		if (!name) return fail(400, { error: tr(locals.lang, 'Escribe el nombre del evaluador.') });
 		const email = txt(f.get('email'), 160)?.toLowerCase() ?? null;
-		return error(await locals.supabase.from('assessment_event_evaluators').insert({ event_id: num(f.get('id')), name, email })) ?? { ok: tr(locals.lang, 'Evaluador agregado.') };
+		// si se eligió de la lista de pastores, queda unido a su ficha
+		const person_id = num(f.get('person_id')) || null;
+		return error(await locals.supabase.from('assessment_event_evaluators').insert({ event_id: num(f.get('id')), name, email, person_id })) ?? { ok: tr(locals.lang, 'Evaluador agregado.') };
 	},
 	recomendacion: async ({ locals, request }) => {
 		const f = await request.formData();

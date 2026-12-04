@@ -1,7 +1,7 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { ST, COUNTRY_REGION, ASS_STEPS } from '#lib/catalog.js';
-	import { rangeTxt, initials, shortName, today } from '#lib/format.js';
+	import { rangeTxt, initials, shortName, today, norm } from '#lib/format.js';
 	import { openFicha, toast } from '#lib/ui.svelte.js';
 	import { copiarTexto } from '#lib/copiar.js';
 	import { sb } from '#lib/supabase-browser.js';
@@ -11,6 +11,7 @@
 	import { PLANTILLAS, sugerida, primerNombre, linkGmail } from '#lib/emails.js';
 	import { firmaLang } from '#lib/emails-ficha.js';
 	import AsistenteEvaluacion from '#lib/components/AsistenteEvaluacion.svelte';
+	import Buscador from '#lib/components/Buscador.svelte';
 	import { t, loc } from '#lib/i18n.svelte.js';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
@@ -49,6 +50,40 @@
 	const sumables = $derived(data.candidatos.filter((p) => !enLista.has(p.id) && (ev?.status === 'done' || p.stage === 'ass')));
 	// quienes salieron del pipeline (no recomendados, en pausa): se registran sin volver a entrar
 	const sumablesFuera = $derived(data.fuera.filter((p) => !enLista.has(p.id)));
+	// opciones del buscador de aplicantes, en dos grupos
+	const opcionesAp = $derived([
+		...sumables.map((p) => ({ id: p.id, label: shortName(p), grupo: t('En el pipeline'), buscar: p.country,
+			sub: [p.city, p.stage === 'ass' ? `${t('paso {n}', { n: p.assessment_step ?? 1 })}${p.assessment_step === 3 ? ` ${t('(pronto)')}` : ''}` : t(ST[p.stage]?.name ?? '')].filter(Boolean).join(' · ') })),
+		...sumablesFuera.map((p) => ({ id: p.id, label: shortName(p), grupo: t('Salieron del pipeline (Archivo o en pausa)'), buscar: p.country,
+			sub: [p.city, p.pipeline_status === 'paused' ? t('En pausa') : t('Archivo')].filter(Boolean).join(' · ') }))
+	]);
+	let apElegido = $state(/** @type {{ id: string | number } | null} */ (null));
+	$effect(() => { ev?.id; ev?.applicants.length; apElegido = null; });
+
+	// evaluadores: se buscan entre los pastores de la red (quedan unidos a su ficha) o entre quienes
+	// ya evaluaron antes; si no está en ninguna lista, se escribe el nombre a mano
+	const opcionesEv = $derived.by(() => {
+		if (!ev) return [];
+		const yaIds = new Set(ev.evaluators.map((/** @type {any} */ v) => v.person_id).filter(Boolean));
+		const yaEmails = new Set(ev.evaluators.map((/** @type {any} */ v) => String(v.email ?? '').toLowerCase()).filter(Boolean));
+		const yaNombres = new Set(ev.evaluators.map((/** @type {any} */ v) => norm(v.name)));
+		const pastores = data.pastores
+			.filter((p) => !yaIds.has(p.id) && !(p.email && yaEmails.has(p.email.toLowerCase())))
+			.map((p) => ({ id: `p${p.id}`, label: `${p.first_name} ${p.last_name}`, grupo: t('Pastores de la red'), buscar: `${p.country} ${p.email ?? ''}`,
+				sub: [/** @type {any} */ (p).church?.name, p.city].filter(Boolean).join(' · '),
+				nombre: `Pr. ${p.first_name} ${p.last_name}`, email: p.email ?? '', persona: p.id }));
+		const conocidos = new Set(data.pastores.map((p) => String(p.email ?? '').toLowerCase()).filter(Boolean));
+		/** @type {Map<string, any>} */ const antes = new Map();
+		for (const e of data.eventos) for (const v of e.evaluators) {
+			const em = String(v.email ?? '').toLowerCase();
+			const k = em || norm(v.name);
+			if (v.person_id || (em && (conocidos.has(em) || yaEmails.has(em))) || yaNombres.has(norm(v.name)) || antes.has(k)) continue;
+			antes.set(k, { id: `e${k}`, label: v.name, grupo: t('Evaluaron antes'), sub: v.email ?? t('sin email'), nombre: v.name, email: v.email ?? '', persona: null });
+		}
+		return [...pastores, ...[...antes.values()].sort((a, b) => a.label.localeCompare(b.label))];
+	});
+	let evNombre = $state(''), evEmail = $state(''), evPersona = $state(/** @type {number | null} */ (null));
+	$effect(() => { ev?.id; ev?.evaluators.length; evNombre = ''; evEmail = ''; evPersona = null; });
 
 	let modo = $state(/** @type {''|'editar'|'nueva'|'logistica'|'email'} */ (''));
 	let asistente = $state(false);
@@ -379,20 +414,13 @@
 						{#if data.admin && (sumables.length || sumablesFuera.length)}
 							<form class="sumar" method="POST" action="?/aplicante" use:enhance={enviar}>
 								<input type="hidden" name="id" value={ev.id} />
-								<select class="field" name="person" required aria-label={t('Aplicante para agregar')}>
-									<option value="">{ev.status === 'done' ? t('Agregar quién participó…') : t('Agregar aplicante en Assessment…')}</option>
-									{#if sumables.length}
-										<optgroup label={t('En el pipeline')}>
-											{#each sumables as p (p.id)}<option value={p.id}>{shortName(p)} · {p.city} · {p.stage === 'ass' ? `${t('paso {n}', { n: p.assessment_step ?? 1 })}${p.assessment_step === 3 ? ` ${t('(pronto)')}` : ''}` : t(ST[p.stage]?.name ?? '')}</option>{/each}
-										</optgroup>
-									{/if}
-									{#if sumablesFuera.length}
-										<optgroup label={t('Salieron del pipeline (Archivo o en pausa)')}>
-											{#each sumablesFuera as p (p.id)}<option value={p.id}>{shortName(p)}{p.city ? ` · ${p.city}` : ''} · {p.pipeline_status === 'paused' ? t('En pausa') : t('Archivo')}</option>{/each}
-										</optgroup>
-									{/if}
-								</select>
-								<button class="btn ghost" disabled={ocupado}>{t('Agregar')}</button>
+								<input type="hidden" name="person" value={apElegido?.id ?? ''} />
+								{#key ev.id + ':' + ev.applicants.length}
+									<Buscador opciones={opcionesAp} etiqueta={t('Aplicante para agregar')}
+										placeholder={ev.status === 'done' ? t('Buscar quién participó…') : t('Buscar aplicante en Assessment…')}
+										onElegir={(o) => (apElegido = o)} />
+								{/key}
+								<button class="btn ghost" disabled={ocupado || !apElegido}>{t('Agregar')}</button>
 							</form>
 						{/if}
 					</div></div>
@@ -402,7 +430,7 @@
 							<div class="ap">
 								<div class="evr">
 									<span class="av" style="background:var(--navy-3);color:var(--ink)">{v.name.replace(/^Pr\.?\s*/i, '').split(' ').slice(0, 2).map((/** @type {string} */ w) => w[0]).join('')}</span>
-									<span style="flex:1"><b>{v.name}</b><small>{#if accesoEv(v)}{t('Con acceso a la app')}{:else}<span style="color:var(--gold-2)">{t('Sin acceso a la app')}{v.email ? '' : ` · ${t('falta su email')}`}</span>{/if}</small></span>
+									<span style="flex:1">{#if v.person_id}<button type="button" class="ev-ficha" onclick={() => openFicha(v.person_id)} title={t('Ver su ficha')}><b>{v.name}</b></button>{:else}<b>{v.name}</b>{/if}<small>{#if accesoEv(v)}{t('Con acceso a la app')}{:else}<span style="color:var(--gold-2)">{t('Sin acceso a la app')}{v.email ? '' : ` · ${t('falta su email')}`}</span>{/if}</small></span>
 									{#if data.admin}
 										<form method="POST" action="?/evaluador" use:enhance={enviar}><input type="hidden" name="evaluador" value={v.id} />
 											<select class="field mini-sel" name="status" value={v.status} onchange={auto} aria-label={t('Confirmación')}><option value="invited">{t('Invitado')}</option><option value="confirmed">{t('Confirmado')}</option><option value="declined">{t('No puede')}</option></select></form>
@@ -414,10 +442,17 @@
 						{#if data.admin}
 							<form class="sumar" method="POST" action="?/evaluador" use:enhance={enviar}>
 								<input type="hidden" name="id" value={ev.id} />
-								<input class="field" name="name" placeholder={t('Nombre (Pr. …)')} required aria-label={t('Nombre del evaluador')} />
-								<input class="field" name="email" type="email" placeholder={t('Email (para darle acceso)')} aria-label={t('Email del evaluador')} />
-								<button class="btn ghost" disabled={ocupado}>{t('Agregar')}</button>
+								<input type="hidden" name="name" value={evNombre} />
+								<input type="hidden" name="person_id" value={evPersona ?? ''} />
+								{#key ev.id + ':' + ev.evaluators.length}
+									<Buscador opciones={opcionesEv} etiqueta={t('Evaluador para agregar')} placeholder={t('Buscar pastor o escribir el nombre…')} libre
+										onEscribir={(x) => { evNombre = x; evPersona = null; }}
+										onElegir={(o) => { if (!o) return; const x = /** @type {any} */ (o); evNombre = x.nombre; evEmail = x.email; evPersona = x.persona; }} />
+								{/key}
+								<input class="field" name="email" type="email" bind:value={evEmail} placeholder={t('Email (para darle acceso)')} aria-label={t('Email del evaluador')} />
+								<button class="btn ghost" disabled={ocupado || !evNombre.trim()}>{t('Agregar')}</button>
 							</form>
+							{#if evPersona}<p class="empty-note">{t('Queda unido a su ficha de pastor.')}</p>{/if}
 							{#if ev.evaluators.length && ev.evaluators.length < 3}<p class="empty-note">{t('Se recomiendan al menos 3 evaluadores.')}</p>{/if}
 						{/if}
 					</div></div>
@@ -468,6 +503,8 @@
 	.chk { display: flex !important; align-items: center; gap: 8px; color: var(--ink) !important; font-size: 13px !important; }
 	.sumar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 	.sumar .field { flex: 1 1 180px; }
+	.ev-ficha { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+	.ev-ficha:hover { text-decoration-color: var(--gold-2); }
 	.mini-sel { width: auto; padding: 6px 8px; font-size: 12px; }
 	.link { color: var(--gold-2); text-decoration: underline; text-underline-offset: 3px; font: inherit; }
 	.link.chico { font-size: 12.5px; color: var(--muted); }
