@@ -168,7 +168,7 @@ export default {
 	'Aplicante para agregar': 'Applicant to add',
 	'Agregar quién participó…': 'Add a participant…',
 	'En el pipeline': 'In the pipeline',
-	'Salieron del pipeline (no recomendados, en pausa)': 'Left the pipeline (not recommended, on hold)',
+	'Salieron del pipeline (Archivo o en pausa)': 'Left the pipeline (Archive or on hold)',
 	'Agregar aplicante en Assessment…': 'Add an applicant in Assessment…',
 	'paso {n}': 'step {n}',
 	'(pronto)': '(ready)',

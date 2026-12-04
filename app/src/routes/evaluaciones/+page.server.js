@@ -31,7 +31,7 @@ export async function load({ locals, parent, url }) {
 		// firma de los emails tipo: el nombre y el cargo que la persona puso en «Mi cuenta»
 		pedidos.push(db.from('profiles').select('full_name, title').eq('id', user?.id ?? '').maybeSingle());
 		pedidos.push(db.from('people').select('id, first_name, last_name, city, country, region_id, stage, pipeline_status, left_on')
-			.in('pipeline_status', ['archived', 'paused']).eq('is_example', false).order('last_name'));
+			.neq('pipeline_status', 'active').eq('is_example', false).order('last_name'));
 	}
 	const [forms, cand, perfiles, yo, afuera] = /** @type {any[]} */ (await Promise.all(pedidos));
 	candidatos = cand?.data ?? [];
