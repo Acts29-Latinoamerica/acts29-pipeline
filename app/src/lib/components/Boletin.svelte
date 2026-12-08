@@ -1,13 +1,12 @@
 <script>
 	// Reporte anual en formato boletín para sustentadores y partners (PRODUCT.md §9d).
-	// Lo usan Gestión › Reporte anual (con presupuesto) y el link público (sin presupuesto).
+	// Lo usan Gestión › Reporte anual y el link público. Ninguno muestra el presupuesto (8 dic 2026).
 	// El idioma del boletín (es/en) va aparte del idioma de la app. Se imprime o guarda en PDF
 	// desde el navegador: los estilos de impresión dejan solo el boletín.
 	// Voz: marca/guia-de-voz.md (tú, pastoral, esperanzada y realista; «solo Dios da el crecimiento»).
 	import { STAGES, REGIONS, RG } from '#lib/catalog.js';
 	import { TIPO_ACT } from '#lib/actividades.js';
 	import { tr } from '#lib/i18n/core.js';
-	import { usd } from '#lib/presupuesto.js';
 
 	/** @type {{ d: any, lang: 'es'|'en', medio: (id: string, tam: number) => string }} */
 	let { d, lang, medio } = $props();
@@ -56,8 +55,6 @@
 		.sort((a, b) => /** @type {number} */ (b[1]) - /** @type {number} */ (a[1])));
 	const conFoto = $derived(d.actividades.filter((/** @type {any} */ a) => a.cover));
 	const avances = $derived(/** @type {Record<string, number>} */ (d.avances ?? {}));
-	const totB = $derived(d.presupuesto ? Object.values(d.presupuesto).reduce((/** @type {number} */ s, v) => s + Number(v), 0) : 0);
-	const totS = $derived(d.gastos ? Object.values(d.gastos).reduce((/** @type {number} */ s, v) => s + Number(v), 0) : 0);
 
 	// ---------- textos (los del equipo mandan; si no hay, se arman con los datos) ----------
 	const textos = $derived(d.textos?.[lang] ?? {});
@@ -201,14 +198,6 @@
 		{/if}
 	</section>
 
-	{#if d.presupuesto}
-		<section class="bol-sec bol-interno">
-			<h2>{L('Presupuesto', 'Budget')} <span class="tag">{L('solo para el equipo', 'team only')}</span></h2>
-			<p>{L(`Se usó ${usd(totS, 'es')} de ${usd(totB, 'es')} asignados para el año.`, `${usd(totS, 'en')} of the ${usd(totB, 'en')} budgeted for the year was used.`)}</p>
-			<ul class="bol-barras">{#each REGIONS as r (r.id)}{@const b = Number(d.presupuesto[r.id] ?? 0)}{@const s = Number(d.gastos?.[r.id] ?? 0)}<li><span class="nom">{region(r.id)}<small>{usd(s, lang)} / {usd(b, lang)}</small></span><span class="bar"><i style="width:{b ? Math.min(100, (100 * s) / b) : 0}%;background:{r.color}"></i></span><b>{b ? Math.round((100 * s) / b) : 0}%</b></li>{/each}</ul>
-		</section>
-	{/if}
-
 	<section class="bol-cierre">
 		{#each parrafos(textos.cierre || cierreAuto) as p}<p>{p}</p>{/each}
 		<p class="firma">{L('Con gratitud,', 'With gratitude,')}<br /><b>{L('El equipo de Acts 29 América Latina', 'The Acts 29 Latin America team')}</b></p>
@@ -266,7 +255,6 @@
 	.act .tipo { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--oro); }
 	.act b { font-size: 15px; color: var(--navy); }
 	.act p { margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: var(--navy); }
-	.bol-interno .tag { font-family: Montserrat, sans-serif; font-size: 11px; vertical-align: middle; background: var(--navy); color: #F0F0E8; padding: 3px 8px; border-radius: 99px; letter-spacing: .04em; }
 	.bol-cierre { margin-top: 22px; padding: 30px 40px 34px; background: var(--navy); color: #F0F0E8; font-size: 15.5px; line-height: 1.7; }
 	.bol-cierre p { margin: 0 0 12px; }
 	.bol-cierre .firma b { color: var(--oro); }

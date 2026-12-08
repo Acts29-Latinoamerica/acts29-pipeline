@@ -416,7 +416,7 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
   - Evaluaciones presenciales del año, con evaluados y recomendados.
   - **Nuevas iglesias miembro**: las plantaciones que entran y las establecidas.
   - **Actividades** por mes, por tipo y por región, con cantidad de fotos.
-  - **Presupuesto** asignado y gastado por región.
+  - ~~Presupuesto asignado y gastado por región~~: sacado el 8 dic 2026. El presupuesto no va en ningún reporte, ni interno ni público; se ve solo en Gestión › Presupuesto.
 - **Descarga en PDF en español o en inglés.** En inglés se traducen las etapas, los tipos de actividad, las regiones, las fechas y el formato de los montos, para la red global.
 - Mientras no haya historial, el pipeline de años anteriores muestra el estado actual. Desde que la app esté en uso, se guarda el cierre de cada año.
 - **Formato boletín (3 dic 2026):** el reporte es una página con diseño de la marca, pensada para sustentadores y partners (componente `Boletin.svelte`, datos de la función `reporte_datos`). Secciones:
@@ -426,8 +426,7 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
   4. Evaluaciones presenciales.
   5. Iglesias y plantaciones: las que llegaron a las 3 autos, las nuevas iglesias miembro y las plantaciones en Cohort 2 con su avance en las autos.
   6. Actividades, con foto de portada y descripción.
-  7. Presupuesto: solo para el equipo.
-  8. Cierre.
+  7. Cierre. (La sección «Presupuesto», que veía solo el equipo, se sacó el 8 dic 2026.)
 - Los textos se arman solos con los datos, en la voz de `marca/guia-de-voz.md`. La carta de apertura y el cierre de cada año se pueden reemplazar con «Escribir carta del año», en español y en inglés.
 - Se descarga con «Imprimir o guardar PDF», que deja solo el boletín. Las fotos se ven en la app publicada, que es la que tiene acceso al Drive.
 

@@ -15,6 +15,8 @@ export async function load({ locals, parent, url }) {
 		caps.admin ? db.from('public_links').select('id, token, label, active, created_at').eq('active', true).order('created_at', { ascending: false }) : Promise.resolve({ data: [] })
 	]);
 	if (error) throw new Error(error.message);
+	// el presupuesto no va en ningún reporte (8 dic 2026): ni siquiera se manda a la pantalla
+	if (d) { delete d.presupuesto; delete d.gastos; }
 	return {
 		anio, hoy,
 		anios: Array.from({ length: hoy - 2018 + 1 }, (_, i) => hoy - i),
