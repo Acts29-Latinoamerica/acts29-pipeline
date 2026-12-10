@@ -116,5 +116,30 @@ export function tituloDe(tipo, lugar, pais) {
 /** Nombre de carpeta nueva, con el mismo formato del Drive: «MM - País Ciudad Tipo». @param {{ start_date: string, country: string, city: string, type: string }} a */
 export function nombreCarpeta(a) {
 	const mm = a.start_date.slice(5, 7);
-	return `${mm} - ${a.country} ${a.city} ${TIPO_ACT[a.type] ?? ''}`.replace(/\s+/g, ' ').trim();
+	const ciudad = a.city && n(a.city) !== n(a.country) ? a.city.trim() : '';
+	return `${mm} - ${a.country} ${ciudad} ${TIPO_ACT[a.type] ?? ''}`.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Elige una carpeta existente del año (o del mes) que corresponda al evento para no duplicar en Drive.
+ * @param {{ id: string, name: string, mes?: number | null }[]} carpetas
+ * @param {{ anio: number, mes: number, pais: string, tipo: string, nombre: string, usadas?: Set<string> }} o
+ * @returns {string | null}
+ */
+export function elegirCarpetaExistente(carpetas, { anio, mes, pais, tipo, nombre, usadas = new Set() }) {
+	const buscado = nombre.trim().toLowerCase();
+	const exacta = carpetas.find((c) => c.name.trim().toLowerCase() === buscado);
+	if (exacta) return exacta.id;
+	const candidatas = carpetas
+		.map((c) => {
+			const p = leerCarpeta(c.name, anio);
+			return { id: c.id, mes: p.mes ?? c.mes ?? null, pais: p.pais, tipos: p.tipos, soloMes: p.soloMes };
+		})
+		.filter((c) => !c.soloMes && c.mes === mes && c.pais === pais);
+	const libreMismoTipo = candidatas.find((c) => !usadas.has(c.id) && c.tipos.includes(tipo));
+	if (libreMismoTipo) return libreMismoTipo.id;
+	const libre = candidatas.find((c) => !usadas.has(c.id));
+	if (libre) return libre.id;
+	const mismoTipo = candidatas.find((c) => c.tipos.includes(tipo));
+	return mismoTipo ? mismoTipo.id : null;
 }

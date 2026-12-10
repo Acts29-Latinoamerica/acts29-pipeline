@@ -117,17 +117,22 @@ export async function listarVarios(carpetas) {
 export const esCarpeta =(/** @type {{ mimeType: string }} */ f) => f.mimeType === CARPETA;
 export const esMedio = (/** @type {{ mimeType: string }} */ f) => /^(image|video)\//.test(f.mimeType);
 
-/** Busca una carpeta por nombre dentro de otra, o la crea. @param {string} padre @param {string} nombre */
-export async function carpeta(padre, nombre) {
-	const hijos = await listar(padre);
-	const ya = hijos.find((h) => esCarpeta(h) && h.name.trim().toLowerCase() === nombre.trim().toLowerCase());
-	if (ya) return ya.id;
+/** Crea una carpeta dentro de otra. @param {string} padre @param {string} nombre */
+export async function crearCarpeta(padre, nombre) {
 	const r = await fetch(`${API}/files?supportsAllDrives=true&fields=id`, {
 		method: 'POST', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
 		body: JSON.stringify({ name: nombre, mimeType: CARPETA, parents: [padre] })
 	});
 	await revisar(r, 'crear la carpeta');
 	return /** @type {string} */ ((await r.json()).id);
+}
+
+/** Busca una carpeta por nombre dentro de otra, o la crea. @param {string} padre @param {string} nombre */
+export async function carpeta(padre, nombre) {
+	const hijos = await listar(padre);
+	const ya = hijos.find((h) => esCarpeta(h) && h.name.trim().toLowerCase() === nombre.trim().toLowerCase());
+	if (ya) return ya.id;
+	return crearCarpeta(padre, nombre);
 }
 
 /**

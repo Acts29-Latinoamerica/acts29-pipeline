@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
 import { COUNTRY_REGION } from '#lib/catalog.js';
-import { TIPO_ACT, nombreCarpeta } from '#lib/actividades.js';
-import { driveConfigurado, carpetaEventos, carpeta, linkCarpeta } from '#lib/server/drive.js';
+import { TIPO_ACT, nombreCarpeta, leerCarpeta, elegirCarpetaExistente } from '#lib/actividades.js';
+import { driveConfigurado, carpetaEventos, carpeta, crearCarpeta, listar, esCarpeta, linkCarpeta } from '#lib/server/drive.js';
 import { mediosDe } from '#lib/server/importar-drive.js';
 import { tr } from '#lib/i18n/core.js';
 
@@ -76,12 +76,25 @@ export const actions = {
 		}
 		const r = await locals.supabase.from('activities').insert({ ...d, created_by: locals.user?.id }).select('id').single();
 		if (r.error) return fail(400, { error: r.error.message });
-		// §9b: carpeta nueva en el Drive con el mismo formato («Año / MM - País Ciudad Tipo»)
+		// §9b: busca una carpeta del mismo mes y país en el Drive antes de crear una nueva
 		let aviso = '';
 		if (driveConfigurado()) {
 			try {
-				const anio = await carpeta(/** @type {string} */ (carpetaEventos()), d.start_date.slice(0, 4));
-				const cid = await carpeta(anio, nombreCarpeta({ start_date: d.start_date, country, city: /** @type {string} */ (d.city), type }));
+				const anioNum = Number(d.start_date.slice(0, 4));
+				const mes = Number(d.start_date.slice(5, 7));
+				const anioId = await carpeta(/** @type {string} */ (carpetaEventos()), String(anioNum));
+				const hijosAnio = (await listar(anioId)).filter(esCarpeta);
+				const carpetasMes = hijosAnio.filter((h) => {
+					const p = leerCarpeta(h.name, anioNum);
+					return p.soloMes && p.mes === mes;
+				});
+				const subsMes = (await Promise.all(carpetasMes.map((m) => listar(m.id))))
+					.flat().filter(esCarpeta).map((h) => ({ ...h, mes }));
+				const { data: conCarpeta } = await locals.supabase.from('activities').select('drive_folder_id').not('drive_folder_id', 'is', null);
+				const usadas = new Set((conCarpeta ?? []).map((x) => /** @type {string} */ (x.drive_folder_id)));
+				const nombre = nombreCarpeta({ start_date: d.start_date, country, city: /** @type {string} */ (d.city), type });
+				const cid = elegirCarpetaExistente([...hijosAnio, ...subsMes], { anio: anioNum, mes, pais: country, tipo: type, nombre, usadas })
+					?? await crearCarpeta(anioId, nombre);
 				await locals.supabase.from('activities').update({ drive_folder_id: cid, source: 'app' }).eq('id', r.data.id);
 			} catch (e) { aviso = ' ' + tr(locals.lang, 'No se pudo crear la carpeta en el Drive: {e}', { e: /** @type {Error} */ (e).message }); }
 		} else aviso = ' ' + tr(locals.lang, 'Las fotos se podrán subir cuando esté conectado el Drive.');
