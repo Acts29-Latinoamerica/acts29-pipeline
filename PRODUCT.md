@@ -681,6 +681,8 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 - Requisitos:
   - Instagram de Acts 29 como cuenta profesional, vinculada a la página de Facebook;
   - una página de política de privacidad en la misma web.
+  - una página de **instrucciones para borrar datos**: `https://app.acts29latinos.com/data-deletion/` (11 dic 2026). Es un HTML estático en `app/static/data-deletion/index.html`, en inglés y español, sin JavaScript ni ingreso, para que el robot de Meta la lea igual que una persona. `robots.txt` deja pasar al robot de Meta solo a las páginas públicas (privacidad, términos y borrado); al resto sigue cerrado. `/borrar-datos` queda como versión dentro de la app;
+  - el ícono de la app de Meta: `app/static/marca/icono-app-1024.png` (1024 × 1024, PNG).
 - YouTube se activa en el mismo paso.
 
 **Paso 6 · Android.**
