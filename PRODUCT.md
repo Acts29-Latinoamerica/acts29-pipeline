@@ -265,6 +265,8 @@ Es para los **pastores de iglesias que ya son miembros de pacto**, tanto plantac
   - Las dudas se canalizan por los mensajes de la app.
   - Llevan una versión en inglés.
 - **Recordatorios automáticos:** salen solos cuando un paso del plantador está por vencer o ya venció.
+  - Salen en el idioma que el plantador eligió en *Mi cuenta* (español o inglés); si nunca entró a la app, en español. La próxima acción va tal como la cargó el equipo.
+  - El reporte semanal «Trabados y vencidos» sale en el idioma que se elige en *Gestión › Recordatorios › Idioma del reporte* (español por defecto).
 - WhatsApp queda **fuera** (pide WhatsApp Business API, que tiene costo y necesita aprobación de Meta).
 
 ## 9. Evaluaciones presenciales (*in-person assessments*)
@@ -285,6 +287,7 @@ Es para los **pastores de iglesias que ya son miembros de pacto**, tanto plantac
     - Después, una página por aplicante: resumen, lo más relevante de sus formularios, fortalezas, áreas de crecimiento y preguntas para la evaluación presencial.
     - Lleva la marca Acts 29, numeración de páginas y la leyenda «confidencial».
     - Se genera en el navegador, sin servicios externos.
+    - **En español o en inglés:** se elige con ES/EN junto al botón (arranca en el idioma de la app). En inglés se traducen los títulos, el programa, el tipo de lugar, los países y las fechas; los resúmenes, fortalezas y preguntas quedan como los cargó el equipo. Cuando va adjunto al email de evaluadores, sale en el idioma del email.
   - **Enviar email tipo:**
     - Se elige la plantilla: invitación a 2 meses, aplicantes a 1 mes, evaluadores a 1 mes, recordatorio semanas antes o reporte a un mes. La app sugiere la que corresponde según el cronograma.
     - Se eligen los destinatarios (aplicantes o evaluadores) y se pueden editar el asunto y el texto. `{nombre}` se reemplaza por el nombre de cada persona.
@@ -602,7 +605,7 @@ La app **no** llama a ninguna IA. Toda la IA corre en OpenBot o Claude Code, con
 
 ## 14. Idiomas
 
-La app está completa en **español e inglés**, y cada usuario elige su idioma.
+La app está completa en **español e inglés**, y cada usuario elige su idioma. El paquete para evaluadores, los recordatorios automáticos, el reporte semanal, los emails tipo y el reporte anual también salen en los dos idiomas (cada uno elige su idioma aparte).
 
 ## 15. Costos e infraestructura
 
@@ -693,11 +696,48 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
 
 ## 18. Pendientes
 
+Al día del 11 dic 2026. Lo resuelto pasó a §19 (historial). Donde dice «Facundo» es algo que solo puede hacer él.
+
+**Alta**
+- [ ] **Copias de seguridad de la base al Drive** (§15): construidas en la rama `respaldo-drive` (copia diaria a las 3:30 de Uruguay, últimas 30 más una por mes, botón «Hacer una copia ahora» en *Gestión › Sincronización* y script para restaurar, en `docs/copias-de-seguridad.md`). Falta: unir el PR, aplicar sus 2 migraciones con el OK de Facundo, crear la carpeta privada en una unidad compartida, compartirla con la cuenta de servicio y cargar `DRIVE_RESPALDOS_ID` en Cloudflare.
+- [ ] **Meta** (17b Paso 5): página propia de instrucciones para borrar datos (`/data-deletion/`) e ícono de la app (`app/static/marca/icono-app-1024.png`), en preparación en la rama `meta-pagina-borrado`. Después, Facundo carga el link y sube el ícono en la app de Meta.
+- [ ] **Página de Facebook** (Facundo): que alguien que administre «Acts29 Latinoamérica» acepte el pedido de acceso del 28 nov 2026; después, «Conectar Facebook» en el programador (detalle en §19, Programador segunda parte).
+- [ ] **Auditoría de la API de YouTube** (Facundo): enviar el pedido (borrador en `AUDITORIA-YOUTUBE.md`). Hasta entonces, los videos que sube la app quedan privados.
+
+**Media**
+- [ ] **Inglés del paquete PDF y de los recordatorios** (§8, §9): hecho en la rama `ingles-paquete-recordatorios`. Falta unir el PR y aplicar la migración `20261211130000_recordatorios_idioma.sql` con el OK de Facundo. Hasta que se aplique, todos los recordatorios salen en español (el reporte ya puede salir en inglés).
+- [ ] Revisar las 4 fichas viejas de Notion que la importación dejó afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
+- [ ] Ubicar las iglesias con dirección exacta: 3 con dirección escrita que el buscador no encuentra y 46 sin dirección. Las completan sus pastores desde «Mi perfil» o el equipo con el buscador.
+- [ ] Actividades sin importar por falta de país: «Phillipe visit» (mar 2023), «2020 Agosto - zoom» y las subcarpetas TXE, NLT 2018, Éxodo y Retiro General. Decidir el país o dejarlas afuera.
+- [ ] Bots: crear las llaves reales de OpenBot y BrokBot en *Gestión › Bots* y configurarlas en cada bot.
+
+**Baja o a futuro**
+- [ ] Portal de Acts 29: plan A con la API cuando Alex la habilite; mientras tanto, plan B (§11), con la lista «pendiente de actualizar en el portal» todavía sin construir.
+- [ ] Salesforce, cuando haya acceso (§11).
+- [ ] Ideas **[a validar]**: registro de quién ve o cambia las fichas sensibles (§16), si Alex tiene «Mi perfil» (§6.2), leer el formulario «Historias de la red» para proponer actividades (§9e) y qué hacer cuando se llene el 1 GB de documentos (§15).
+
+**Hecho en diciembre 2026**
+- **Mapa y celular (30 nov–2 dic):** etiquetas de ciudades que no se pisan, regiones y números más grandes, nombres en Montserrat con halo, el norte se desvanece en el celular y el menú vuelve abajo con las sub-pestañas.
+- **Ficha (1 dic):** Acciones arriba, a todo el ancho y en tres bloques (Seguimiento, Comunicación, Ficha y acceso).
+- **Medios y programador (1–4 dic):** Publicaciones primero; lista por día y calendario semanal; una publicación para varias redes; pestañas como el Pipeline y visor de fotos; diseños subidos por bots; «Pasar a la cola» con fecha; arrastrar una publicación a otro día. Arreglo: el banco de fotos aptas volvía vacío.
+- **Sincronización automática con el Sheet y Notion (2 dic)** y **al instante (4 dic):** avisos de Google Drive para el Sheet y webhook de Notion, con el recuadro «Avisos al instante» en *Gestión › Sincronización*.
+- **Rol «Dirección de la red» (3 dic):** el seguimiento queda solo para el coordinador.
+- **Reporte anual tipo boletín y link público para sustentadores (3 dic, §9d y §9d-bis):** inglés por defecto en el link. Desde el 8 dic, sin la sección de presupuesto, ni en el interno ni en el público.
+- **Evaluaciones (3–4 dic):** unidas a su actividad; «Fecha miembro A29» desde Notion; buscador para sumar aplicantes y evaluadores (los pastores de la red quedan unidos a su ficha); se pueden sumar quienes salieron del pipeline.
+- **Equipo y accesos (4 dic):** en *Gestión*, ver quién tiene acceso, dar acceso (invitación o al instante), quitar roles y borrar invitaciones.
+- **Actividades (4–10 dic):** la línea de tiempo es la vista por defecto, con tarjetas más grandes y legibles en el celular; al registrar una actividad se reutiliza la carpeta del Drive si ya existe.
+- **Proyecto de Claude (11 dic):** CLAUDE.md al día e instrucciones para el coordinador y los hilos; cada cambio llega por PR.
+- **Inglés del paquete para evaluadores y de los recordatorios (11 dic):** ver arriba, en Media.
+
+## 19. Historial de lo resuelto (nov 2026)
+
+Lo que estaba en la lista de pendientes y ya se resolvió, con el detalle de cómo quedó configurado.
+
+
 - [x] Validar las etapas y los pasos internos (4.1).
 - [x] Confirmar qué países entran en cada subregión.
 - [x] Confirmar que todas las etapas lleven «próxima acción + responsable + fecha límite».
 - [x] Definir qué ve el plantador si no es recomendado o si está en pausa.
-- [ ] (Opcional, a futuro) Ver con Alex el acceso a la API del portal. Mientras tanto rige el plan B (sección 11).
 - [x] Traducir el Status viejo de Notion a las etapas nuevas.
 - [x] Decidir si Canadá entra en el mapa (no entra).
 - [x] Definir el tono de las plantillas de email (de «tú», firmadas por Facundo). La reescritura se hace al cargarlas en la app.
@@ -805,7 +845,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - **Remitente:** `avisos@acts29latinos.com`. Las respuestas llegan a americalatina@acts29.com. Los dos se cambian en `RESEND_FROM` y `RESEND_REPLY_TO`.
   - Probado con datos inventados y un Resend falso. En la base, sin el token nadie lee la lista. Hoy, con los datos reales, solo 2 personas tienen una próxima acción a cargo del plantador.
   - Lógica en `app/src/lib/server/recordatorios.js`. Para ajustar los días, cambiar `planificar()`.
-- [x] Resend en marcha (28 nov 2026): dominio verificado, `RESEND_API_KEY` en Cloudflare, la prueba llegó bien y los recordatorios están **prendidos**. Detalle de la configuración: la cuenta de Resend y el dominio `acts29latinos.com` (región São Paulo, solo envío). En Squarespace se cargaron 3 registros: TXT `resend._domainkey`, CNAME `send` y CNAME `rsend`. **No** se cargó el MX de recepción, porque el correo del dominio sigue en Google. Falta (Facundo):
+- [x] Resend en marcha (28 nov 2026): dominio verificado, `RESEND_API_KEY` en Cloudflare, la prueba llegó bien y los recordatorios están **prendidos**. Detalle de la configuración: la cuenta de Resend y el dominio `acts29latinos.com` (región São Paulo, solo envío). En Squarespace se cargaron 3 registros: TXT `resend._domainkey`, CNAME `send` y CNAME `rsend`. **No** se cargó el MX de recepción, porque el correo del dominio sigue en Google. Pasos que se siguieron:
   - crear la cuenta en resend.com con la cuenta de Google de Acts 29;
   - verificar el dominio `acts29latinos.com` con los registros DNS en Squarespace;
   - crear la API key y cargarla en Cloudflare como secreto `RESEND_API_KEY`;
@@ -922,24 +962,22 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
   - **Control:** toda la seguridad está en la base (`bot_herramienta`): comprueba la llave y el nivel, limita a 120 llamadas por minuto y registra cada llamada (el registro se ve en la pantalla).
   - Las fichas de ejemplo quedan afuera.
   - **Probado:** en la base (lectura sin «Solo equipo», escritura bloqueada, llave falsa rechazada, el anónimo no ve las llaves) y de punta a punta contra la app local, con 10 pruebas de MCP y API usando una llave temporal de lectura, «Prueba técnica (se borra)». Quedó **revocada** (comprobado: la API la rechaza con 403).
-  - **Falta:** crear las llaves reales y configurarlas en cada bot. Las herramientas del programador de publicaciones se suman cuando exista (§9e).
+  - **Falta:** crear las llaves reales y configurarlas en cada bot (§18). Las herramientas del programador ya se sumaron (ver arriba).
 - [x] Arreglo (28 nov 2026): los botones de copiar (llave y configuración de bots, emails tipo, colores de marca) tienen un método de respaldo cuando el navegador bloquea el portapapeles. En Bots, la llave y la configuración quedan además en cuadros que se seleccionan al tocarlos.
 - [x] App en español e inglés (28 nov 2026, §14):
   - **Cómo se elige:** cada persona elige su idioma en *Mi cuenta › Idioma de la app*. Antes de elegir, arranca en español si el navegador está en español o si la persona se conecta desde América Latina (o España); en inglés si el navegador está en inglés o se conecta desde fuera de la región; y si no se sabe, en español. La pantalla de ingreso tiene el botón «View in English / Ver en español».
   - **Qué se traduce:** todas las pantallas, la ficha, el asistente, los avisos y los mensajes de error; también las fechas, los montos, las etapas, las regiones y los países.
   - **Qué queda como se cargó:** los datos (nombres, notas, próximas acciones, títulos de actividades), las muestras de tipografía de Medios y los emails internos al coordinador. Los emails tipo y el reporte anual siguen eligiendo su idioma aparte, en cada envío o descarga.
-  - **Falta:** el PDF del paquete para evaluadores sale solo en español; los recordatorios automáticos al equipo, también.
+  - El paquete para evaluadores y los recordatorios automáticos se sumaron en inglés el 11 dic 2026 (ver §18).
   - **Cómo funciona:** el texto en español es la llave y las traducciones están en `app/src/lib/i18n/en/` (un archivo por área, unas 1.550). Si falta una traducción, se ve el español.
 - [x] App instalable (28 nov 2026, 17b Paso 6):
   - Se instala desde Chrome o Android con «Instalar la app» (menú de la cuenta) o «Agregar a la pantalla de inicio»; en iPhone, desde Safari › Compartir › «Agregar a inicio».
   - Tiene ícono propio (el logo dorado sobre azul) y se abre a pantalla completa.
   - En el teléfono solo se guardan los archivos de la app (código, estilos, logos), nunca páginas ni datos de personas. Sin conexión muestra un aviso «Sin conexión» en lugar del error del navegador.
 - [x] Política de privacidad pública (28 nov 2026, 17b Paso 5) en `/privacidad`, en español e inglés, enlazada desde la pantalla de ingreso. Cubre: quién usa la app, qué datos guarda, para qué, redes sociales (solo cuentas oficiales de la red), servicios de Google (con la mención de uso limitado que pide Google), dónde se guarda, cuánto tiempo, derechos y cómo pedir el borrado (americalatina@acts29.com, respuesta en 30 días) y seguridad. Es la dirección que se carga en Meta y en Google.
-- [ ] Revisar las 4 fichas viejas de Notion que la importación había dejado afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
-- [ ] Ubicar las iglesias con dirección exacta. Todas aparecen en el mapa por su ciudad; 3 ya tienen dirección exacta. Faltan 3 con dirección escrita que el buscador no encuentra exacta y 46 sin dirección: las completan sus pastores desde «Mi perfil» cuando entren, o el equipo con el buscador.
 - [x] Decidir la dirección web: un subdominio de `acts29latinos.com`, por ejemplo `app.acts29latinos.com` (27 nov 2026). El dominio se administra en Squarespace y la web actual también está ahí.
 - [x] Subdominio configurado (27 nov 2026): la app está en https://app.acts29latinos.com, con certificado, ingreso con Google y buscador de direcciones probados. La dirección `pages.dev` sigue andando.
-- [ ] Pedir a Meta el permiso para publicar (Instagram y Facebook), en paralelo con los pasos 1 y 2.
+- [x] Pedir a Meta el permiso para publicar (Instagram y Facebook). Instagram quedó conectado el 28 nov 2026; lo que falta está en §18 (Meta y página de Facebook).
   - [x] App de Meta «Pipeline A29» creada (28 nov 2026) desde el Facebook de Facundo, en modo desarrollo. Contacto: americalatina@acts29.com. Dominio acts29latinos.com, política de privacidad cargada y categoría «Comunidad y gobierno». Uso: «Administrar mensajes y contenido en Instagram», con `instagram_business_basic` e `instagram_business_content_publish` (ingreso con Instagram, sin página de Facebook). No está conectada a ningún portfolio comercial.
   - El Instagram acts29.latinoamerica es cuenta de empresa. Como la app solo publica en cuentas propias, en modo desarrollo debería alcanzar sin la revisión de Meta; se confirma al conectar la cuenta.
   - **Falta:** subir el ícono (`app/static/marca/icono-app-1024.png`); una página propia de instrucciones de borrado (Meta no aceptó `/privacidad` en ese campo); conectar la cuenta de Instagram cuando exista el programador; acceso a la página de Facebook «Acts29 Latinoamérica» (hoy la administra otra persona; Facundo no tiene acceso).

@@ -1,8 +1,13 @@
 // §8 recordatorios automáticos y §10 reporte semanal «Trabados y vencidos».
 // La corrida diaria la dispara el reloj de Supabase (/api/recordatorios/diario) y también se puede
 // probar a mano desde Gestión › Recordatorios. Los emails salen por Resend (API HTTP, sin librerías).
-import { alertasDe, TIPOS } from '#lib/alertas.js';
+// Idioma: el recordatorio sale en el idioma que el plantador eligió en Mi cuenta (language) y,
+// si nunca entró a la app, en español. El reporte, en el idioma elegido en Recordatorios (reporte_idioma).
+import { alertasDe, TIPOS, textoAlerta } from '#lib/alertas.js';
 import { RG, ST, ASS_STEPS, OWNER } from '#lib/catalog.js';
+import { tr, locale, langDe } from '#lib/i18n/core.js';
+
+/** @typedef {import('#lib/i18n/core.js').Lang} Lang */
 
 /** Reglas de los recordatorios al plantador (solo cuando la próxima acción le toca a él). */
 export const REGLAS = {
@@ -13,7 +18,8 @@ export const REGLAS = {
 
 const D = (/** @type {string} */ s) => new Date(s + 'T12:00:00Z');
 const dif = (/** @type {string} */ a, /** @type {string} */ b) => Math.round((D(a).getTime() - D(b).getTime()) / 864e5);
-const fLarga = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+/** Fecha larga en el idioma del email: «jueves 11 de diciembre» o «Thursday, December 11». @param {Lang} lang @param {Date} d */
+const fLarga = (lang, d) => new Intl.DateTimeFormat(locale(lang), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(d);
 const esc = (/** @type {string} */ s) => String(s ?? '').replace(/[&<>"]/g, (c) => /** @type {any} */ ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const primer = (/** @type {string} */ n) => String(n ?? '').replace(/^(pr|pastor|pra|rev)\.?\s+/i, '').trim().split(/\s+/)[0] ?? '';
 
@@ -38,70 +44,112 @@ export function planificar(estado, hoy) {
 	return out;
 }
 
+/** Textos del recordatorio al plantador, de «tú» según la guía de voz. */
+const TXT = {
+	es: {
+		asuntoHoy: 'Tu próximo paso vence hoy · Acts 29',
+		asuntoFecha: (/** @type {string} */ f) => `Tu próximo paso vence el ${f} · Acts 29`,
+		asunto: 'Tu próximo paso en el proceso de Acts 29',
+		introHoy: 'Te recuerdo que hoy vence tu próximo paso en el proceso de Acts 29:',
+		introFecha: (/** @type {string} */ f) => `Te recuerdo que el ${f} vence tu próximo paso en el proceso de Acts 29:`,
+		vencido: (/** @type {string} */ f) => `Te escribo porque el ${f} venció tu próximo paso en el proceso de Acts 29:`,
+		vencido2: 'Te vuelvo a escribir por tu próximo paso en el proceso de Acts 29, que todavía figura pendiente:',
+		cierreAntes: 'Si ya lo hiciste, ¡gracias! Puedes ignorar este mensaje.',
+		cierre: 'Sabemos que plantar trae muchas cosas a la vez. Si algo te está trabando o necesitas más tiempo, respóndeme este email o escríbeme desde la app y lo vemos juntos. Si ya lo hiciste, avísame así lo actualizo.',
+		hola: 'Hola',
+		ver: 'Puedes ver tu proceso y escribirme aquí:',
+		boton: 'Ver mi proceso',
+		abrazo: 'Un abrazo,',
+		cargo: 'Coordinador de Evaluaciones · Acts 29 América Latina'
+	},
+	en: {
+		asuntoHoy: 'Your next step is due today · Acts 29',
+		asuntoFecha: (/** @type {string} */ f) => `Your next step is due on ${f} · Acts 29`,
+		asunto: 'Your next step in the Acts 29 process',
+		introHoy: 'Just a reminder that your next step in the Acts 29 process is due today:',
+		introFecha: (/** @type {string} */ f) => `Just a reminder that your next step in the Acts 29 process is due on ${f}:`,
+		vencido: (/** @type {string} */ f) => `I’m writing because your next step in the Acts 29 process was due on ${f}:`,
+		vencido2: 'I’m writing again about your next step in the Acts 29 process, which still shows as pending:',
+		cierreAntes: 'If you’ve already done it, thank you! You can ignore this message.',
+		cierre: 'We know church planting brings a lot at once. If something is holding you back or you need more time, reply to this email or message me from the app and we’ll work it out together. If you’ve already done it, let me know so I can update it.',
+		hola: 'Hi',
+		ver: 'You can see your process and message me here:',
+		boton: 'See my process',
+		abrazo: 'Blessings,',
+		cargo: 'Assessment Coordinator · Acts 29 Latin America'
+	}
+};
+
 /**
- * Texto del recordatorio al plantador (de «tú», según la guía de voz).
- * @param {{ p: any, kind: string, dias: number }} r @param {string} app dirección de la app
+ * Texto del recordatorio al plantador, en su idioma (p.language) o en español.
+ * La próxima acción va como la cargó el equipo.
+ * @param {{ p: any, kind: string, dias: number }} r @param {string} app dirección de la app @param {Lang} [forzar] idioma a usar en lugar del del plantador
  */
-export function emailRecordatorio(r, app) {
+export function emailRecordatorio(r, app, forzar) {
 	const { p, kind, dias } = r;
+	const lang = forzar ?? langDe(p.language);
+	const x = TXT[lang];
 	const n = primer(p.first_name);
-	const fecha = fLarga.format(D(p.due_date));
-	const asunto = kind === 'antes' ? (dias === 0 ? 'Tu próximo paso vence hoy · Acts 29' : `Tu próximo paso vence el ${fecha} · Acts 29`) : 'Tu próximo paso en el proceso de Acts 29';
-	const intro = kind === 'antes'
-		? (dias === 0 ? 'Te recuerdo que hoy vence tu próximo paso en el proceso de Acts 29:' : `Te recuerdo que el ${fecha} vence tu próximo paso en el proceso de Acts 29:`)
-		: kind === 'vencido'
-			? `Te escribo porque el ${fecha} venció tu próximo paso en el proceso de Acts 29:`
-			: 'Te vuelvo a escribir por tu próximo paso en el proceso de Acts 29, que todavía figura pendiente:';
-	const cierre = kind === 'antes'
-		? 'Si ya lo hiciste, ¡gracias! Puedes ignorar este mensaje.'
-		: 'Sabemos que plantar trae muchas cosas a la vez. Si algo te está trabando o necesitas más tiempo, respóndeme este email o escríbeme desde la app y lo vemos juntos. Si ya lo hiciste, avísame así lo actualizo.';
-	const texto = `Hola, ${n}:\n\n${intro}\n\n«${p.next_action}»\n\n${cierre}\n\nPuedes ver tu proceso y escribirme aquí: ${app}/plantador\n\nUn abrazo,\nFacundo Luzardo\nCoordinador de Evaluaciones · Acts 29 América Latina`;
-	const html = marco(`<p>Hola, ${esc(n)}:</p><p>${esc(intro)}</p>
+	const fecha = fLarga(lang, D(p.due_date));
+	const asunto = kind === 'antes' ? (dias === 0 ? x.asuntoHoy : x.asuntoFecha(fecha)) : x.asunto;
+	const intro = kind === 'antes' ? (dias === 0 ? x.introHoy : x.introFecha(fecha)) : kind === 'vencido' ? x.vencido(fecha) : x.vencido2;
+	const cierre = kind === 'antes' ? x.cierreAntes : x.cierre;
+	const [ab, cie] = lang === 'en' ? ['“', '”'] : ['«', '»'];
+	const texto = `${x.hola}, ${n}:\n\n${intro}\n\n${ab}${p.next_action}${cie}\n\n${cierre}\n\n${x.ver} ${app}/plantador\n\n${x.abrazo}\nFacundo Luzardo\n${x.cargo}`;
+	const html = marco(`<p>${x.hola}, ${esc(n)}:</p><p>${esc(intro)}</p>
 		<p style="margin:18px 0;padding:14px 16px;border-left:3px solid #BD9555;background:#F6F3EA;font-weight:700;color:#00263B">${esc(p.next_action)}</p>
 		<p>${esc(cierre)}</p>
-		<p><a href="${app}/plantador" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#BD9555;color:#00263B;font-weight:700;text-decoration:none">Ver mi proceso</a></p>
-		<p style="margin-top:22px">Un abrazo,<br>Facundo Luzardo<br><span style="color:#5a6b75">Coordinador de Evaluaciones · Acts 29 América Latina</span></p>`);
-	return { asunto, texto, html };
+		<p><a href="${app}/plantador" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#BD9555;color:#00263B;font-weight:700;text-decoration:none">${x.boton}</a></p>
+		<p style="margin-top:22px">${x.abrazo}<br>Facundo Luzardo<br><span style="color:#5a6b75">${x.cargo}</span></p>`, lang);
+	return { asunto, texto, html, lang };
 }
 
 /**
  * Reporte semanal para el equipo: quién está frenado, hace cuánto y a quién le toca.
- * @param {any} estado @param {string} hoy @param {string} app
+ * Los nombres y las próximas acciones van como se cargaron; el resto, en el idioma pedido.
+ * @param {any} estado @param {string} hoy @param {string} app @param {Lang} [lang]
  */
-export function emailReporte(estado, hoy, app) {
+export function emailReporte(estado, hoy, app, lang = 'es') {
+	/** @param {string} es @param {Record<string, string | number>} [vars] */
+	const T = (es, vars) => tr(lang, es, vars);
 	const fecha = D(hoy);
-	/** @type {{ p: any, a: { tipo: string, texto: string }[] }[]} */
+	/** @type {{ p: any, a: import('#lib/alertas.js').Alerta[] }[]} */
 	const filas = (estado.personas ?? [])
 		.filter((/** @type {any} */ p) => !p.is_example)
 		.map((/** @type {any} */ p) => ({ p, a: alertasDe(p, fecha) }))
 		.filter((/** @type {any} */ x) => x.a.length)
 		.sort((/** @type {any} */ x, /** @type {any} */ y) => y.a.length - x.a.length || x.p.region_id.localeCompare(y.p.region_id));
-	const quien = (/** @type {any} */ p) => OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)]?.t.replace('Te toca a ti', 'Le toca al coordinador') ?? 'Sin responsable';
-	const etapa = (/** @type {any} */ p) => `${ST[p.stage]?.name ?? ''}${p.stage === 'ass' && p.assessment_step ? ` · ${ASS_STEPS[p.assessment_step - 1]}` : ''}`;
-	const cuenta = Object.fromEntries(Object.keys(TIPOS).map((t) => [t, filas.filter((x) => x.a.some((/** @type {any} */ a) => a.tipo === t)).length]));
+	const quien = (/** @type {any} */ p) => { const o = OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)]?.t; return T(o === 'Te toca a ti' ? 'Le toca al coordinador' : o ?? 'Sin responsable'); };
+	const etapa = (/** @type {any} */ p) => `${T(ST[p.stage]?.name ?? '')}${p.stage === 'ass' && p.assessment_step ? ` · ${T(ASS_STEPS[p.assessment_step - 1])}` : ''}`;
+	const region = (/** @type {any} */ p) => T(RG[p.region_id]?.name ?? '');
+	const alerta = (/** @type {import('#lib/alertas.js').Alerta} */ x) => `${T(TIPOS[x.tipo])}: ${textoAlerta(x, T)}`;
+	const cuenta = Object.fromEntries(Object.keys(TIPOS).map((t) => [t, filas.filter((x) => x.a.some((a) => a.tipo === t)).length]));
 	const activos = (estado.personas ?? []).filter((/** @type {any} */ p) => !p.is_example).length;
-	const asunto = `Trabados y vencidos · semana del ${new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(fecha)}`;
-	const resumen = `${filas.length} de ${activos} personas activas tienen alguna alerta: ${cuenta.vencida} con la próxima acción vencida, ${cuenta.etapa} trabadas en su etapa, ${cuenta.contacto} sin contacto reciente y ${cuenta.pipeline} con más de 18 meses en el pipeline.`;
-	const texto = `Reporte semanal · Trabados y vencidos\n\n${resumen}\n\n` + filas.map(({ p, a }) =>
-		`• ${p.first_name} ${p.last_name} (${RG[p.region_id]?.name ?? ''} · ${etapa(p)}) — ${quien(p)}\n  ${a.map((/** @type {any} */ x) => `${TIPOS[/** @type {keyof typeof TIPOS} */ (x.tipo)]}: ${x.texto}`).join('\n  ')}${p.next_action ? `\n  Próxima acción: ${p.next_action}` : ''}`).join('\n\n')
-		+ `\n\nVer en la app: ${app}/personas`;
-	const html = marco(`<h1 style="font-family:Arial Narrow,Arial,sans-serif;font-size:26px;letter-spacing:.02em;text-transform:uppercase;color:#00263B;margin:0 0 8px">Trabados y vencidos</h1>
+	const dia = new Intl.DateTimeFormat(locale(lang), { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(fecha);
+	const asunto = T('Trabados y vencidos · semana del {fecha}', { fecha: dia });
+	const resumen = T('{n} de {total} personas activas tienen alguna alerta: {vencida} con la próxima acción vencida, {etapa} trabadas en su etapa, {contacto} sin contacto reciente y {pipeline} con más de 18 meses en el pipeline.',
+		{ n: filas.length, total: activos, vencida: cuenta.vencida, etapa: cuenta.etapa, contacto: cuenta.contacto, pipeline: cuenta.pipeline });
+	const prox = T('Próxima acción');
+	const texto = `${T('Reporte semanal · Trabados y vencidos')}\n\n${resumen}\n\n` + filas.map(({ p, a }) =>
+		`• ${p.first_name} ${p.last_name} (${region(p)} · ${etapa(p)}) — ${quien(p)}\n  ${a.map(alerta).join('\n  ')}${p.next_action ? `\n  ${prox}: ${p.next_action}` : ''}`).join('\n\n')
+		+ `\n\n${T('Ver en la app:')} ${app}/personas`;
+	const html = marco(`<h1 style="font-family:Arial Narrow,Arial,sans-serif;font-size:26px;letter-spacing:.02em;text-transform:uppercase;color:#00263B;margin:0 0 8px">${esc(T('Trabados y vencidos'))}</h1>
 		<p style="color:#5a6b75;margin:0 0 18px">${esc(resumen)}</p>
 		${filas.length ? `<table role="presentation" style="width:100%;border-collapse:collapse;font-size:14px">${filas.map(({ p, a }) => `<tr><td style="padding:12px 0;border-top:1px solid #e4dfd2">
-			<b style="color:#00263B">${esc(p.first_name)} ${esc(p.last_name)}</b> <span style="color:#5a6b75">· ${esc(RG[p.region_id]?.name ?? '')} · ${esc(etapa(p))}</span><br>
+			<b style="color:#00263B">${esc(p.first_name)} ${esc(p.last_name)}</b> <span style="color:#5a6b75">· ${esc(region(p))} · ${esc(etapa(p))}</span><br>
 			<span style="display:inline-block;margin:4px 0;padding:2px 8px;border-radius:999px;background:#F6F3EA;color:#7a5c2a;font-size:12px;font-weight:700">${esc(quien(p))}</span><br>
-			${a.map((/** @type {any} */ x) => `<span style="color:#b4483b;font-weight:700">${esc(TIPOS[/** @type {keyof typeof TIPOS} */ (x.tipo)])}:</span> ${esc(x.texto)}`).join('<br>')}
-			${p.next_action ? `<br><span style="color:#5a6b75">Próxima acción: ${esc(p.next_action)}</span>` : ''}</td></tr>`).join('')}</table>` : '<p>Nadie trabado esta semana. 🌱</p>'}
-		<p style="margin-top:20px"><a href="${app}/personas" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#BD9555;color:#00263B;font-weight:700;text-decoration:none">Abrir Personas</a></p>
-		<p style="color:#8a969d;font-size:12px">Uso interno del equipo de Acts 29 América Latina. Lo manda la app cada lunes.</p>`);
+			${a.map((x) => `<span style="color:#b4483b;font-weight:700">${esc(T(TIPOS[x.tipo]))}:</span> ${esc(textoAlerta(x, T))}`).join('<br>')}
+			${p.next_action ? `<br><span style="color:#5a6b75">${esc(prox)}: ${esc(p.next_action)}</span>` : ''}</td></tr>`).join('')}</table>` : `<p>${esc(T('Nadie trabado esta semana.'))} 🌱</p>`}
+		<p style="margin-top:20px"><a href="${app}/personas" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#BD9555;color:#00263B;font-weight:700;text-decoration:none">${esc(T('Abrir Personas'))}</a></p>
+		<p style="color:#8a969d;font-size:12px">${esc(T('Uso interno del equipo de Acts 29 América Latina. Lo manda la app cada lunes.'))}</p>`, lang);
 	return { asunto, texto, html, n: filas.length };
 }
 
-/** Envoltura con la marca, legible en cualquier cliente de correo. @param {string} cuerpo */
-function marco(cuerpo) {
-	return `<!doctype html><html><body style="margin:0;background:#F0F0E8;padding:24px 12px;font-family:Montserrat,Arial,sans-serif;color:#333;line-height:1.55">
+/** Envoltura con la marca, legible en cualquier cliente de correo. @param {string} cuerpo @param {Lang} [lang] */
+function marco(cuerpo, lang = 'es') {
+	return `<!doctype html><html lang="${lang}"><body style="margin:0;background:#F0F0E8;padding:24px 12px;font-family:Montserrat,Arial,sans-serif;color:#333;line-height:1.55">
 	<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e4dfd2">
-	<div style="background:#00263B;padding:16px 22px;color:#BD9555;font-weight:800;letter-spacing:.12em;font-size:13px">ACTS 29 · AMÉRICA LATINA</div>
+	<div style="background:#00263B;padding:16px 22px;color:#BD9555;font-weight:800;letter-spacing:.12em;font-size:13px">${lang === 'en' ? 'ACTS 29 · LATIN AMERICA' : 'ACTS 29 · AMÉRICA LATINA'}</div>
 	<div style="padding:22px">${cuerpo}</div></div></body></html>`;
 }
 
@@ -133,6 +181,9 @@ export async function correr(db, o) {
 /** El reporte semanal va solo a quien coordina (decisión de Facundo, 30 nov 2026), no a todos los administradores. */
 export const REPORTE_PARA_DEFECTO = ['americalatina@acts29.com'];
 
+/** Idioma del reporte semanal (Gestión › Recordatorios); por defecto, español. @param {any} estado @returns {Lang} */
+export const idiomaReporte = (estado) => langDe(estado?.ajustes?.reporte_idioma);
+
 /** @param {any} estado @returns {string[]} */
 export function destinatariosReporte(estado) {
 	const para = /** @type {unknown} */ (estado?.ajustes?.reporte_para);
@@ -153,7 +204,7 @@ async function correrCon(db, o) {
 	const esLunes = D(hoy).getUTCDay() === 1;
 	const tocaReporte = o.forzarReporte || (esLunes && ajustes.reporte !== false && !estado.reporte_hecho);
 	const resumen = { hoy, activos: !!ajustes.activos, reporteActivo: ajustes.reporte !== false, recordatorios: plan.length, enviados: 0, errores: /** @type {string[]} */ ([]), reporte: /** @type {null | { a: number, personas: number }} */ (null),
-		plan: plan.map((r) => ({ id: r.p.id, nombre: `${r.p.first_name} ${r.p.last_name}`, kind: r.kind, due: r.p.due_date, accion: r.p.next_action })) };
+		plan: plan.map((r) => ({ id: r.p.id, nombre: `${r.p.first_name} ${r.p.last_name}`, kind: r.kind, due: r.p.due_date, accion: r.p.next_action, lang: langDe(r.p.language) })) };
 	if (o.ensayo) return resumen;
 	if (!o.clave) { resumen.errores.push('Falta configurar Resend (RESEND_API_KEY).'); return resumen; }
 
@@ -175,7 +226,7 @@ async function correrCon(db, o) {
 		}
 	}
 	if (tocaReporte) {
-		const e = emailReporte(estado, hoy, o.app);
+		const e = emailReporte(estado, hoy, o.app, idiomaReporte(estado));
 		const to = destinatariosReporte(estado);
 		try {
 			const id = await enviarResend({ clave: o.clave, from: o.from, replyTo: o.replyTo, to, ...e });

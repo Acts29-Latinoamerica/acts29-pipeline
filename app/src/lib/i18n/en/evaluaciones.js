@@ -308,5 +308,24 @@ export default {
 	'Otra necesidad': 'Another need',
 	'Ver resumen': 'See summary',
 	'Empezar de nuevo': 'Start over',
-	'Creando la evaluación…': 'Creating the assessment…'
+	'Creando la evaluación…': 'Creating the assessment…',
+	// paquete para evaluadores (PDF) en inglés
+	'Datos generales': 'General information',
+	'Fechas: {f}': 'Dates: {f}',
+	'Lugar: {l}': 'Venue: {l}',
+	'Aplicantes: {a} · Evaluadores: {e}': 'Applicants: {a} · Assessors: {e}',
+	'por confirmar': 'to be confirmed',
+	'Todavía sin evaluadores.': 'No assessors yet.',
+	'Resumen': 'Summary',
+	'Sin resumen de formularios todavía.': 'No form summary yet.',
+	'Preguntas para la evaluación presencial': 'Questions for the in-person assessment',
+	'esposa: {n}': 'wife: {n}',
+	'Paquete para evaluadores': 'Assessor packet',
+	'Evaluación presencial · {lugar} · {fechas} · generado el {hoy}': 'In-person assessment · {lugar} · {fechas} · generated on {hoy}',
+	'Confidencial · solo evaluadores de Acts 29 América Latina': 'Confidential · Acts 29 Latin America assessors only',
+	'datos de ejemplo': 'example data',
+	'a definir': 'to be decided',
+	'Idioma del paquete': 'Packet language',
+	'Se descargó el paquete para evaluadores en PDF, en inglés.': 'The assessor packet was downloaded as a PDF, in English.',
+	'en inglés': 'in English'
 };
