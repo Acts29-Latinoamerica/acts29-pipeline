@@ -41,6 +41,11 @@ export const variables = defineEnvVars({
 		schema: (v) => optional(v) ?? '11sWaQnFGLHIJ1CXO8Q02HnDNeU05wFjh',
 		description: 'ID de la carpeta de eventos del Drive de Acts 29 (compartida con la cuenta de servicio como editor)'
 	},
+	DRIVE_RESPALDOS_ID: {
+		// carpeta PRIVADA (solo administradores) en una unidad compartida del Drive de Acts 29
+		schema: optional,
+		description: 'ID de la carpeta del Drive donde van las copias de seguridad diarias de la base (compartida con la cuenta de servicio como editor; PRODUCT.md §15)'
+	},
 	RESEND_API_KEY: {
 		schema: optional,
 		description: 'Clave de Resend para los recordatorios automáticos y el reporte semanal (solo servidor, secreto)'

@@ -7,6 +7,8 @@ import { resolverConflicto, accionPendiente } from '#lib/server/sheet/sync.js';
 import { resolverConflictoNotion, accionNotion } from '#lib/server/notion/sync.js';
 import { CAMPO_NOMBRE, mostrar } from '#lib/server/sheet/campos.js';
 import { CAMPO_NOMBRE as CAMPO_NOTION } from '#lib/server/notion/campos.js';
+import { hacerRespaldo } from '#lib/server/respaldo.js';
+import { carpetaRespaldos, linkCarpeta } from '#lib/server/drive.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent }) {
@@ -22,11 +24,14 @@ export async function load({ locals, parent }) {
 		db.from('sync_estado').select('destino, intento_at, ok_at, error, errores_seguidos'),
 		db.from('sync_control').select('corriendo_desde, llamado_at, fallos, fin_at').maybeSingle(),
 		db.from('sync_cola').select('created_at').order('created_at').limit(1),
-		db.from('sync_cola').select('id', { count: 'exact', head: true })
+		db.from('sync_cola').select('id', { count: 'exact', head: true }),
+		db.from('respaldos').select('id, created_at, origen, ok, archivo_nombre, bytes, tablas, filas, error, aviso').order('id', { ascending: false }).limit(5),
+		db.from('respaldos').select('created_at').eq('ok', true).order('id', { ascending: false }).limit(1)
 	]);
 	await requireView(parent, 'sync');
-	/** @type {[{ data: any[] | null }, { data: any[] | null }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { data: any }, { data: any[] | null }, { count: number | null }]} */
-	const [runs, conflicts, pending, links, npending, nlinks, estado, control, primera, cola] = /** @type {any} */ (await datos);
+	/** @type {[{ data: any[] | null }, { data: any[] | null }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { data: any }, { data: any[] | null }, { count: number | null }, { data: any[] | null }, { data: any[] | null }]} */
+	const [runs, conflicts, pending, links, npending, nlinks, estado, control, primera, cola, respaldos, respaldoBien] = /** @type {any} */ (await datos);
+	const carpeta = carpetaRespaldos();
 	const porDestino = new Map((estado.data ?? []).map((e) => [e.destino, e]));
 	return {
 		auto: {
@@ -39,6 +44,12 @@ export async function load({ locals, parent }) {
 		},
 		robot: robot(),
 		notion: notionConectado(),
+		// copias de seguridad de la base al Drive (PRODUCT.md §15)
+		respaldo: {
+			carpeta: carpeta ? linkCarpeta(carpeta) : null,
+			ultimas: respaldos.data ?? [],
+			ultimaBien: respaldoBien.data?.[0] ?? null
+		},
 		// clave de verificación del webhook de Notion (la manda Notion al crear la suscripción;
 		// se pega una sola vez en Notion › Pipeline A29 › Webhooks › Verify). Solo el administrador la ve.
 		claveNotion: /** @type {string | null} */ ((await locals.supabase.rpc('sync_secreto', { p_fuente: 'notion' })).data ?? null),
@@ -101,6 +112,14 @@ export const actions = {
 		if (r.ocupado) return fail(409, { error: tr(locals.lang, 'Ya hay una sincronización en curso (empezó sola por un cambio). Espera unos segundos y recarga la página.') });
 		if (r.errores.length) return fail(400, { error: r.errores.join(' · '), ok: resumen(r, locals.lang) || undefined });
 		return { ok: tr(locals.lang, 'Listo. {resumen}', { resumen: resumen(r, locals.lang) }) };
+	},
+	respaldar: async ({ locals }) => {
+		// la base revisa que sea administrador (con su sesión)
+		const jwt = (await locals.supabase.auth.getSession()).data.session?.access_token;
+		if (!jwt) return fail(401, { error: tr(locals.lang, 'Tu sesión venció. Vuelve a entrar.') });
+		const r = await hacerRespaldo({ supabase: locals.supabase, jwt, origen: 'boton' });
+		if (!r.ok) return fail(400, { error: tr(locals.lang, 'No salió la copia de seguridad: {e}', { e: r.error ?? '' }) });
+		return { ok: tr(locals.lang, 'Listo: copia guardada en el Drive ({nombre}).', { nombre: r.nombre ?? '' }) + (r.aviso ? ` ${r.aviso}` : '') };
 	},
 	resolver: async ({ locals, request }) => {
 		const f = await request.formData();
