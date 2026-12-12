@@ -1,3 +1,15 @@
-# App privada: que no la indexen los buscadores
+# App privada: que no la indexen los buscadores.
+# Excepción: el robot de Meta tiene que poder leer las páginas públicas que se cargan
+# en la app de Meta (privacidad, términos e instrucciones para borrar datos).
+User-agent: facebookexternalhit
+User-agent: Facebot
+User-agent: meta-externalagent
+Allow: /data-deletion/
+Allow: /privacidad
+Allow: /terminos
+Allow: /borrar-datos
+Allow: /marca/
+Disallow: /
+
 User-agent: *
 Disallow: /
