@@ -278,6 +278,34 @@
 			</ul>
 		{/if}
 
+		<h2 class="tit">{t('Copias de seguridad')}</h2>
+		<div class="caja respaldos">
+			<p>{t('Cada día a las 3:30 (hora de Uruguay) la app guarda una copia de toda la base en una carpeta privada del Drive de Acts 29. Quedan las últimas 30 y, de antes, una por mes.')}</p>
+			{#if !data.respaldo.carpeta}
+				<p class="nota">{t('Falta la carpeta: crea una carpeta privada en la unidad compartida, compártela como editor con la cuenta de servicio y carga su ID en Cloudflare como')} <code>DRIVE_RESPALDOS_ID</code>.</p>
+			{:else}
+				<p class="frase {data.respaldo.ultimas[0] && !data.respaldo.ultimas[0].ok ? 'error' : 'aldia'}">
+					<span class="punto" aria-hidden="true"></span>
+					{#if data.respaldo.ultimaBien}{t('Última copia bien: {cuando}', { cuando: hace(data.respaldo.ultimaBien.created_at) })}{:else}{t('Todavía no hay copias.')}{/if}
+				</p>
+				{#if data.respaldo.ultimas[0] && !data.respaldo.ultimas[0].ok}<p class="mal">{t('Último error ({cuando}): {e}', { cuando: hace(data.respaldo.ultimas[0].created_at), e: data.respaldo.ultimas[0].error })}</p>{/if}
+				{#if data.respaldo.ultimas.length}
+					<ul class="avisos">
+						{#each data.respaldo.ultimas as c (c.id)}
+							<li><b class:mal={!c.ok}>{fecha(c.created_at)}</b> · {c.origen === 'boton' ? t('Con el botón') : t('Automática')} ·
+								{#if c.ok}{t('{t} tablas, {f} filas, {kb} KB', { t: c.tablas ?? 0, f: c.filas ?? 0, kb: Math.max(1, Math.round((c.bytes ?? 0) / 1024)) })}{#if c.aviso} · {c.aviso}{/if}{:else}{t('falló')}{/if}</li>
+						{/each}
+					</ul>
+				{/if}
+				<div class="acciones">
+					<form method="POST" action="?/respaldar" use:enhance={enviar('respaldo')}>
+						<button class="btn alt" disabled={!!ocupado}>{ocupado === 'respaldo' ? t('Guardando copia…') : t('Hacer una copia ahora')}</button>
+					</form>
+					<a class="link" href={data.respaldo.carpeta} target="_blank" rel="noopener">{t('Abrir la carpeta en el Drive')}</a>
+				</div>
+			{/if}
+		</div>
+
 		{#if data.runs.length}
 			<h2 class="tit">{t('Últimos movimientos')}</h2>
 			<ul class="avisos">
@@ -341,6 +369,10 @@
 	.link { color: var(--gold-2); text-decoration: underline; text-underline-offset: 3px; font: inherit; text-align: left; }
 	.link.chico { font-size: 12.5px; color: var(--muted); min-height: 44px; }
 	.vacio { font-size: 13px; color: var(--dim); margin-top: 8px; }
+	.respaldos { display: flex; flex-direction: column; gap: 8px; }
+	.respaldos .mal { color: var(--danger); font-size: 13px; overflow-wrap: anywhere; }
+	.respaldos .acciones { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+	.respaldos .acciones .link { min-height: 44px; display: inline-flex; align-items: center; font-size: 13.5px; }
 	.aviso { margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; }
 	.aviso.bien { background: rgba(115, 201, 160, .12); color: var(--ok); }
 	.aviso.mal { background: rgba(240, 122, 107, .12); color: var(--danger); }

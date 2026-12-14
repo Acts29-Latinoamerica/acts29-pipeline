@@ -400,5 +400,19 @@ export default {
 	'Listo: quedaron unidas.': 'Done: they’re linked.',
 	'Listo: esa ficha de Notion no se vuelve a mostrar.': 'Done: that Notion profile won’t be shown again.',
 	'Listo: marcado como anciano de su iglesia.': 'Done: marked as an elder of their church.',
-	'Listo: queda como en la app; la próxima sincronización corrige el Status en Notion.': 'Done: it stays as in the app; the next sync will fix the Status in Notion.'
+	'Listo: queda como en la app; la próxima sincronización corrige el Status en Notion.': 'Done: it stays as in the app; the next sync will fix the Status in Notion.',
+
+	// copias de seguridad (PRODUCT.md §15)
+	'Copias de seguridad': 'Backups',
+	'Cada día a las 3:30 (hora de Uruguay) la app guarda una copia de toda la base en una carpeta privada del Drive de Acts 29. Quedan las últimas 30 y, de antes, una por mes.': 'Every day at 3:30 (Uruguay time) the app saves a copy of the whole database to a private folder in the Acts 29 Drive. The last 30 are kept, plus one per month before that.',
+	'Falta la carpeta: crea una carpeta privada en la unidad compartida, compártela como editor con la cuenta de servicio y carga su ID en Cloudflare como': 'The folder is missing: create a private folder in the shared drive, share it as editor with the service account and add its ID in Cloudflare as',
+	'Última copia bien: {cuando}': 'Last successful backup: {cuando}',
+	'Todavía no hay copias.': 'No backups yet.',
+	'Automática': 'Automatic',
+	'{t} tablas, {f} filas, {kb} KB': '{t} tables, {f} rows, {kb} KB',
+	'Guardando copia…': 'Saving backup…',
+	'Hacer una copia ahora': 'Back up now',
+	'Abrir la carpeta en el Drive': 'Open the folder in Drive',
+	'No salió la copia de seguridad: {e}': 'The backup didn’t go through: {e}',
+	'Listo: copia guardada en el Drive ({nombre}).': 'Done: backup saved to Drive ({nombre}).'
 };

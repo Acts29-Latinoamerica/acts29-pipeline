@@ -2,7 +2,7 @@
 // Sheet. La carpeta de eventos se comparte con el robot como editor. La llave vive solo en el
 // servidor; el navegador nunca habla con Google con permisos propios: pide miniaturas y archivos
 // a la app, y para subir recibe un enlace de subida de un solo uso que arma el servidor.
-import { GOOGLE_SERVICE_ACCOUNT_KEY, DRIVE_EVENTOS_ID } from '$app/env/private';
+import { GOOGLE_SERVICE_ACCOUNT_KEY, DRIVE_EVENTOS_ID, DRIVE_RESPALDOS_ID } from '$app/env/private';
 import { b64url, pemABytes } from './sheet/google.js';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive';
@@ -14,6 +14,8 @@ let cache = null;
 
 export const driveConfigurado = () => !!(GOOGLE_SERVICE_ACCOUNT_KEY && DRIVE_EVENTOS_ID);
 export const carpetaEventos = () => DRIVE_EVENTOS_ID ?? null;
+// carpeta privada para las copias de seguridad de la base (PRODUCT.md §15)
+export const carpetaRespaldos = () => (GOOGLE_SERVICE_ACCOUNT_KEY && DRIVE_RESPALDOS_ID) ? DRIVE_RESPALDOS_ID : null;
 
 async function token() {
 	if (!GOOGLE_SERVICE_ACCOUNT_KEY) throw new Error('Falta la cuenta de servicio de Google (GOOGLE_SERVICE_ACCOUNT_KEY).');
@@ -61,7 +63,8 @@ async function revisar(r, que) {
 	const j = await r.json().catch(() => ({}));
 	const m = String(j?.error?.message ?? '');
 	if (r.status === 403 && /has not been used|disabled/i.test(m)) throw new Error('Falta habilitar la API de Google Drive en Google Cloud (proyecto pipeline-a29-latinoamerica).');
-	if (r.status === 404 || r.status === 403) throw new Error(`El Drive no deja ${que}: comparte la carpeta de eventos con la cuenta de servicio como editor.`);
+	if (/storage quota/i.test(m)) throw new Error(`El Drive no deja ${que}: la cuenta de servicio no tiene espacio propio. La carpeta tiene que estar en una unidad compartida (por ejemplo «Latam»).`);
+	if (r.status === 404 || r.status === 403) throw new Error(`El Drive no deja ${que}: comparte la carpeta con la cuenta de servicio como editor.`);
 	throw new Error(`Error del Drive al ${que} (${r.status}${m ? `: ${m}` : ''}).`);
 }
 
@@ -169,6 +172,39 @@ export async function subirArchivo({ carpeta: padre, nombre, tipo, cuerpo }) {
 	const r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': tipo }, body: /** @type {BodyInit} */ (/** @type {unknown} */ (cuerpo)) });
 	await revisar(r, 'subir el archivo');
 	return /** @type {any} */ (await r.json());
+}
+
+/**
+ * Archivos de una carpeta con su fecha de creación (para ordenar las copias de seguridad).
+ * @param {string} carpeta
+ * @returns {Promise<{ id: string, name: string, createdTime: string }[]>}
+ */
+export async function listarConFecha(carpeta) {
+	/** @type {any[]} */ const out = [];
+	let page = '';
+	do {
+		const q = new URLSearchParams({
+			q: `'${carpeta.replace(/'/g, "\\'")}' in parents and trashed = false and mimeType != '${CARPETA}'`,
+			fields: 'nextPageToken, files(id, name, createdTime)',
+			pageSize: '1000', supportsAllDrives: 'true', includeItemsFromAllDrives: 'true', orderBy: 'createdTime desc'
+		});
+		if (page) q.set('pageToken', page);
+		const r = await fetch(`${API}/files?${q}`, { headers: { Authorization: `Bearer ${await token()}` } });
+		await revisar(r, 'leer la carpeta');
+		const j = await r.json();
+		out.push(...(j.files ?? []));
+		page = j.nextPageToken ?? '';
+	} while (page);
+	return out;
+}
+
+/** Manda un archivo a la papelera del Drive (se puede recuperar por 30 días). @param {string} id */
+export async function aPapelera(id) {
+	const r = await fetch(`${API}/files/${encodeURIComponent(id)}?supportsAllDrives=true&fields=id`, {
+		method: 'PATCH', headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
+		body: JSON.stringify({ trashed: true })
+	});
+	await revisar(r, 'mandar a la papelera');
 }
 
 /** Datos de un archivo. @param {string} id */

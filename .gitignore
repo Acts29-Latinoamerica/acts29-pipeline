@@ -9,3 +9,7 @@ data/
 dist/
 .DS_Store
 Thumbs.db
+
+# Copias de seguridad de la base (datos confidenciales: nunca al repo)
+pipeline-a29_*.json.gz
+restaurar*.sql
