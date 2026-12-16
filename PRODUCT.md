@@ -264,8 +264,9 @@ Es para los **pastores de iglesias que ya son miembros de pacto**, tanto plantac
   - Las firma Facundo como coordinador de Evaluaciones.
   - Las dudas se canalizan por los mensajes de la app.
   - Llevan una versión en inglés.
+- **Email libre** (16 dic 2026): en el botón «Email» de la ficha, la primera opción de la lista es «Escribir desde cero (sin plantilla)». Trae solo el saludo y la firma; cambiar el idioma no borra lo escrito. Pide asunto, y queda en el historial con ese asunto. Sale igual que las plantillas: borrador en Gmail, envío directo con confirmación, abrir en Gmail o marcar como enviado.
 - **Recordatorios automáticos:** salen solos cuando un paso del plantador está por vencer o ya venció.
-- WhatsApp queda **fuera** (pide WhatsApp Business API, que tiene costo y necesita aprobación de Meta).
+- **WhatsApp:** la app no envía mensajes por WhatsApp (eso pide WhatsApp Business API, que tiene costo y necesita aprobación de Meta). Lo que sí hay (16 dic 2026): si la ficha tiene número, un botón «WhatsApp» en Comunicación y el número tocable en Contacto abren el chat con esa persona en WhatsApp (`wa.me`), y el mensaje se escribe ahí. Si el número no tiene código de país, se completa con el del país de la ficha (`app/src/lib/whatsapp.js`). No queda en el historial: si importa, se anota con «Marcar hecho».
 
 ## 9. Evaluaciones presenciales (*in-person assessments*)
 

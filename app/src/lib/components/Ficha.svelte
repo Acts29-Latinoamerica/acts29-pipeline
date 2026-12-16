@@ -10,6 +10,7 @@
 	import FichaDocumentos from './FichaDocumentos.svelte';
 	import Conversacion from './Conversacion.svelte';
 	import { LINKS } from '#lib/emails-ficha.js';
+	import { linkWhatsApp } from '#lib/whatsapp.js';
 	import { invalidateAll } from '$app/navigation';
 	import { alertasDe, TIPOS, textoAlerta } from '#lib/alertas.js';
 	import { t, lang } from '#lib/i18n.svelte.js';
@@ -91,6 +92,7 @@
 	const age = $derived(p?.birth_date ? Math.floor((today().getTime() - /** @type {Date} */ (D(p.birth_date)).getTime()) / (365.25 * 864e5)) : null);
 	const launch = $derived(p?.church?.launch_date ?? null);
 	const hasForms = $derived(forms.some((f) => f.status === 'approved'));
+	const wa = $derived(linkWhatsApp(p?.whatsapp, p?.country));
 	const lastContact = $derived(p?.last_contact_on ? -(/** @type {number} */ (daysTo(p.last_contact_on))) : null);
 
 	/** @param {string | null} d */
@@ -275,7 +277,8 @@
 								<h6 id="acc-com">{t('Comunicación')}</h6>
 								<div class="acc-btns">
 									{#if p.stage}<button class="btn" class:ghost={!chatAbierto} onclick={() => { chatAbierto = !chatAbierto; if (chatAbierto) { modo = ''; emailAbierto = false; } }}>{t('Escribirle')}</button>{/if}
-									<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) { modo = ''; chatAbierto = false; } }}>{t('Email tipo')}</button>
+									<button class="btn" class:ghost={!emailAbierto} onclick={() => { emailAbierto = !emailAbierto; if (emailAbierto) { modo = ''; chatAbierto = false; } }}>{t('Email')}</button>
+									{#if wa}<a class="btn ghost acc-link" href={wa} target="_blank" rel="noopener">WhatsApp<span aria-hidden="true">↗</span></a>{/if}
 									<a class="btn ghost acc-link" href={LINKS.agenda} target="_blank" rel="noopener">{t('Agenda de llamadas')}<span aria-hidden="true">↗</span></a>
 								</div>
 							</section>
@@ -303,7 +306,7 @@
 
 				<div class="box"><h5>{t('Contacto')}</h5><dl>
 					<dt>{t('Email')}</dt><dd>{p.email ?? '—'}</dd>
-					<dt>WhatsApp</dt><dd>{p.whatsapp ?? '—'}</dd>
+					<dt>WhatsApp</dt><dd>{#if wa}<a class="wa-link" href={wa} target="_blank" rel="noopener" aria-label={t('Escribirle por WhatsApp al {n}', { n: p.whatsapp })}>{p.whatsapp}</a>{:else}{p.whatsapp ?? '—'}{/if}</dd>
 					<dt>{t('Nacimiento')}</dt><dd>{p.birth_date ? fmtYear.format(/** @type {Date} */ (D(p.birth_date))) : '—'}</dd>
 					{#if seg && lastContact !== null}<dt>{t('Último contacto')}</dt><dd>{lastContact === 0 ? t('hoy') : t('hace {n} días', { n: lastContact })}</dd>{/if}
 				</dl></div>

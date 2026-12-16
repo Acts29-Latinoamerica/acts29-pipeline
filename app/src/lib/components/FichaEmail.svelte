@@ -28,7 +28,13 @@
 	let ocupado = $state(/** @type {''|'borrador'|'enviado'|'manual'} */ (''));
 	let aviso = $state(/** @type {{ texto: string, link: string } | null} */ (null));
 
-	const tpl = $derived(PLANTILLAS_FICHA.find((x) => x.id === tplId) ?? lista[0]);
+	// «Escribir desde cero»: sin plantilla, solo saludo y firma (16 dic 2026)
+	/** @type {import('#lib/emails-ficha.js').PlantillaFicha} */
+	const LIBRE = { id: 'libre', grupo: 'antes', name: 'Email libre', nameEn: 'Free email', to: 'persona', ccConyuge: true,
+		es: { subj: () => '', body: () => 'Hola, {nombre}:\n\n' }, en: { subj: () => '', body: () => 'Hi {nombre},\n\n' } };
+	const buscar = (/** @type {string} */ id) => (id === 'libre' ? LIBRE : PLANTILLAS_FICHA.find((x) => x.id === id) ?? lista[0]);
+	const tpl = $derived(buscar(tplId));
+	const libre = $derived(tplId === 'libre');
 	const fMes = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 	const fMesEn = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -65,12 +71,18 @@
 	}
 	/** @param {string} id @param {'es'|'en'} l */
 	function cargar(id, l) {
+		// en el email libre, cambiar el idioma no borra lo escrito: solo cambia saludo y firma
+		if (id === 'libre' && tplId === 'libre' && l !== lang) {
+			cuerpo = cuerpo.replace(LIBRE[lang].body(ctx()), LIBRE[l].body(ctx())).replace(firmaLang(yo, lang), firmaLang(yo, l));
+			lang = l;
+			return;
+		}
 		tplId = id; lang = l; aviso = null;
-		const pl = PLANTILLAS_FICHA.find((x) => x.id === id) ?? lista[0];
+		const pl = buscar(id);
 		const c = ctx();
 		asunto = pl[l].subj(c);
 		cuerpo = pl[l].body(c) + firmaLang(yo, l);
-		conCopia = true;
+		conCopia = id !== 'libre';
 	}
 
 	/** @type {{ key: string, name: string, first: string, to: string[], cc: string[], bcc: string[] }[]} */
@@ -83,13 +95,16 @@
 
 	/** @param {'borrador'|'enviado'|'manual'} como */
 	async function registrar(como) {
-		const { error } = await sb().rpc('registrar_email', { p_person: p.id, p_plantilla: lang === 'en' ? `${tpl.name} (inglés)` : tpl.name, p_como: como });
+		// el email libre queda en el historial con su asunto
+		const nombre = libre ? asunto.trim() || tpl.name : tpl.name;
+		const { error } = await sb().rpc('registrar_email', { p_person: p.id, p_plantilla: lang === 'en' && !libre ? `${nombre} (inglés)` : nombre, p_como: como });
 		if (error) toast(t('El email salió, pero no quedó en el historial: {e}', { e: error.message }));
 		await onCambio();
 	}
 	/** @param {'borrador'|'enviado'} como */
 	async function gmail(como) {
 		if (!conEmail.length) { toast(tpl.to === 'evaluadores' ? t('Sus evaluadores no tienen email cargado.') : t('Esta persona no tiene email cargado.')); return; }
+		if (!asunto.trim()) { toast(t('Escribe el asunto del email.')); return; }
 		ocupado = como;
 		try {
 			// primero el permiso: la ventana de Google tiene que abrirse justo después del clic
@@ -120,6 +135,7 @@
 	<div class="fe-dos">
 		<label>{t('Plantilla')}
 			<select class="field" value={tplId} onchange={(e) => cargar(/** @type {HTMLSelectElement} */ (e.currentTarget).value, lang)}>
+					<option value="libre">{t('✎ Escribir desde cero (sin plantilla)')}</option>
 				{#each Object.entries(GRUPOS) as [g, gn] (g)}
 					<optgroup label={t(gn)}>{#each lista.filter((x) => x.grupo === g) as x (x.id)}<option value={x.id}>{uiLang() === 'en' ? x.nameEn : x.name}</option>{/each}</optgroup>
 				{/each}
@@ -144,7 +160,7 @@
 		{#if tpl?.bcc?.length}<dt>{t('Copia oculta')}</dt><dd>{tpl.bcc.join(', ')}</dd>{/if}
 	</dl>
 
-	<label>{t('Asunto')}<input class="field" bind:value={asunto} /></label>
+	<label>{t('Asunto')}<input class="field" bind:value={asunto} placeholder={libre ? t('Ej.: Seguimiento de tu aplicación') : ''} /></label>
 	<label>{t('Texto')} <small>{t('«{nombre}» se cambia por el nombre de cada persona', { nombre: '{nombre}' })}</small><textarea class="field" rows="12" bind:value={cuerpo}></textarea></label>
 
 	{#if aviso}<p class="fe-ok" role="status">{aviso.texto}{#if aviso.link} <a href={aviso.link} target="_blank" rel="noopener">{t('Abrir borradores')}</a>{/if}</p>{/if}

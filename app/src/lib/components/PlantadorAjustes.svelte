@@ -21,7 +21,7 @@
 		const { data, error } = await sb().rpc('invitar_plantador', { p_person: p.id });
 		ocupado = false;
 		if (error) { toast(t(error.message)); return; }
-		toast(data === 'vinculada' ? t('Listo: ya tiene acceso con su cuenta.') : t('Invitación creada para {email}. Mándale el email «Tu acceso a la app» desde Email tipo en su ficha.', { email: p.email }));
+		toast(data === 'vinculada' ? t('Listo: ya tiene acceso con su cuenta.') : t('Invitación creada para {email}. Mándale el email «Tu acceso a la app» desde «Email» en su ficha.', { email: p.email }));
 		onCambio();
 	}
 	/** @param {string} txt */

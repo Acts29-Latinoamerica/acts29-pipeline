@@ -307,5 +307,9 @@ export default {
 	'¡Cumplió las 3 autos! La iglesia pasó a establecida y sus pastores salieron del pipeline.': 'It met the three selfs! The church is now established and its pastors left the pipeline.',
 	'Se desmarcó: la iglesia volvió a Cohort 2.': 'Unmarked: the church went back to Cohort 2.',
 	'{n} de 3 autos': '{n} of 3 selfs',
-	'Autosustentable, autogobernada y autorreplicante': 'Self-sustaining, self-governing and self-reproducing'
+	'Autosustentable, autogobernada y autorreplicante': 'Self-sustaining, self-governing and self-reproducing',
+	'✎ Escribir desde cero (sin plantilla)': '✎ Write from scratch (no template)',
+	'Escribe el asunto del email.': 'Write the email subject.',
+	'Ej.: Seguimiento de tu aplicación': 'E.g.: Following up on your application',
+	'Escribirle por WhatsApp al {n}': 'Message {n} on WhatsApp'
 };

@@ -51,7 +51,7 @@ export default {
 
 	// ajustes del administrador
 	'Listo: ya tiene acceso con su cuenta.': 'Done: they now have access with their account.',
-	'Invitación creada para {email}. Mándale el email «Tu acceso a la app» desde Email tipo en su ficha.': 'Invitation created for {email}. Send them the “Your access to the app” email from Email templates in their profile.',
+	'Invitación creada para {email}. Mándale el email «Tu acceso a la app» desde «Email» en su ficha.': 'Invitation created for {email}. Send them the “Your access to the app” email from “Email” in their profile.',
 	'No se pudo pedir: {e}': "Couldn't request it: {e}",
 	'Pedido: «{doc}». Lo ve en su vista.': 'Requested: “{doc}”. They see it in their view.',
 	'Guardado. Es lo que ve en su vista.': 'Saved. This is what they see in their view.',
