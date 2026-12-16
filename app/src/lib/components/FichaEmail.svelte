@@ -135,7 +135,7 @@
 	<div class="fe-dos">
 		<label>{t('Plantilla')}
 			<select class="field" value={tplId} onchange={(e) => cargar(/** @type {HTMLSelectElement} */ (e.currentTarget).value, lang)}>
-					<option value="libre">{t('✎ Escribir desde cero (sin plantilla)')}</option>
+					<option value="libre">{t('✎ Escribir desde cero')}</option>
 				{#each Object.entries(GRUPOS) as [g, gn] (g)}
 					<optgroup label={t(gn)}>{#each lista.filter((x) => x.grupo === g) as x (x.id)}<option value={x.id}>{uiLang() === 'en' ? x.nameEn : x.name}</option>{/each}</optgroup>
 				{/each}
@@ -189,6 +189,7 @@
 	.fe-dest { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 13px; margin: 0; }
 	.fe-dest dt { color: var(--muted); font-size: 12px; padding-top: 4px; }
 	.fe-dest dd { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+	.fe-dest .chip { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
 	.fe-check { display: flex !important; align-items: center; gap: 8px; font-size: 13px !important; color: var(--ink) !important; }
 	.fe-rf { font-size: 13px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(240, 122, 107, .35); background: rgba(240, 122, 107, .08); }
 	.fe-ok { font-size: 13px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(189, 149, 85, .1); }

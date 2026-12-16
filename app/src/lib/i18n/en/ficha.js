@@ -308,7 +308,7 @@ export default {
 	'Se desmarcó: la iglesia volvió a Cohort 2.': 'Unmarked: the church went back to Cohort 2.',
 	'{n} de 3 autos': '{n} of 3 selfs',
 	'Autosustentable, autogobernada y autorreplicante': 'Self-sustaining, self-governing and self-reproducing',
-	'✎ Escribir desde cero (sin plantilla)': '✎ Write from scratch (no template)',
+	'✎ Escribir desde cero': '✎ Write from scratch',
 	'Escribe el asunto del email.': 'Write the email subject.',
 	'Ej.: Seguimiento de tu aplicación': 'E.g.: Following up on your application',
 	'Escribirle por WhatsApp al {n}': 'Message {n} on WhatsApp'
