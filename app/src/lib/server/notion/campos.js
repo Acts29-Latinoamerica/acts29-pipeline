@@ -1,6 +1,7 @@
 // Cómo se leen y escriben las propiedades de la base de Notion «Partners, Candidates &
 // Aplicants» y cómo se comparan con la app. Las limpiezas son las de la importación.
 import { clean, norm, emailsDe, nombreLimpio, paisDe, ciudadDe, partirNombre } from '../sheet/texto.js';
+import { haciaApp as haciaAppSheet } from '../sheet/campos.js';
 
 /** Nombre de cada propiedad en Notion. */
 export const PROP = {
@@ -13,9 +14,14 @@ export const PROP = {
 };
 /** Datos extra: Notion manda; van y vienen. */
 export const EXTRAS = /** @type {const} */ (['nombre', 'whatsapp', 'nacimiento', 'dir_personal', 'esposa', 'tel_esposa', 'redes', 'coach', 'proxima', 'fecha_proxima', 'formularios']);
-/** Campos del Sheet y Status: solo de la app a Notion. */
+/** Campos del Sheet y Status (los que la app lleva siempre a una página nueva). */
 export const DE_LA_APP = /** @type {const} */ (['email', 'pais', 'region', 'ciudad', 'iglesia', 'status']);
+/** De esos, los que también vuelven de Notion a la app (17 dic 2026): gana el lado que cambió; si cambiaron los dos, el más reciente. */
+export const IDA_Y_VUELTA = /** @type {const} */ (['email', 'pais', 'ciudad', 'iglesia']);
+/** Los que siguen yendo solo de la app a Notion: la región sale del país y el Status, de la etapa. */
+export const SOLO_APP = /** @type {const} */ (['region', 'status']);
 export const CAMPO_NOMBRE = {
+	email: 'Email', pais: 'País', ciudad: 'Ciudad', iglesia: 'Iglesia',
 	nombre: 'Nombre', whatsapp: 'WhatsApp', nacimiento: 'Fecha de nacimiento', dir_personal: 'Dirección personal', esposa: 'Esposa',
 	tel_esposa: 'Teléfono de la esposa', redes: 'Redes', coach: 'Coach', proxima: 'Próxima acción', fecha_proxima: 'Fecha de la próxima acción',
 	formularios: 'Formularios'
@@ -65,7 +71,7 @@ export const formsDe = (canon) => {
 };
 
 /**
- * @typedef {{ page_id: string, creada: string, raw: Record<string, string>, emails: string[], region_id: string | null, fuera: boolean,
+ * @typedef {{ page_id: string, creada: string, editada: string, raw: Record<string, string>, emails: string[], region_id: string | null, fuera: boolean,
  *   canon: Record<string, string> }} PaginaNotion
  * @param {any} page objeto de la API de Notion
  * @returns {PaginaNotion}
@@ -84,6 +90,7 @@ export function leerPagina(page) {
 		raw, emails,
 		region_id: p && 'region' in p ? p.region : REGION_DE_NOTION[norm(raw.region)] ?? null,
 		fuera: (!!p && 'fuera' in p) || FUERA.test(raw.region),
+		editada: page.last_edited_time ?? '',
 		canon: {
 			nombre: nombreLimpio(raw.nombre), whatsapp: raw.whatsapp, nacimiento: raw.nacimiento, dir_personal: raw.dir_personal,
 			esposa: raw.esposa, tel_esposa: raw.tel_esposa, redes: raw.redes, coach: raw.coach, proxima: raw.proxima, fecha_proxima: raw.fecha_proxima,
@@ -117,12 +124,19 @@ export function igual(campo, n, a, p) {
 }
 
 /**
- * Cambio para la ficha de la app cuando Notion trae un dato extra nuevo.
+ * Cambio para la app cuando Notion trae un dato nuevo.
+ * En la iglesia de un pastor vinculado a una iglesia de la red se renombra la iglesia (vale para todos sus pastores).
  * @param {string} campo @param {string} v @param {any} p
- * @returns {{ patch: Record<string, any> } | { forms: { approved: string[], following: string[] } } | null}
+ * @returns {{ patch: Record<string, any> } | { forms: { approved: string[], following: string[] } } | { iglesia: { id: number, name: string } } | null}
  */
 export function haciaApp(campo, v, p) {
 	switch (campo) {
+		case 'email': case 'pais': case 'ciudad': case 'iglesia': {
+			if (!v) return null; // un vacío en Notion no borra nada en la app
+			if (campo === 'iglesia' && p.church_id) return { iglesia: { id: p.church_id, name: v } };
+			const r = haciaAppSheet(/** @type {'email'|'pais'|'ciudad'|'iglesia'} */ (campo), v, p);
+			return 'patch' in r ? { patch: r.patch } : null;
+		}
 		case 'nombre': { if (!v) return null; const [first_name, last_name] = partirNombre(v); return { patch: { first_name, last_name } }; }
 		case 'whatsapp': return { patch: { whatsapp: v } };
 		case 'nacimiento': return { patch: { birth_date: v } };

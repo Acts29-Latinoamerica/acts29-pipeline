@@ -31,6 +31,8 @@
 		'church_name', 'sending_church', 'origin', 'mentor_name', 'spouse_name', 'spouse_email', 'spouse_phone']);
 	/** @type {Record<string, string>} */
 	let datos = $state({});
+	// iglesia de la red: su nombre es de la iglesia (vale para todos sus pastores y viaja al Sheet y a Notion)
+	let iglesia = $state('');
 
 	/** @type {HTMLElement | undefined} */ let caja = $state();
 	$effect(() => {
@@ -38,7 +40,7 @@
 		// al abrir un formulario se carga con lo que tiene la ficha
 		if (modo === 'accion') { hecha = !!p.next_action; nota = ''; siguiente = ''; responsable = 'coordinator'; fecha = hoyMas(4); }
 		if (modo === 'etapa') { etapa = p.stage ?? 'rec'; paso = p.assessment_step ?? 1; notaEtapa = ''; }
-		if (modo === 'datos') datos = Object.fromEntries(CAMPOS.map((k) => [k, p[k] ?? '']));
+		if (modo === 'datos') { datos = Object.fromEntries(CAMPOS.map((k) => [k, p[k] ?? ''])); iglesia = p.church?.name ?? ''; }
 		tick().then(() => caja?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
 	});
 
@@ -66,13 +68,23 @@
 		/** @type {Record<string, string>} */
 		const cambios = {};
 		for (const k of CAMPOS) if ((datos[k] ?? '').trim() !== String(p[k] ?? '').trim()) cambios[k] = datos[k] ?? '';
-		if (!Object.keys(cambios).length) { modo = ''; return; }
+		const nombreIglesia = iglesia.trim();
+		const renombrar = !!p.church_id && !!nombreIglesia && nombreIglesia !== (p.church?.name ?? '');
+		if (!Object.keys(cambios).length && !renombrar) { modo = ''; return; }
 		if ('country' in cambios) {
 			const r = COUNTRY_REGION[/** @type {keyof typeof COUNTRY_REGION} */ (cambios.country)];
 			if (!r) { toast(t('Elige un país de la red.')); return; }
 			cambios.region_id = r;
 		}
-		guardar(() => sb().rpc('editar_ficha', { p_person: p.id, p_datos: cambios }), t('Datos guardados. Llegan al Sheet y a Notion en la próxima sincronización.'));
+		guardar(async () => {
+			if (renombrar) {
+				const { data, error } = await sb().from('churches').update({ name: nombreIglesia }).eq('id', p.church_id).select('id');
+				if (error) return { error };
+				if (!data?.length) return { error: { message: t('Solo el administrador puede cambiar el nombre de la iglesia.') } };
+			}
+			if (!Object.keys(cambios).length) return { error: null };
+			return sb().rpc('editar_ficha', { p_person: p.id, p_datos: cambios });
+		}, t('Datos guardados. Llegan al Sheet y a Notion en la próxima sincronización.'));
 	}
 </script>
 
@@ -119,7 +131,8 @@
 				<label>{t('Ciudad')}<input class="field" bind:value={datos.city} /></label>
 				<label>{t('Fecha de nacimiento')}<input class="field" type="date" bind:value={datos.birth_date} /></label>
 				<label>Mentor<input class="field" bind:value={datos.mentor_name} /></label>
-				{#if !p.church_id}<label>{t('Iglesia (nombre)')}<input class="field" bind:value={datos.church_name} /></label>{/if}
+				{#if p.church_id}<label>{t('Nombre de la iglesia')}<input class="field" bind:value={iglesia} /></label>
+				{:else}<label>{t('Iglesia (nombre)')}<input class="field" bind:value={datos.church_name} /></label>{/if}
 				<label>{t('Iglesia que lo envía')}<input class="field" bind:value={datos.sending_church} /></label>
 				<label>{t('Origen')}<input class="field" bind:value={datos.origin} placeholder={t('Conferencia, iglesia A29, web…')} /></label>
 				<label>{t('Dirección personal')}<input class="field" bind:value={datos.personal_address} /></label>
@@ -127,7 +140,7 @@
 				<label>{t('Email de la esposa')}<input class="field" type="email" bind:value={datos.spouse_email} /></label>
 				<label>{t('Teléfono de la esposa')}<input class="field" type="tel" bind:value={datos.spouse_phone} /></label>
 			</div>
-			{#if p.church_id}<p class="empty-note">{t('Su iglesia es miembro de la red: el nombre y la dirección se cambian en la ficha de la iglesia.')}</p>{/if}
+			{#if p.church_id}<p class="empty-note">{t('Su iglesia es de la red: el nombre nuevo vale para todos sus pastores. La dirección se cambia en la ficha de la iglesia.')}</p>{/if}
 			<div class="fa-fila"><button class="btn" disabled={guardando} onclick={guardarDatos}>{t('Guardar datos')}</button><button class="btn ghost" onclick={() => (modo = '')}>{t('Cancelar')}</button></div>
 		{/if}
 	</div>

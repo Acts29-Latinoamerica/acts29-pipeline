@@ -183,7 +183,8 @@ export default {
 	'Dirección personal': 'Home address',
 	'Email de la esposa': "Wife's email",
 	'Teléfono de la esposa': "Wife's phone",
-	'Su iglesia es miembro de la red: el nombre y la dirección se cambian en la ficha de la iglesia.': "Their church is a network member: the name and address are changed in the church's profile.",
+	'Su iglesia es de la red: el nombre nuevo vale para todos sus pastores. La dirección se cambia en la ficha de la iglesia.': "Their church is in the network: a new name applies to all its pastors. The address is changed in the church's profile.",
+	'Solo el administrador puede cambiar el nombre de la iglesia.': 'Only the administrator can change the church name.',
 	'Guardar datos': 'Save details',
 
 	// FichaDocumentos.svelte

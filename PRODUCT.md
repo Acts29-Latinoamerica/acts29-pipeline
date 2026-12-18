@@ -517,7 +517,10 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
   - **Salidas:** abandonó, transición / ex pastor, en pausa o no recomendado → salen del mapa y del pipeline y quedan en **Pipeline › Archivo**, con motivo, fecha y nota. Si pasó a iglesia establecida, sigue en el mapa con su iglesia. Las fichas no se borran; Notion queda de respaldo.
   - Quien sale en la app (o pasa a anciano o a iglesia establecida) **se quita solo** del Sheet (decidido el 2 dic 2026). Freno: si son más de 5 de golpe no se borra ninguna y quedan en «Para sacar del Sheet» con su botón. Si otro administrador borra la fila a mano en el Sheet, se respeta: sale del pipeline y la app pide el motivo.
 - **Notion:** guarda la información extra que el Sheet no tiene. Se sincroniza en los dos sentidos (diseño del 27 nov 2026, detalle en `app/SINCRONIZACION-SHEET.md`):
-  - Notion manda en los datos extra (nombre, WhatsApp, nacimiento, dirección, esposa, redes, coach, próxima acción, formularios); la app, en etapa, país, ciudad, email, iglesia y Status, que se escriben en Notion como respaldo.
+  - Notion manda en los datos extra (nombre, WhatsApp, nacimiento, dirección, esposa, redes, coach, próxima acción, formularios); la app, en etapa, región y Status, que se escriben en Notion como respaldo.
+  - **Email, país, ciudad e iglesia van y vienen (17 dic 2026).** Antes la app siempre los pisaba en Notion, así que un cambio hecho ahí se revertía en la corrida siguiente (pasó al renombrar una iglesia de México). Ahora gana el lado que cambió: lo editado en Notion llega a la app y, en la corrida que sigue (uno o dos minutos), al Sheet. Si la iglesia es de la red, se renombra la iglesia: vale para todos sus pastores, en la app, en sus páginas de Notion y en el Sheet, y queda en el historial de cada uno. Un vacío en Notion no borra nada.
+  - **Si cambiaron los dos lados, gana el más reciente** (la fecha de edición de la página de Notion contra la de la ficha o la iglesia en la app), en los datos extra y en estos cuatro campos, y queda anotado en el historial. Solo si falta una de las fechas queda como conflicto para elegir.
+  - El nombre de una iglesia de la red también se cambia desde la ficha de cualquiera de sus pastores (*Editar datos › Nombre de la iglesia*, solo admin); antes ese campo no aparecía.
   - Las fichas nuevas de Notion se crean solas en la app como «todavía no»; si se parecen a alguien, se pregunta. Si alguien marca en Notion Transición, Archivado o Ancianos, la app pregunta antes de aplicarlo.
   - Corre junto con el Sheet, en la misma corrida automática (y con el mismo botón de respaldo).
 - **Portal de Acts 29** (`portal-admin.acts29.com`, con login de Microsoft de Acts 29):
@@ -531,7 +534,8 @@ Sale de la descripción del puesto: ejecutar el presupuesto, presentar reportes 
 - **Salesforce:** se actualiza a mano o con ayuda de OpenBot o Claude Code. La app genera lo que hay que cargar, pero no guarda credenciales de Salesforce.
 - **Drive (cuenta de Acts 29):** documentos subidos, paquetes para evaluadores y logos.
 - **Conflictos:**
-  - En los campos que existen en el Sheet, **gana el Sheet**. En los campos extra, gana Notion.
+  - Entre el Sheet y la app, gana el lado que cambió; si cambiaron los dos, conflicto. En los campos extra, gana Notion.
+  - Entre Notion y la app (17 dic 2026), gana el lado que cambió y, si cambiaron los dos, el editado más tarde. Etapa, región y Status siguen yendo solo de la app a Notion.
   - Si un dato no coincide entre fuentes, la app **no pisa nada sola**: muestra el conflicto (qué dice cada fuente) y el coordinador elige.
   - **[pendiente]** Definir el lugar del portal en este orden cuando esté la API, con Alex.
 - **«Fecha miembro A29» (4 dic 2026):** la propiedad de Notion se sincroniza con la iglesia de cada pastor, no con la persona.

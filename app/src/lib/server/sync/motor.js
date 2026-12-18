@@ -29,8 +29,9 @@ export const DESTINOS = [
 	{
 		id: 'notion', nombre: 'Notion', conectado: notionConectado,
 		sincronizar: (s, origen, token) => sincronizarNotion(contextoNotion(s, token), origen),
-		// Notion escribe como mucho 25 páginas por corrida: si quedan, se vuelve a correr enseguida
-		repetir: (r) => (r?.quedan_para_notion ?? 0) > 0
+		// Notion escribe como mucho 25 páginas por corrida: si quedan, se vuelve a correr enseguida.
+		// También si Notion trajo email, país, ciudad o iglesia a la app: así llegan al Sheet en segundos.
+		repetir: (r) => (r?.quedan_para_notion ?? 0) > 0 || (r?.a_la_app ?? 0) > 0
 	}
 	// { id: 'salesforce', nombre: 'Salesforce', conectado: …, sincronizar: … }
 ];

@@ -97,6 +97,7 @@ export async function resolverConflictoNotion(ctx, id, eleccion) {
 	if (eleccion === 'sheet') {
 		const r = haciaApp(campo, k.sheet_value ?? '', p);
 		if (r && 'forms' in r) plan.forms = [{ person_id: p.id, ...r.forms }];
+		else if (r && 'iglesia' in r) plan.churches = [{ church_id: r.iglesia.id, name: r.iglesia.name }];
 		else if (r) plan.updates = [{ person_id: p.id, patch: r.patch }];
 		plan.links = [{ person_id: p.id, page_id: v.page_id, base_notion: { [campo]: k.sheet_value ?? '' }, base_app: { [campo]: k.sheet_value ?? '' } }];
 	} else if (eleccion === 'app') {

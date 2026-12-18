@@ -99,6 +99,7 @@ pagina(PAG(7), `${HOY}T09:00:00Z`, { Name: 'Hilda Ejemplo', Status: 'Prospecto' 
 const rpc = async (/** @type {string} */ fn, /** @type {any} */ a) => {
 	if (fn === 'notion_sync_state') return /** @type {any} */ ((await db.query('select public.notion_sync_state($1) r', [a.p_token])).rows[0]).r;
 	if (fn === 'notion_sync_apply') return /** @type {any} */ ((await db.query('select public.notion_sync_apply($1::jsonb, $2, $3) r', [JSON.stringify(a.p_plan), a.p_origin, a.p_token])).rows[0]).r;
+	if (fn === 'notion_fechas_miembro') return /** @type {any} */ ((await db.query('select public.notion_fechas_miembro($1::jsonb, $2) r', [JSON.stringify(a.p_items), a.p_token])).rows[0]).r;
 	if (fn === 'registrar_salida') { await db.query('select public.registrar_salida($1, $2, $3::date, $4, $5::public.stage)', [a.p_person, a.p_motivo, a.p_fecha, a.p_nota, a.p_etapa]); return null; }
 	throw new Error('rpc desconocida ' + fn);
 };
@@ -156,7 +157,7 @@ await db.exec(`update public.people set next_action = 'Visitarla (ejemplo)' wher
 poner(PAG(1), 'Formularios aprobados', ['Antecedentes']);                     // formularios: solo Notion
 poner(PAG(1), 'Formularios en seguimiento', []);
 poner(PAG(2), 'Status', 'Transición');                                        // alguien marca una salida en Notion
-poner(PAG(2), 'Ciudad', 'Viña del Mar');                                      // campo del Sheet cambiado en Notion: no vuelve
+poner(PAG(2), 'Ciudad', 'Viña del Mar');                                      // campo del Sheet cambiado en Notion: llega a la app
 escritas = 0;
 await sync();
 await prueba('cambió solo Notion → la app se actualiza (WhatsApp y formularios)', async () => {
@@ -177,9 +178,10 @@ await prueba('Status «Transición» puesto a mano en Notion → se pregunta y n
 	assert.ok(p.some((x) => x.kind === 'status' && x.persona === 'Beto' && x.data.status === 'Transición'));
 	assert.equal(prop(PAG(2), 'Status'), 'Transición');
 });
-await prueba('un campo del Sheet cambiado en Notion vuelve a lo de la app', async () => {
-	assert.equal(prop(PAG(2), 'Ciudad'), 'Santiago');
-	assert.equal((await persona('Beto')).city, 'Santiago');
+await prueba('un campo del Sheet cambiado en Notion llega a la app y no se revierte (17 dic 2026)', async () => {
+	assert.equal(prop(PAG(2), 'Ciudad'), 'Viña del Mar');
+	assert.equal((await persona('Beto')).city, 'Viña del Mar');
+	assert.ok((await q(`select summary from public.person_events where summary like 'Ciudad según Notion%'`)).length === 1);
 });
 
 console.log('Elecciones');
@@ -207,6 +209,45 @@ await prueba('Fede queda unido a Federico; Elena no vuelve; no hay duplicados', 
 });
 await prueba('«todavía no» se refleja en Notion: Federico (vinculado) queda como Prospecto', async () => {
 	assert.equal(prop(PAG(5), 'Status'), 'Prospecto');
+});
+
+console.log('Iglesia renombrada y el más reciente gana (17 dic 2026)');
+await db.exec(`insert into public.churches (name, kind, region_id, country, city, is_example) values ('Iglesia Vieja (ejemplo)', 'established', 'cs', 'Uruguay', 'Montevideo', true);
+  update public.people set church_id = (select id from public.churches where name = 'Iglesia Vieja (ejemplo)') where first_name in ('Ana', 'Carla');`);
+await sync(); // las páginas de Ana y Carla toman el nombre de la iglesia
+const paginaCarla = (await q(`select l.page_id from public.notion_links l join public.people p on p.id = l.person_id where p.first_name = 'Carla'`))[0].page_id;
+await prueba('la iglesia de la app llega a las páginas de sus pastores', async () => {
+	assert.equal(prop(PAG(1), 'Nombre Iglesia'), 'Iglesia Vieja (ejemplo)');
+	assert.equal(prop(paginaCarla, 'Nombre Iglesia'), 'Iglesia Vieja (ejemplo)');
+});
+poner(PAG(1), 'Nombre Iglesia', 'Iglesia Nueva (ejemplo)');                   // se renombra en la página de Ana
+const rIglesia = await sync();
+await prueba('renombrada en Notion → se renombra la iglesia en la app, no se revierte, y pasa a la página de Carla', async () => {
+	assert.equal((await q(`select name from public.churches where is_example and city = 'Montevideo'`))[0].name, 'Iglesia Nueva (ejemplo)');
+	assert.equal(prop(PAG(1), 'Nombre Iglesia'), 'Iglesia Nueva (ejemplo)');
+	assert.equal(prop(paginaCarla, 'Nombre Iglesia'), 'Iglesia Nueva (ejemplo)');
+	assert.equal(rIglesia.iglesias_renombradas, 1);
+	assert.ok(rIglesia.a_la_app > 0, 'pide otra corrida para que llegue al Sheet');
+	const r = await sync();
+	assert.equal(r.paginas_escritas, 0, 'la corrida siguiente ya no escribe nada');
+	assert.equal((await abiertos()).length, 0);
+});
+poner(PAG(2), 'Email', 'beto.notion@ejemplo.test');
+/** @type {any} */ (base.get(PAG(2))).last_edited_time = '2099-01-01T00:00:00Z'; // Notion editado después
+await db.exec(`update public.people set email = 'beto.app@ejemplo.test' where first_name = 'Beto'`);
+await sync();
+await prueba('cambiaron los dos → gana el más reciente (Notion) y queda en el historial', async () => {
+	assert.equal((await persona('Beto')).email, 'beto.notion@ejemplo.test');
+	assert.equal(prop(PAG(2), 'Email'), 'beto.notion@ejemplo.test');
+	assert.equal((await abiertos()).length, 0);
+});
+/** @type {any} */ (base.get(PAG(2))).last_edited_time = '2000-01-01T00:00:00Z';
+poner(PAG(2), 'Coach', 'Coach Notion (ejemplo)');
+await db.exec(`update public.people set mentor_name = 'Coach App (ejemplo)' where first_name = 'Beto'`);
+await sync();
+await prueba('cambiaron los dos y la app es más reciente → gana la app y se escribe en Notion', async () => {
+	assert.equal((await persona('Beto')).mentor_name, 'Coach App (ejemplo)');
+	assert.equal(prop(PAG(2), 'Coach'), 'Coach App (ejemplo)');
 });
 
 console.log('Muchos cambios');
