@@ -312,5 +312,23 @@ export default {
 	'✎ Escribir desde cero': '✎ Write from scratch',
 	'Escribe el asunto del email.': 'Write the email subject.',
 	'Ej.: Seguimiento de tu aplicación': 'E.g.: Following up on your application',
-	'Escribirle por WhatsApp al {n}': 'Message {n} on WhatsApp'
+	'Escribirle por WhatsApp al {n}': 'Message {n} on WhatsApp',
+	// ficha de la iglesia (17 dic 2026)
+	'Ficha de la iglesia': 'Church profile',
+	'No encontramos esta iglesia o no tienes acceso a ella.': 'We couldn’t find this church or you don’t have access to it.',
+	'Cambiar dirección': 'Change address',
+	'Editar datos de la iglesia': 'Edit church details',
+	'Ej.: domingos 10:00 y 18:00': 'E.g.: Sundays 10:00 and 18:00',
+	'El nombre vale para todos sus pastores y llega al Sheet y a Notion. País y región no se cambian acá.': 'The name applies to all its pastors and reaches the Sheet and Notion. Country and region aren’t changed here.',
+	'Establecida desde': 'Established since',
+	'Guardado. El nombre nuevo llega al Sheet y a Notion en uno o dos minutos.': 'Saved. The new name reaches the Sheet and Notion in a minute or two.',
+	'La iglesia necesita un nombre.': 'The church needs a name.',
+	'La iglesia necesita una ciudad.': 'The church needs a city.',
+	'Asistencia y ancianos van en números.': 'Attendance and elders must be numbers.',
+	'Solo el equipo de dirección puede editar las iglesias.': 'Only the leadership team can edit churches.',
+	'Pastores': 'Pastors',
+	'Sin pastores vinculados en la app.': 'No pastors linked in the app.',
+	'Contacto y reuniones': 'Contact and services',
+	'Reuniones': 'Services',
+	'Ancianos': 'Elders'
 };

@@ -3,7 +3,7 @@
 	import { sb } from '#lib/supabase-browser.js';
 	import { STAGES, ST, RG, ASS_STEPS, OWNER, FORM_LBL, FORM_CLS } from '#lib/catalog.js';
 	import { D, dueChip, fmt, fmtYear, initials, shortName, today, rangeTxt, daysTo } from '#lib/format.js';
-	import { closeFicha, openFicha, toast } from '#lib/ui.svelte.js';
+	import { closeFicha, openFicha, openIglesia, toast } from '#lib/ui.svelte.js';
 	import { downloadPDF } from '#lib/pdf.js';
 	import FichaAcciones from './FichaAcciones.svelte';
 	import FichaEmail from './FichaEmail.svelte';
@@ -321,7 +321,7 @@
 				</div>
 
 				<div class="box"><h5>{t('Iglesia y plantación')}</h5><dl>
-					<dt>{t('Iglesia')}</dt><dd>{p.church?.name ?? p.church_name ?? '—'}</dd>
+					<dt>{t('Iglesia')}</dt><dd>{p.church?.name ?? p.church_name ?? '—'}{#if p.church?.id && caps.team} <button type="button" class="chip fp" onclick={() => openIglesia(p.church.id)}>{t('Ficha de la iglesia')}</button>{/if}</dd>
 					{#if co.length}<dt>{t('Planta con')}</dt><dd>{#each co as x (x.id)}<button type="button" class="chip fp" onclick={() => openFicha(x.id)}>{shortName(x)}</button> {/each}</dd>{/if}
 					{#if p.sending_church}<dt>{t('Envía')}</dt><dd>{p.sending_church}</dd>{/if}
 					<dt>{t('Lanzamiento')}</dt><dd>{launch ? fmtYear.format(/** @type {Date} */ (D(launch))) + (/** @type {Date} */ (D(launch)) < today() ? '' : ' ' + t('(previsto)')) : t('Sin fecha')}</dd>

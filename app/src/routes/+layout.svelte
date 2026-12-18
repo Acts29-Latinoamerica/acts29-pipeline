@@ -5,9 +5,10 @@
 	import Calendario from '#lib/components/Calendario.svelte';
 	import { GROUPS, VIEWS, viewOf } from '#lib/access.js';
 	import { ROLE_LBL, RG } from '#lib/catalog.js';
-	import { ui, closeFicha } from '#lib/ui.svelte.js';
+	import { ui, closeFicha, closeIglesia } from '#lib/ui.svelte.js';
 	import { t } from '#lib/i18n.svelte.js';
 	import Ficha from '#lib/components/Ficha.svelte';
+	import FichaIglesia from '#lib/components/FichaIglesia.svelte';
 
 	/** @type {{ data: import('./$types').LayoutData, children: import('svelte').Snippet }} */
 	let { data, children } = $props();
@@ -100,7 +101,7 @@
 		return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', esc); };
 	});
 	// Cerrar la ficha al cambiar de página
-	$effect(() => { page.url.pathname; closeFicha(); menuOpen = false; });
+	$effect(() => { page.url.pathname; closeFicha(); closeIglesia(); menuOpen = false; });
 </script>
 
 {#if publica}
@@ -151,6 +152,9 @@
 	</main>
 	{#if ui.ficha !== null}
 		<Ficha id={ui.ficha} caps={data.caps} />
+	{/if}
+	{#if ui.iglesia !== null}
+		<FichaIglesia id={ui.iglesia} caps={data.caps} />
 	{/if}
 {:else if data.user}
 	<!-- Entró, pero todavía no tiene un rol asignado -->

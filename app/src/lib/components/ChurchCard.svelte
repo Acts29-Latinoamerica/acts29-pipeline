@@ -1,7 +1,7 @@
 <script>
 	import { MEMBER_TYPES } from '#lib/catalog.js';
 	import { pastorsTxt } from '#lib/format.js';
-	import { openFicha } from '#lib/ui.svelte.js';
+	import { openFicha, openIglesia } from '#lib/ui.svelte.js';
 	import { t } from '#lib/i18n.svelte.js';
 
 	/** @type {{ c: any, i?: number, selected?: boolean, caps: { admin: boolean, team: boolean }, onfocus: () => void, onaddress: () => void }} */
@@ -44,6 +44,7 @@
 		<span class="chip ok">{t('Miembro desde {y}', { y: c.member_since ?? '—' })}</span>
 		{#if c.kind === 'plantation' && c.launch_date}<span class="chip">{t('Lanzada en {y}', { y: String(c.launch_date).slice(0, 4) })}</span>{/if}
 		{#if c.kind === 'plantation' && c.autos != null}<span class="chip" title={t('Autosustentable, autogobernada y autorreplicante')}>{t('{n} de 3 autos', { n: typeof c.autos === 'number' ? c.autos : Object.keys(c.autos).length })}</span>{/if}
+		{#if caps.team}<button type="button" class="chip fp" onclick={() => openIglesia(c.id)}>{t('Ficha de la iglesia')}</button>{/if}
 		{#each planters as p (p.person_id)}
 			<button type="button" class="chip fp" onclick={() => openFicha(p.person_id)}>{planters.length > 1 ? t('Ficha de {name}', { name: p.name.split(' ')[0] }) : t('Ver ficha')}</button>
 		{/each}

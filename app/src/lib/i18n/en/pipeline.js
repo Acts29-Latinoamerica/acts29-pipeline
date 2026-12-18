@@ -414,5 +414,9 @@ export default {
 	'Hacer una copia ahora': 'Back up now',
 	'Abrir la carpeta en el Drive': 'Open the folder in Drive',
 	'No salió la copia de seguridad: {e}': 'The backup didn’t go through: {e}',
-	'Listo: copia guardada en el Drive ({nombre}).': 'Done: backup saved to Drive ({nombre}).'
+	'Listo: copia guardada en el Drive ({nombre}).': 'Done: backup saved to Drive ({nombre}).',
+	// buscador de Personas (17 dic 2026)
+	'Buscar persona, iglesia, ciudad, email…': 'Search person, church, city, email…',
+	'Todos los países': 'All countries',
+	'Iglesias de la red': 'Network churches'
 };

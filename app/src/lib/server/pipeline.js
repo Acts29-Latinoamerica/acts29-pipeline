@@ -1,7 +1,8 @@
 // Lecturas compartidas del mapa y de Personas. Todo pasa por RLS:
 // cada cuenta recibe solo lo que su rol permite.
 
-const PERSON_COLS = 'id, first_name, last_name, region_id, country, city, church_id, church_name, stage, assessment_step, next_action, action_owner, due_date, dashboard, stage_since, pipeline_since, last_contact_on';
+// email, mentor, iglesia que envía y nombre de la iglesia: para el buscador de Personas
+const PERSON_COLS = 'id, first_name, last_name, email, region_id, country, city, church_id, church_name, church:churches(name), sending_church, mentor_name, stage, assessment_step, next_action, action_owner, due_date, dashboard, stage_since, pipeline_since, last_contact_on';
 
 // Seguimiento del coordinador (próxima acción, responsable, fechas y lo que genera
 // las alertas): solo le llega a quien tiene caps.seguimiento (PRODUCT.md §3).
