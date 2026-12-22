@@ -12,6 +12,7 @@
 	import { LINKS } from '#lib/emails-ficha.js';
 	import { linkWhatsApp } from '#lib/whatsapp.js';
 	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import { alertasDe, TIPOS, textoAlerta } from '#lib/alertas.js';
 	import { t, lang } from '#lib/i18n.svelte.js';
 
@@ -90,7 +91,7 @@
 	const s = $derived(p?.stage ? ST[p.stage] : null);
 	// seguimiento del coordinador (próxima acción, alertas, último contacto): solo el administrador (PRODUCT.md §3)
 	const seg = $derived(!!caps.seguimiento);
-	const alertas = $derived(p && seg ? alertasDe(p) : []);
+	const alertas = $derived(p && seg ? alertasDe(p, new Date(), page.data.vacaciones) : []);
 	const idx = $derived(p?.stage ? STAGES.findIndex((x) => x.id === p.stage) : -1);
 	const o = $derived(p ? OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)] : null);
 	const due = $derived(dueChip(p?.due_date));

@@ -3,17 +3,20 @@ import { guardarIdioma } from '#lib/server/idioma.js';
 
 /** @type {import('./$types').LayoutServerLoad} */
 export async function load({ locals, cookies }) {
-	const EMPTY = { user: null, roles: /** @type {import('#lib/access.js').UserRole[]} */ ([]), views: /** @type {string[]} */ ([]), caps: capabilities([]), mensajesNuevos: 0, me: null, lang: locals.lang };
+	const EMPTY = { user: null, roles: /** @type {import('#lib/access.js').UserRole[]} */ ([]), views: /** @type {string[]} */ ([]), caps: capabilities([]), mensajesNuevos: 0, decisionesNuevas: 0, vacaciones: /** @type {import('#lib/alertas.js').Vacaciones} */ (null), me: null, lang: locals.lang };
 	if (!locals.configured || !locals.user) return EMPTY;
 	const user = locals.user;
 
 	// todo en una sola tanda (antes los mensajes se pedían después, en otro viaje a la base)
-	const [{ data: roles }, { data: profile }, { data: mine }, { count: sinLeer }] = await Promise.all([
+	const [{ data: roles }, { data: profile }, { data: mine }, { count: sinLeer }, { count: decisiones }, { data: ajuste }] = await Promise.all([
 		locals.supabase.from('user_roles').select('role, region_id').eq('user_id', user.id),
 		locals.supabase.from('profiles').select('full_name, avatar_url, language').eq('id', user.id).maybeSingle(),
 		locals.supabase.from('people').select('id, first_name, last_name, church_id, stage').eq('user_id', user.id).maybeSingle(),
 		// la base solo deja contarlos a los administradores; a los demás les da 0
-		locals.supabase.from('messages').select('id', { count: 'exact', head: true }).eq('from_team', false).is('read_at', null)
+		locals.supabase.from('messages').select('id', { count: 'exact', head: true }).eq('from_team', false).is('read_at', null),
+		// decisiones pendientes y vacaciones: la base se las da solo al administrador
+		locals.supabase.from('decisiones').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente'),
+		locals.supabase.from('app_settings').select('value').eq('key', 'recordatorios').maybeSingle()
 	]);
 	// el idioma elegido en «Mi cuenta» manda; si la cookie no coincide, se corrige
 	const lang = profile?.language === 'en' ? 'en' : profile?.language === 'es' ? 'es' : locals.lang;
@@ -31,6 +34,8 @@ export async function load({ locals, cookies }) {
 		views,
 		caps: capabilities(r),
 		mensajesNuevos,
+		decisionesNuevas: r.some((x) => x.role === 'admin') ? (decisiones ?? 0) : 0,
+		vacaciones: /** @type {any} */ (ajuste)?.value?.vacaciones ?? null,
 		me: { name, first: mine?.first_name || name.split(/[\s@]/)[0] || '', avatar: profile?.avatar_url ?? null },
 		lang
 	};

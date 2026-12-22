@@ -6,6 +6,7 @@
 
 export const VIEWS = {
 	map: { href: '/', label: 'Mapa' },
+	decisiones: { href: '/decisiones', label: 'Decisiones' },
 	people: { href: '/personas', label: 'Personas' },
 	evals: { href: '/evaluaciones', label: 'Evaluaciones' },
 	planter: { href: '/plantador', label: 'Vista del plantador' },
@@ -27,7 +28,7 @@ export const VIEWS = {
 
 /** @type {Record<Role, (keyof typeof VIEWS)[]>} */
 const BY_ROLE = {
-	admin: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'mediaFotos', 'mediaMarca', 'mediaProg', 'budget', 'report', 'sync', 'reminders', 'bots', 'team'],
+	admin: ['map', 'decisiones', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'mediaFotos', 'mediaMarca', 'mediaProg', 'budget', 'report', 'sync', 'reminders', 'bots', 'team'],
 	// Dirección (Francisco, Mariana, Alex): todo menos lo técnico y el seguimiento del coordinador
 	direction: ['map', 'people', 'evals', 'planter', 'archive', 'acts', 'media', 'mediaFotos', 'mediaMarca', 'mediaProg', 'budget', 'report'],
 	region_leader: ['map', 'people', 'evals', 'archive', 'acts', 'budget', 'media', 'mediaFotos', 'mediaMarca'],
@@ -39,6 +40,8 @@ const BY_ROLE = {
 /** Menú: 5 grupos con sub-pestañas (PRODUCT.md §5) */
 export const GROUPS = [
 	{ id: 'red', label: 'Red', views: ['map'] },
+	// solo el administrador: lo que proponen los agentes y lo que hicieron
+	{ id: 'dec', label: 'Decisiones', views: ['decisiones'] },
 	{ id: 'pipe', label: 'Pipeline', views: ['people', 'evals', 'planter', 'archive'] },
 	{ id: 'acts', label: 'Actividades', views: ['acts'] },
 	{ id: 'media', label: 'Medios', views: ['media', 'mediaFotos', 'mediaMarca', 'mediaProg'] },

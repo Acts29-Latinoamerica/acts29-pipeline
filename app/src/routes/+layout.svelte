@@ -15,6 +15,7 @@
 
 	const ICONS = {
 		red: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/>',
+		dec: '<path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/>',
 		pipe: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 010 6M21 20c0-2.6-1.6-4.8-4-5.6"/>',
 		acts: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
 		media: '<path d="M4 10v4h3l6 4V6L7 10H4z"/><path d="M17 9a4 4 0 010 6"/>',
@@ -114,7 +115,7 @@
 			<nav class="nav" aria-label={t('Secciones')}>
 				{#each groups as g (g.id)}
 					<a href={groupHref(g)} aria-current={group?.id === g.id ? 'page' : undefined} data-sveltekit-preload-data="tap" class:yendo={vaA(groupHref(g))} aria-busy={vaA(groupHref(g)) || undefined}>
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">{@html ICONS[/** @type {keyof typeof ICONS} */ (g.id)]}</svg><span>{t(g.label)}</span>{#if g.id === 'pipe' && data.mensajesNuevos}<i class="punto" aria-label={t('{n} mensajes nuevos', { n: data.mensajesNuevos })}></i>{/if}
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">{@html ICONS[/** @type {keyof typeof ICONS} */ (g.id)]}</svg><span>{t(g.label)}</span>{#if g.id === 'pipe' && data.mensajesNuevos}<i class="punto" aria-label={t('{n} mensajes nuevos', { n: data.mensajesNuevos })}></i>{:else if g.id === 'dec' && data.decisionesNuevas}<i class="punto" aria-label={t('{n} decisiones pendientes', { n: data.decisionesNuevas })}></i>{/if}
 					</a>
 				{/each}
 			</nav>

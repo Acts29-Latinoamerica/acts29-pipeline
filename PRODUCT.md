@@ -37,6 +37,13 @@ La vista principal es un mapa de Latinoamérica por subregiones. La app tiene do
 - **Roles combinados:** una persona puede tener más de un rol. Por ejemplo, Facundo es administrador y líder de Cono Sur. Ve la suma de lo que le permiten sus roles.
 - **«Mi perfil»** se suma a cualquier rol cuando la cuenta está vinculada a una ficha de pastor o iglesia (sección 6.2).
 - El líder de región ve el pipeline de toda la red, pero no la sección «Solo equipo» de las fichas.
+- **Decisiones** (22 dic 2026): la pantalla `/decisiones` reemplaza a «Te toca a ti» en el inicio. La ve **solo el administrador** (candado de la base: `decisiones` y `equipo_hecho` con `is_owner`).
+  - **Decisiones:** lo que proponen los agentes con `proponer_decision`: qué pasó, qué recomiendan, el email escrito y la próxima acción. Se aprueba, se edita, se pide otra versión o se descarta, de a una o en lote. El email sale desde el Gmail de quien aprueba, con confirmación. Lo que se corrige queda guardado y los agentes lo leen con `listar_decisiones`.
+  - **Tus tareas:** las próximas acciones a cargo del coordinador.
+  - **Hecho por el equipo:** lo que hicieron los agentes y la app, con botón para deshacer. Si la ficha ya cambió después, avisa y no pisa nada.
+  - Prueba: `app/scripts/probar-decisiones.mjs`.
+- **Vacaciones** (22 dic 2026, *Gestión › Recordatorios*): entre las dos fechas no sale el reporte de los lunes y los días no cuentan para «sin contacto». Los recordatorios a los plantadores siguen. El primer día de vuelta llega un resumen (decisiones, mensajes, tareas y lo que se hizo) en lugar del reporte.
+- **Regla de silencio** (22 dic 2026, *Gestión › Recordatorios*): desde la fecha elegida, los recordatorios van a los 7 y 14 días de vencido el paso, y a los 21 la persona queda **en pausa**. Solo en Reclutamiento, Entrenamiento y Assessment, si le tocaba al plantador, se le avisó dos veces y no hubo contacto ni mensajes suyos. Hasta 5 por día. Como toda pausa, sale del mapa, del pipeline y del Sheet; se deshace desde Decisiones.
 - El líder de región ve **solo el presupuesto de su región**: el monto asignado y los gastos. No ve el de las demás. **Solo registra gastos** de su región: no puede editar el presupuesto (no ve el botón «Editar presupuesto»). El monto anual lo definen los administradores.
 
 - **Ingreso:** el equipo entra con su cuenta de Google. Los evaluadores y plantadores, con Google o con un link por email (sin contraseña).
@@ -931,6 +938,7 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
     - «Lectura con Solo equipo»;
     - «Lectura y escritura»: además guarda resúmenes de IA en «Solo equipo», marcados «Preparado con IA · revisar antes de usar», y notas firmadas en el historial.
     - «Gestión» (22 dic 2026): además cierra y carga próximas acciones (`actualizar_accion`), anota contactos (`registrar_contacto`) y agrega notas a «Confidencial». Se le da a cada llave a mano. Todo queda en el historial, visible solo para el administrador, con lo que había antes. Si la acción le toca al plantador no puede llevar links, porque ese texto le llega por email. Prueba: `app/scripts/probar-bots-gestion.mjs`.
+    - Con «Gestión» también proponen decisiones (`proponer_decision`, `listar_decisiones`): dejan el trabajo listo y el administrador aprueba.
     - Las llaves las crea solo el administrador, también en la base.
   - **Herramientas:** `buscar_personas`, `ver_ficha`, `trabados`, `evaluaciones`, `actividades`, `fotos_aptas`, `guardar_resumen` y `agregar_nota`.
   - **Puertas:** MCP en `/api/mcp` (Streamable HTTP, para Claude) y API en `POST /api/v1/{herramienta}` (OpenBot y BrokBot), las dos con `Authorization: Bearer a29_…`.

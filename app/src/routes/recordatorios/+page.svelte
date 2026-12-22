@@ -8,12 +8,20 @@
 	let { data, form } = $props();
 
 	const e = $derived(/** @type {any} */ (data.ensayo));
-	const KIND = { antes: 'Vence pronto', vencido: 'Vencido', vencido2: 'Sigue vencido', reporte: 'Reporte semanal', prueba: 'Prueba' };
+	const KIND = { antes: 'Vence pronto', vencido: 'Vencido', vencido2: 'Sigue vencido', reporte: 'Reporte semanal', prueba: 'Prueba', vuelta: 'Resumen de vuelta' };
+	let cambio = $state('');
 	const hora = $derived(new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
 	let ocupado = $state('');
 	const enviar = (/** @type {string} */ k) => () => { ocupado = k; return async (/** @type {any} */ { update }) => { await update({ reset: false }); ocupado = ''; }; };
 	/** @param {Event} ev */
-	const auto = (ev) => /** @type {HTMLFormElement} */ (/** @type {HTMLElement} */ (ev.currentTarget).closest('form')).requestSubmit();
+	const auto = (ev) => {
+		const el = /** @type {HTMLInputElement} */ (ev.currentTarget), f = /** @type {HTMLFormElement} */ (el.form);
+		cambio = el.name.startsWith('vac_') ? 'vacaciones' : el.name.startsWith('silencio') ? 'silencio' : '';
+		/** @type {HTMLInputElement} */ (f.elements.namedItem('cambio')).value = cambio;
+		// las vacaciones se guardan recién cuando están las dos fechas (o ninguna)
+		if (cambio === 'vacaciones') { const [a, b] = ['vac_desde', 'vac_hasta'].map((k) => /** @type {HTMLInputElement} */ (f.elements.namedItem(k)).value); if (!!a !== !!b) return; }
+		f.requestSubmit();
+	};
 	const D = (/** @type {string} */ s) => new Date(s + 'T12:00:00Z');
 </script>
 
@@ -45,6 +53,12 @@
 				<label class="rc-sw"><input type="checkbox" name="activos" checked={!!e?.activos} onchange={auto} /><span><b>{t('Recordatorios a los plantadores')}</b><small>{e?.activos ? t('Prendidos: salen solos cada mañana.') : t('Apagados: no le sale nada a ningún plantador.')}</small></span></label>
 				<label class="rc-sw"><input type="checkbox" name="reporte" checked={e?.reporteActivo !== false} onchange={auto} /><span><b>{t('Reporte semanal')}</b><small>{t('Los lunes, solo a quien coordina (no a todos los administradores).')}</small></span></label>
 				<label class="rc-para"><span>{t('Lo recibe')}</span><input class="field" type="email" name="reporte_para" value={data.reportePara.join(', ')} onchange={auto} autocomplete="off" /></label>
+				<input type="hidden" name="cambio" value="" />
+				<div class="rc-grupo"><b>{t('Vacaciones')}</b><small>{t('En esas fechas no sale el reporte ni cuentan los días «sin contacto». Al volver te llega un resumen. Los recordatorios a los plantadores siguen.')}</small>
+					<div class="rc-fechas"><label>{t('Desde')}<input class="field" type="date" name="vac_desde" value={data.ajusteVacaciones.desde} onchange={auto} /></label>
+					<label>{t('Hasta')}<input class="field" type="date" name="vac_hasta" value={data.ajusteVacaciones.hasta} onchange={auto} /></label></div></div>
+				<label class="rc-sw"><input type="checkbox" name="silencio" checked={data.silencio.activo} onchange={auto} /><span><b>{t('Regla de silencio')}</b><small>{t('Si un plantador no contesta: recordatorio a los 7 días de vencido, otro a los 14, y a los 21 queda en pausa. Se deshace desde Decisiones.')}</small></span></label>
+				{#if data.silencio.activo}<label class="rc-para"><span>{t('Corre desde')}</span><input class="field" type="date" name="silencio_desde" value={data.silencio.desde} onchange={auto} /></label>{/if}
 			</form>
 			<p class="empty-note">{t('Salen desde')} <b>{data.from}</b>{t('; las respuestas llegan a')} <b>{data.replyTo}</b>. {t('Solo se avisa cuando la próxima acción le toca al plantador y tiene fecha y email. Nunca dos veces el mismo aviso.')}</p>
 			<ul class="reglas">{#each Object.entries(data.reglas) as [k, regla] (k)}<li><b>{t(KIND[/** @type {keyof typeof KIND} */ (k)])}:</b> {t(regla)}.</li>{/each}</ul>
@@ -81,6 +95,7 @@
 
 <style>
 	.rc { padding: 20px 16px 96px; display: grid; gap: 16px; max-width: 1100px; margin: 0 auto; }
+	.rc > *, .rc-cols > *, .box > * { min-width: 0; }
 	.rc h1 { font-size: 46px; line-height: 1; }
 	.rc-cols { display: grid; gap: 16px; align-items: start; }
 	.box { display: grid; gap: 10px; align-content: start; }
@@ -89,6 +104,12 @@
 	.falta code { font-size: 13px; background: rgba(240, 240, 232, .08); padding: 2px 6px; border-radius: 6px; }
 	.rc-para { display: flex; align-items: center; gap: 10px; padding: 0 0 10px 32px; font-size: 13px; color: var(--muted, #8aa0ad); }
 	.rc-para .field { flex: 1; min-width: 0; }
+	.rc-grupo { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+	.rc-grupo b { font-size: 14px; }
+	.rc-grupo small { color: var(--muted); font-size: 12.5px; }
+	.rc-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+	.rc-fechas label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); min-width: 0; }
+	.rc-fechas .field { min-width: 0; width: 100%; font-size: 16px; }
 	.rc-sw { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
 	.rc-sw input { width: 20px; height: 20px; accent-color: var(--gold); margin-top: 2px; flex: none; }
 	.rc-sw span { display: grid; gap: 2px; }

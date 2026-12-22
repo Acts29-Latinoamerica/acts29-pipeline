@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
 import { tr } from '#lib/i18n/core.js';
 import { RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO } from '$app/env/private';
-import { correr, emailRecordatorio, emailReporte, enviarResend, REGLAS, destinatariosReporte, REPORTE_PARA_DEFECTO } from '#lib/server/recordatorios.js';
+import { correr, emailRecordatorio, emailReporte, enviarResend, REGLAS, REGLAS_SILENCIO, haySilencio, destinatariosReporte, REPORTE_PARA_DEFECTO } from '#lib/server/recordatorios.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent, url }) {
@@ -13,8 +13,11 @@ export async function load({ locals, parent, url }) {
 		db.from('reminders_log').select('id, kind, due_date, to_email, status, detail, created_at, person:people(id, first_name, last_name)').order('created_at', { ascending: false }).limit(40)
 	]);
 	const { data: ajuste } = await db.from('app_settings').select('value').eq('key', 'recordatorios').maybeSingle();
-	const reportePara = destinatariosReporte({ ajustes: /** @type {any} */ (ajuste)?.value ?? {} });
-	return { ensayo, log: log ?? [], reglas: REGLAS, configurado: !!RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, yo: user?.email ?? '', reportePara };
+	const aj = /** @type {any} */ (ajuste)?.value ?? {};
+	const reportePara = destinatariosReporte({ ajustes: aj });
+	const silencio = { activo: !!aj.silencio, desde: /** @type {string} */ (aj.silencio_desde ?? '') };
+	return { ensayo, log: log ?? [], silencio, ajusteVacaciones: { desde: /** @type {string} */ (aj.vacaciones?.desde ?? ''), hasta: /** @type {string} */ (aj.vacaciones?.hasta ?? '') },
+		reglas: haySilencio(aj, new Date().toISOString().slice(0, 10)) ? REGLAS_SILENCIO : REGLAS, configurado: !!RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, yo: user?.email ?? '', reportePara };
 }
 
 /** @param {App.Locals} locals */
@@ -30,9 +33,16 @@ export const actions = {
 		const f = await request.formData();
 		const para = String(f.get('reporte_para') ?? '').split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
 		if (para.some((x) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x))) return fail(400, { error: tr(locals.lang, 'Revisa el email de quien recibe el reporte.') });
-		const value = { activos: f.get('activos') === 'on', reporte: f.get('reporte') === 'on', reporte_para: para.length ? para : REPORTE_PARA_DEFECTO };
+		const fecha = (/** @type {string} */ k) => { const v = String(f.get(k) ?? ''); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; };
+		const desde = fecha('vac_desde'), hasta = fecha('vac_hasta');
+		if (!!desde !== !!hasta || (desde && hasta && hasta < desde)) return fail(400, { error: tr(locals.lang, 'Las vacaciones necesitan las dos fechas, en orden.') });
+		const silencio = f.get('silencio') === 'on';
+		const value = { activos: f.get('activos') === 'on', reporte: f.get('reporte') === 'on', reporte_para: para.length ? para : REPORTE_PARA_DEFECTO,
+			vacaciones: desde ? { desde, hasta } : null, silencio, silencio_desde: silencio ? fecha('silencio_desde') ?? new Date().toISOString().slice(0, 10) : null };
 		const { error } = await locals.supabase.from('app_settings').upsert({ key: 'recordatorios', value, updated_at: new Date().toISOString() });
 		if (error) return fail(400, { error: error.message });
+		if (f.get('cambio') === 'vacaciones') return { ok: tr(locals.lang, desde ? 'Vacaciones guardadas: el reporte y los avisos «sin contacto» quedan en pausa, y a la vuelta te llega un resumen.' : 'Vacaciones quitadas.') };
+		if (f.get('cambio') === 'silencio') return { ok: tr(locals.lang, silencio ? 'Regla de silencio guardada.' : 'Regla de silencio apagada.') };
 		return { ok: tr(locals.lang, value.activos ? 'Recordatorios prendidos: desde mañana a las 7:00 salen solos.' : 'Recordatorios apagados: no le sale nada a ningún plantador.') };
 	},
 	// Te manda a vos un ejemplo de recordatorio y el reporte de esta semana (no le llega nada a nadie más)

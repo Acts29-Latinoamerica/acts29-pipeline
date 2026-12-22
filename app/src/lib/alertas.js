@@ -20,6 +20,16 @@ export const TIPOS = {
 /** @param {string | null | undefined} d @param {Date} hoy */
 const dias = (d, hoy) => (d ? Math.floor((hoy.getTime() - new Date(d + 'T12:00:00Z').getTime()) / 864e5) : null);
 
+/** @typedef {{ desde?: string, hasta?: string } | null | undefined} Vacaciones */
+/** Días de `d` a hoy que cayeron en las vacaciones del coordinador: no cuentan como «sin contacto».
+ * @param {string | null | undefined} d @param {Date} hoy @param {Vacaciones} v */
+function enPausa(d, hoy, v) {
+	if (!d || !v?.desde || !v.hasta) return 0;
+	const h = hoy.toISOString().slice(0, 10);
+	const a = d > v.desde ? d : v.desde, b = h < v.hasta ? h : v.hasta;
+	return b < a ? 0 : Math.round((new Date(b + 'T12:00:00Z').getTime() - new Date(a + 'T12:00:00Z').getTime()) / 864e5) + 1;
+}
+
 /** @typedef {(es: string, vars?: Record<string, string | number>) => string} Traductor */
 /** @type {Traductor} */
 const enEspanol = (es, vars) => tr('es', es, vars);
@@ -48,10 +58,10 @@ const alerta = (tipo, es, vars) => ({ tipo, es, vars, texto: textoAlerta({ es, v
  * `texto` queda en español; para mostrarla en el idioma de la cuenta: textoAlerta(a, t).
  * @param {{ stage: string | null, pipeline_status?: string, due_date?: string | null, stage_since?: string | null,
  *   pipeline_since?: string | null, last_contact_on?: string | null }} p
- * @param {Date} [hoy]
+ * @param {Date} [hoy] @param {Vacaciones} [vacaciones] esos días no cuentan para «sin contacto»
  * @returns {Alerta[]}
  */
-export function alertasDe(p, hoy = new Date()) {
+export function alertasDe(p, hoy = new Date(), vacaciones = null) {
 	if (!p.stage || (p.pipeline_status && p.pipeline_status !== 'active')) return [];
 	/** @type {Alerta[]} */
 	const out = [];
@@ -64,7 +74,8 @@ export function alertasDe(p, hoy = new Date()) {
 		out.push(alerta('etapa', '{t} en {etapa} (lo esperado: hasta {limite}).', { t: e, etapa: NOMBRE[/** @type {keyof typeof NOMBRE} */ (p.stage)], limite }));
 	const t = dias(p.pipeline_since, hoy);
 	if (p.stage !== 'c2' && t != null && t > PLAZOS.pipeline) out.push(alerta('pipeline', '{t} en el pipeline sin llegar a Cohort 2 (el manual dice 18 meses).', { t }));
-	const c = dias(p.last_contact_on, hoy);
+	const sin = dias(p.last_contact_on, hoy);
+	const c = sin == null ? null : sin - enPausa(p.last_contact_on, hoy, vacaciones);
 	if (c != null && c > PLAZOS.contacto) out.push(alerta('contacto', 'Sin contacto registrado hace {t}.', { t: c }));
 	return out;
 }

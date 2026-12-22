@@ -92,6 +92,28 @@ export const HERRAMIENTAS = [
 		inputSchema: { type: 'object', properties: { id: { type: 'integer' }, notas: lista }, required: ['id', 'notas'] }
 	},
 	{
+		name: 'proponer_decision', nivel: 'gestion',
+		description: 'Deja una propuesta en «Decisiones» para que el administrador la apruebe, la edite o la descarte. No envía ni cambia nada. Úsala para todo lo que no puedes resolver solo: un email ya escrito, un cambio de próxima acción o ambos. El email sale a la dirección de la ficha. Con «decision_id» rehaces una propuesta que te pidieron cambiar.',
+		inputSchema: { type: 'object', properties: {
+			id: { type: 'integer', description: 'id de la persona (opcional si no tiene ficha; sin ficha no puede llevar email)' },
+			decision_id: { type: 'integer', description: 'Para rehacer una propuesta pendiente' },
+			titulo: { type: 'string', description: 'Qué hay que decidir, en una frase' },
+			que_paso: { type: 'string', description: 'El contexto en dos o tres frases' },
+			recomendacion: { type: 'string', description: 'Qué recomiendas y por qué' },
+			email_asunto: { type: 'string' }, email_cuerpo: { type: 'string', description: 'Email completo, listo para enviar' },
+			gmail_hilo: { type: 'string', description: 'threadId de Gmail, para contestar en la misma conversación' },
+			siguiente: { type: 'string', description: 'La próxima acción si se aprueba' },
+			responsable: { type: 'string', enum: ['coordinator', 'planter', 'mentor', 'evaluator', 'team'] },
+			fecha: { type: 'string', description: 'Fecha límite AAAA-MM-DD de la próxima acción' },
+			urgente: { type: 'boolean', description: 'Solo si no puede esperar una semana' }
+		}, required: ['titulo'] }
+	},
+	{
+		name: 'listar_decisiones', nivel: 'gestion',
+		description: 'Las propuestas pendientes, con lo que el administrador pidió cambiar («pedido»), y sus últimas correcciones, para escribir mejor la próxima.',
+		inputSchema: { type: 'object', properties: { solo_cambios: { type: 'boolean', description: 'Solo las que esperan que las rehagas' } } }
+	},
+	{
 		name: 'listar_publicaciones', nivel: 'lectura',
 		description: 'Publicaciones del programador de redes (Instagram y la página de Facebook): para revisar, programadas, publicadas y con error, con fecha, texto y enlace.',
 		inputSchema: { type: 'object', properties: {

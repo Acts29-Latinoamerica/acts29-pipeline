@@ -268,7 +268,7 @@ export default {
 	'Lectura con «Solo equipo»': 'Read with “Team only”',
 	'Lectura y escritura': 'Read and write',
 	'Gestión: además cierra tareas': 'Manage: also closes tasks',
-	'Además cierra y carga próximas acciones, anota contactos y agrega notas a «Confidencial» (sin poder leerlas).': 'Also closes and sets next actions, logs contacts and adds notes to “Confidential” (without being able to read them).',
+	'Además cierra y carga próximas acciones, anota contactos, propone decisiones y agrega notas a «Confidencial» (sin poder leerlas).': 'Also closes and sets next actions, logs contacts, proposes decisions and adds notes to “Confidential” (without being able to read them).',
 	'gestión': 'manage',
 	'Pipeline, evaluaciones, actividades y fotos aptas. No ve «Solo equipo».': 'Pipeline, assessments, activities and approved photos. Doesn’t see “Team only”.',
 	'Además ve «Solo equipo» (resúmenes, fortalezas, preguntas, red flags).': 'Also sees “Team only” (summaries, strengths, questions, red flags).',

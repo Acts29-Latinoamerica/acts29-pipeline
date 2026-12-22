@@ -17,7 +17,7 @@
 	$effect(() => { dash = data.dashboard; alerta = data.caps?.seguimiento ? data.alerta : 'todas'; }); // los filtros pueden venir en el enlace (?dashboard=anciano&alerta=vencida)
 	const hoy = new Date();
 	const ALERTA = { alguna: ['vencida', 'etapa', 'pipeline', 'contacto'], vencida: ['vencida'], trabado: ['etapa', 'pipeline'], contacto: ['contacto'] };
-	const conAlertas = $derived(data.people.map((p) => ({ ...p, alertas: alertasDe(p, hoy) })));
+	const conAlertas = $derived(data.people.map((p) => ({ ...p, alertas: alertasDe(p, hoy, data.vacaciones) })));
 	const DASH = { si: '', anciano: 'Anciano · no va al Dashboard', todavia: 'Todavía no está en el Dashboard' };
 	let layout = $state(/** @type {'list'|'board'} */ ('list'));
 	let stages = $state(new Set(STAGE_ORDER));

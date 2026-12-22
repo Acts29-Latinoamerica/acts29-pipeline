@@ -11,11 +11,12 @@ import gestion from './en/gestion.js';
 import cuenta from './en/cuenta.js';
 import programador from './en/programador.js';
 import publico from './en/publico.js';
+import decisiones from './en/decisiones.js';
 
 /** @typedef {'es'|'en'} Lang */
 
 /** @type {Record<string, string>} */
-export const EN = { ...comun, ...pipeline, ...ficha, ...evaluaciones, ...plantador, ...actividades, ...gestion, ...cuenta, ...programador, ...publico };
+export const EN = { ...comun, ...pipeline, ...ficha, ...evaluaciones, ...plantador, ...actividades, ...gestion, ...cuenta, ...programador, ...publico, ...decisiones };
 
 /** @param {unknown} v @returns {Lang} */
 export const langDe = (v) => (v === 'en' ? 'en' : 'es');

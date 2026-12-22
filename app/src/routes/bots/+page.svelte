@@ -8,7 +8,7 @@
 	let { data, form } = $props();
 
 	const NIVEL = { lectura: 'Lectura', lectura_equipo: 'Lectura con «Solo equipo»', escritura: 'Lectura y escritura', gestion: 'Gestión: además cierra tareas' };
-	const DESC = { lectura: 'Pipeline, evaluaciones, actividades y fotos aptas. No ve «Solo equipo».', lectura_equipo: 'Además ve «Solo equipo» (resúmenes, fortalezas, preguntas, red flags).', escritura: 'Además guarda resúmenes de IA en «Solo equipo» y notas en el historial.', gestion: 'Además cierra y carga próximas acciones, anota contactos y agrega notas a «Confidencial» (sin poder leerlas).' };
+	const DESC = { lectura: 'Pipeline, evaluaciones, actividades y fotos aptas. No ve «Solo equipo».', lectura_equipo: 'Además ve «Solo equipo» (resúmenes, fortalezas, preguntas, red flags).', escritura: 'Además guarda resúmenes de IA en «Solo equipo» y notas en el historial.', gestion: 'Además cierra y carga próximas acciones, anota contactos, propone decisiones y agrega notas a «Confidencial» (sin poder leerlas).' };
 	const hora = $derived(new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
 	const nombreDe = (/** @type {number} */ id) => data.llaves.find((l) => l.id === id)?.nombre ?? '—';
 	const simple = () => async (/** @type {any} */ { update, result }) => { await update({ reset: false }); if (result.type === 'failure') toast(result.data?.error ?? t('No se pudo.')); else if (result.data?.ok) toast(result.data.ok); };

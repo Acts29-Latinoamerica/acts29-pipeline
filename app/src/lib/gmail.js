@@ -101,9 +101,15 @@ async function revisar(r) {
 export async function crearBorrador(tk, raw) {
 	return revisar(await fetch(`${API}/drafts`, { method: 'POST', headers: { Authorization: `Bearer ${tk}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: { raw } }) }));
 }
-/** Envía el email desde la cuenta. @param {string} tk @param {string} raw */
-export async function enviarEmail(tk, raw) {
-	return revisar(await fetch(`${API}/messages/send`, { method: 'POST', headers: { Authorization: `Bearer ${tk}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ raw }) }));
+/** Envía el email desde la cuenta. Con «hilo» queda en esa conversación; si esa cuenta no la tiene, sale como email nuevo.
+ * @param {string} tk @param {string} raw @param {string | null} [hilo] */
+export async function enviarEmail(tk, raw, hilo = null) {
+	const pedir = (/** @type {any} */ cuerpo) => fetch(`${API}/messages/send`, { method: 'POST', headers: { Authorization: `Bearer ${tk}`, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+	if (hilo) {
+		const r = await pedir({ raw, threadId: hilo });
+		if (r.status !== 404) return revisar(r);
+	}
+	return revisar(await pedir({ raw }));
 }
 
 /** Link a la carpeta de borradores de esa cuenta. @param {string} [cuenta] */

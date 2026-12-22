@@ -11,6 +11,17 @@ export const REGLAS = {
 	vencido2: 'Sigue vencido una semana después (hasta 30 días)'
 };
 
+/** Con la regla de silencio prendida (desde su fecha), los avisos van a los 7 y 14 días, y a los 21 queda en pausa. */
+export const REGLAS_SILENCIO = {
+	antes: 'Faltan 3 días o menos para la fecha de su paso',
+	vencido: 'Venció hace 7 días y no contestó',
+	vencido2: 'Venció hace 14 días y no contestó'
+};
+/** @param {any} aj @param {string} hoy */
+export const haySilencio = (aj, hoy) => !!aj?.silencio && !!aj.silencio_desde && hoy >= aj.silencio_desde;
+/** @param {any} aj @param {string} hoy */
+export const enVacaciones = (aj, hoy) => !!aj?.vacaciones?.desde && !!aj.vacaciones.hasta && hoy >= aj.vacaciones.desde && hoy <= aj.vacaciones.hasta;
+
 const D = (/** @type {string} */ s) => new Date(s + 'T12:00:00Z');
 const dif = (/** @type {string} */ a, /** @type {string} */ b) => Math.round((D(a).getTime() - D(b).getTime()) / 864e5);
 const fLarga = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -26,10 +37,11 @@ export function planificar(estado, hoy) {
 	const ya = new Set((estado.enviados ?? []).map((/** @type {any} */ e) => `${e.person_id}|${e.kind}|${e.due_date}`));
 	/** @type {{ p: any, kind: 'antes'|'vencido'|'vencido2', dias: number }[]} */
 	const out = [];
+	const [v1, v2] = haySilencio(estado.ajustes, hoy) ? [7, 14] : [1, 8];
 	for (const p of estado.personas ?? []) {
 		if (p.is_example || p.action_owner !== 'planter' || !p.next_action || !p.due_date || !p.email) continue;
 		const d = dif(p.due_date, hoy); // días que faltan (negativo: vencido)
-		const kind = d >= 0 && d <= 3 ? 'antes' : d <= -1 && d >= -7 ? 'vencido' : d <= -8 && d >= -30 ? 'vencido2' : null;
+		const kind = d >= 0 && d <= 3 ? 'antes' : d <= -v1 && d > -v2 ? 'vencido' : d <= -v2 && d >= -30 ? 'vencido2' : null;
 		if (!kind || ya.has(`${p.id}|${kind}|${p.due_date}`)) continue;
 		// si ya le llegó el aviso de «vencido», el de «antes» no tiene sentido (y viceversa)
 		if (kind === 'antes' && (ya.has(`${p.id}|vencido|${p.due_date}`))) continue;
@@ -73,7 +85,7 @@ export function emailReporte(estado, hoy, app) {
 	/** @type {{ p: any, a: { tipo: string, texto: string }[] }[]} */
 	const filas = (estado.personas ?? [])
 		.filter((/** @type {any} */ p) => !p.is_example)
-		.map((/** @type {any} */ p) => ({ p, a: alertasDe(p, fecha) }))
+		.map((/** @type {any} */ p) => ({ p, a: alertasDe(p, fecha, estado.ajustes?.vacaciones) }))
 		.filter((/** @type {any} */ x) => x.a.length)
 		.sort((/** @type {any} */ x, /** @type {any} */ y) => y.a.length - x.a.length || x.p.region_id.localeCompare(y.p.region_id));
 	const quien = (/** @type {any} */ p) => OWNER[/** @type {keyof typeof OWNER} */ (p.action_owner)]?.t.replace('Te toca a ti', 'Le toca al coordinador') ?? 'Sin responsable';
@@ -95,6 +107,31 @@ export function emailReporte(estado, hoy, app) {
 		<p style="margin-top:20px"><a href="${app}/personas" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#BD9555;color:#00263B;font-weight:700;text-decoration:none">Abrir Personas</a></p>
 		<p style="color:#8a969d;font-size:12px">Uso interno del equipo de Acts 29 América Latina. Lo manda la app cada lunes.</p>`);
 	return { asunto, texto, html, n: filas.length };
+}
+
+/**
+ * Resumen a la vuelta de las vacaciones: qué se hizo, qué espera una decisión y quién escribió.
+ * @param {any} v resultado de resumen_vuelta @param {any} estado @param {string} hoy @param {string} app
+ */
+export function emailVuelta(v, estado, hoy, app) {
+	const f = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+	const vencidas = (estado.personas ?? []).filter((/** @type {any} */ p) => !p.is_example && p.action_owner === 'coordinator' && p.due_date && p.due_date <= hoy);
+	const urgentes = v.decisiones.filter((/** @type {any} */ d) => d.urgente).length;
+	/** @type {[string, string[]][]} */
+	const partes = [
+		[`Esperan tu decisión (${v.decisiones.length}${urgentes ? `, ${urgentes} urgente${urgentes > 1 ? 's' : ''}` : ''})`, v.decisiones.map((/** @type {any} */ d) => `${d.urgente ? 'Urgente · ' : ''}${d.nombre ? d.nombre + ': ' : ''}${d.titulo}`)],
+		[`Te escribieron por la app (${v.mensajes.length})`, v.mensajes],
+		[`Te tocan a ti desde hoy (${vencidas.length})`, vencidas.map((/** @type {any} */ p) => `${p.first_name} ${p.last_name}: ${p.next_action}`)],
+		[`Se hizo sin ti (${v.hechos.length})`, v.hechos.map((/** @type {any} */ h) => `${h.nombre ? h.nombre + ': ' : ''}${h.detalle}`)]
+	];
+	const asunto = 'Tu vuelta: qué pasó y qué te espera · Acts 29';
+	const intro = `Del ${f.format(D(v.desde))} al ${f.format(D(v.hasta))} salieron ${v.recordatorios} recordatorios a los plantadores. Esto es lo que quedó:`;
+	const texto = `${intro}\n\n` + partes.map(([t, l]) => `${t}\n${l.length ? l.map((x) => '• ' + x).join('\n') : 'Nada.'}`).join('\n\n') + `\n\nEmpieza por aquí: ${app}/decisiones`;
+	const html = marco(`<h1 style="font-family:Arial Narrow,Arial,sans-serif;font-size:26px;letter-spacing:.02em;text-transform:uppercase;color:#00263B;margin:0 0 8px">Tu vuelta</h1>
+		<p style="color:#5a6b75;margin:0 0 6px">${esc(intro)}</p>
+		${partes.map(([t, l]) => `<h2 style="font-size:15px;color:#00263B;margin:20px 0 6px">${esc(t)}</h2>${l.length ? `<ul style="margin:0;padding-left:18px;font-size:14px">${l.map((x) => `<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ul>` : '<p style="margin:0;color:#5a6b75;font-size:14px">Nada.</p>'}`).join('')}
+		<p style="margin-top:22px"><a href="${app}/decisiones" style="display:inline-block;padding:11px 18px;border-radius:999px;background:#BD9555;color:#00263B;font-weight:700;text-decoration:none">Ver decisiones</a></p>`);
+	return { asunto, texto, html };
 }
 
 /** Envoltura con la marca, legible en cualquier cliente de correo. @param {string} cuerpo */
@@ -151,8 +188,14 @@ async function correrCon(db, o) {
 	const ajustes = estado.ajustes ?? {};
 	const plan = planificar(estado, hoy);
 	const esLunes = D(hoy).getUTCDay() === 1;
-	const tocaReporte = o.forzarReporte || (esLunes && ajustes.reporte !== false && !estado.reporte_hecho);
+	const vacaciones = enVacaciones(ajustes, hoy);
+	// a la vuelta, un solo email con todo (dentro de la semana siguiente); ese día no sale el reporte
+	const tocaVuelta = !!ajustes.vacaciones?.hasta && hoy > ajustes.vacaciones.hasta && dif(hoy, ajustes.vacaciones.hasta) <= 7;
+	const vuelta = tocaVuelta ? (await db.rpc('resumen_vuelta', { p_token: o.token ?? null })).data : null;
+	const saleVuelta = !!vuelta && !vuelta.enviado;
+	const tocaReporte = o.forzarReporte || (esLunes && ajustes.reporte !== false && !estado.reporte_hecho && !vacaciones && !saleVuelta);
 	const resumen = { hoy, activos: !!ajustes.activos, reporteActivo: ajustes.reporte !== false, recordatorios: plan.length, enviados: 0, errores: /** @type {string[]} */ ([]), reporte: /** @type {null | { a: number, personas: number }} */ (null),
+		vacaciones, silencio: haySilencio(ajustes, hoy), pausadas: 0,
 		plan: plan.map((r) => ({ id: r.p.id, nombre: `${r.p.first_name} ${r.p.last_name}`, kind: r.kind, due: r.p.due_date, accion: r.p.next_action })) };
 	if (o.ensayo) return resumen;
 	if (!o.clave) { resumen.errores.push('Falta configurar Resend (RESEND_API_KEY).'); return resumen; }
@@ -172,6 +215,22 @@ async function correrCon(db, o) {
 				resumen.errores.push(`${r.p.first_name} ${r.p.last_name}: ${m}`);
 				await registrar(r.p.id, r.kind, r.p.due_date, r.p.email, 'error', m);
 			}
+		}
+	}
+	// a los 21 días sin respuesta, en pausa. Solo desde el reloj; las condiciones las revisa la base
+	if (o.token && resumen.silencio && !vacaciones) {
+		const { data: n, error: e } = await db.rpc('silencio_pausar', { p_token: o.token });
+		if (e) resumen.errores.push('Regla de silencio: ' + e.message); else resumen.pausadas = n ?? 0;
+	}
+	if (saleVuelta) {
+		const to = destinatariosReporte(estado);
+		try {
+			const id = await enviarResend({ clave: o.clave, from: o.from, replyTo: o.replyTo, to, ...emailVuelta(vuelta, estado, hoy, o.app) });
+			await registrar(null, 'vuelta', vuelta.hasta, to.join(', '), 'enviado', id);
+		} catch (err) {
+			const m = /** @type {Error} */ (err).message;
+			resumen.errores.push('Resumen de vuelta: ' + m);
+			await registrar(null, 'vuelta', vuelta.hasta, to.join(', '), 'error', m);
 		}
 	}
 	if (tocaReporte) {

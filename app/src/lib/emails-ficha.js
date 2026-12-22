@@ -6,8 +6,7 @@
 
 export const LINKS = {
 	agenda: 'https://calendar.notion.so/meet/facundoluzardo/reuniones',
-	aplicarPlantador: 'https://application.acts29.com/courses/acts-29-application-preparing-to-plant-latin-america-network-spanish-p2p-v21',
-	aplicarIglesia: 'https://application.acts29.com/courses/acts-29-solicitud-iglesia-existente-latin-america-network-spanish-exc-v21',
+	portal: 'https://plant.acts29.com', // portal nuevo: se entra con una invitación (22 dic 2026)
 	video: 'https://youtu.be/tGqg3Vbn_Fk',
 	pacto: 'https://forms.gle/oc2xbhwDtZyxSTKp9',
 	redes: 'https://docs.google.com/forms/d/e/1FAIpQLSc4fm2Gk-8p3q4XTgFWf0-f7RlpHjLaWYgvCxiT_d0zaOZpmA/viewform',
@@ -40,7 +39,7 @@ export const PLANTILLAS_FICHA = [
 	// ---------- Antes ----------
 	{
 		id: 'interes', grupo: 'antes', name: 'Interesados en Acts 29', nameEn: 'Interested in Acts 29', to: 'persona', etapas: ['rec', 'ent'],
-		nota: 'Si es plantador, déjalo en Reclutamiento. Puedes adjuntar el PDF con la información de Acts 29.',
+		nota: 'Cuando conteste, invítalo desde el portal (Usuarios › Invitar). Si es plantador, déjalo en Reclutamiento. Puedes adjuntar el PDF con la información de Acts 29.',
 		es: {
 			subj: () => 'Acts 29 América Latina: cómo acompañamos a los plantadores',
 			body: () => `Hola, {nombre}:
@@ -60,9 +59,11 @@ Lo que encuentras en la red:
 - Estás de acuerdo con nuestras convicciones teológicas y misionales.
 - Quieres sumarte a un esfuerzo mundial para plantar iglesias que den a conocer a Jesús.
 
-Si es así, te invito a empezar la aplicación:
-- Plantador de iglesias (28 años o más, plantas en los próximos 18 meses y tu iglesia local te respalda): ${LINKS.aplicarPlantador}
-- Iglesia existente que quiere unirse a la red: ${LINKS.aplicarIglesia}
+Si es así, respóndeme este email y cuéntame cuál es tu caso:
+- Plantador de iglesias: tienes 28 años o más, plantas en los próximos 18 meses y tu iglesia local te respalda.
+- Iglesia existente que quiere unirse a la red.
+
+Con eso te mando la invitación a nuestro portal, donde se hace la aplicación.
 
 Te dejo también un video con la visión de Acts 29: ${LINKS.video}
 
@@ -87,9 +88,11 @@ Is Acts 29 for you?
 - You agree with our theological and missional convictions.
 - You want to join a global effort to plant churches that make Jesus known.
 
-If so, I'd love for you to start the application:
-- Church planter (28 or older, planting within 18 months, affirmed by your local church): ${LINKS.aplicarPlantador}
-- Existing church that wants to join the network: ${LINKS.aplicarIglesia}
+If so, reply to this email and tell me which one fits you:
+- Church planter: 28 or older, planting within 18 months, affirmed by your local church.
+- Existing church that wants to join the network.
+
+With that, I'll send you an invitation to our portal, where the application takes place.
 
 Here is a short video on the vision of Acts 29: ${LINKS.video}
 
@@ -201,7 +204,7 @@ Please keep me and your mentor updated on how you're progressing with each condi
 			subj: () => '¿Cómo vas con la aplicación a Acts 29?',
 			body: () => `Hola, {nombre}:
 
-Te escribo para saber cómo vas con la aplicación. Vi que todavía quedan algunas tareas pendientes en la plataforma.
+Te escribo para saber cómo vas con la aplicación. Vi que todavía quedan algunas tareas pendientes en el portal: ${LINKS.portal}
 
 Cuando puedas, entra y sigue con las que faltan: cada una nos ayuda a conocerte mejor a ti, a tu familia y a la iglesia que quieres plantar. Si algo te está trabando o tienes alguna duda, cuéntame y lo resolvemos juntos.
 
@@ -211,7 +214,7 @@ Si te sirve conversar, elige un horario aquí: ${LINKS.agenda}`
 			subj: () => 'How is your Acts 29 application going?',
 			body: () => `Hi {nombre},
 
-I'm writing to see how your application is going. I noticed there are still a few tasks pending on the platform.
+I'm writing to see how your application is going. I noticed there are still a few tasks pending in the portal: ${LINKS.portal}
 
 Whenever you can, log in and keep going with the ones left: each one helps us get to know you, your family and the church you want to plant. If something is holding you up or you have any questions, let me know and we'll sort it out together.
 

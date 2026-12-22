@@ -5,10 +5,9 @@
 	import ChurchCard from '#lib/components/ChurchCard.svelte';
 	import AddressEditor from '#lib/components/AddressEditor.svelte';
 	import { STAGES, MEMBER_TYPES, REGIONS, RG, cityLL } from '#lib/catalog.js';
-	import { daysTo, dueChip, fmtLong, initials, rangeTxt, shortName } from '#lib/format.js';
+	import { fmtLong, rangeTxt } from '#lib/format.js';
 	import { countUp } from '#lib/actions.js';
 	import { alertasDe, PLAZOS } from '#lib/alertas.js';
-	import { openFicha } from '#lib/ui.svelte.js';
 	import { t } from '#lib/i18n.svelte.js';
 
 	/** Cantidad con singular y plural @param {number} n @param {string} uno @param {string} varios */
@@ -36,7 +35,7 @@
 	const people = $derived(data.people);
 	const visible = $derived(people.filter((p) => active.has(p.stage)));
 	const hoyAlertas = new Date();
-	const alertasVisibles = $derived(visible.map((p) => alertasDe(p, hoyAlertas)));
+	const alertasVisibles = $derived(visible.map((p) => alertasDe(p, hoyAlertas, data.vacaciones)));
 	/** Cuántas personas visibles tienen alguna alerta de estos tipos. @param {...string} tipos */
 	const conAlerta = (...tipos) => alertasVisibles.filter((a) => a.some((x) => tipos.includes(x.tipo))).length;
 
@@ -119,8 +118,7 @@
 	const regionChurches = $derived(region ? churches.filter((c) => c.region_id === region) : []);
 
 	// ---------- Columna lateral ----------
-	const mine = $derived(visible.filter((p) => p.action_owner === 'coordinator').sort((a, b) => (a.due_date ?? '9').localeCompare(b.due_date ?? '9')).slice(0, 6));
-	let todoAll = $state(false);
+	const tareas = $derived(people.some((p) => p.action_owner === 'coordinator'));
 	const now = new Date();
 	const hello = $derived(t(now.getHours() < 12 ? 'Buenos días' : now.getHours() < 20 ? 'Buenas tardes' : 'Buenas noches'));
 	let touch = $state(false);
@@ -155,7 +153,7 @@
 			{#if mode === 'pipeline'}
 				<div class="kpi"><div class="n" use:countUp={visible.length}>0</div><div class="l">Pipeline Dashboard Latam</div></div>
 				{#if caps.seguimiento}
-					<div class="kpi gold"><div class="n" use:countUp={visible.filter((p) => p.action_owner === 'coordinator').length}>0</div><div class="l">{t('Te toca a ti')}</div></div>
+					<a class="kpi gold ka" href="/decisiones"><div class="n" use:countUp={data.decisionesNuevas}>0</div><div class="l">{t('Decisiones pendientes')}</div></a>
 					<a class="kpi alert ka" href="/personas?dashboard=si&alerta=vencida"><div class="n" use:countUp={conAlerta('vencida')}>0</div><div class="l">{t('Pasos vencidos')}</div></a>
 					<a class="kpi alert ka" href="/personas?dashboard=si&alerta=trabado"><div class="n" use:countUp={conAlerta('etapa', 'pipeline')}>0</div><div class="l">{t('Trabados en su etapa')}</div></a>
 					<a class="kpi ka" href="/personas?dashboard=si&alerta=contacto"><div class="n" use:countUp={conAlerta('contacto')}>0</div><div class="l">{t('Sin contacto hace +{n} días', { n: PLAZOS.contacto })}</div></a>
@@ -205,24 +203,14 @@
 			</div>
 		</div>
 
-		{#if mode === 'pipeline' && caps.seguimiento && mine.length}
+		{#if mode === 'pipeline' && caps.seguimiento}
 			<div>
-				<div class="eyebrow" style="margin-bottom:10px">{t('Te toca a ti')}</div>
-				<div class="todo" class:all={todoAll}>
-					{#each mine as p (p.id)}
-						{@const due = dueChip(p.due_date)}
-						<button type="button" data-person={p.id} onclick={() => openFicha(p.id)}>
-							<span class="av" style="background:{STAGES.find((s) => s.id === p.stage)?.hex}"><span style="color:var(--deep)">{initials(p)}</span></span>
-							<span class="todo-txt">
-								<span class="todo-quien">{shortName(p)}<i>{p.city}</i></span>
-								<span class="todo-que" title={p.next_action}>{p.next_action}</span>
-								<span class="todo-cuando {due.cls}">{due.text}</span>
-							</span>
-						</button>
+				<div class="eyebrow" style="margin-bottom:10px">{t('Decisiones')}</div>
+				<div class="todo">
+					{#each data.decisiones as d (d.id)}
+						<a class="hd" href="/decisiones"><span class="todo-que">{d.titulo}</span>{#if d.person}<span class="todo-quien">{d.person.first_name} {d.person.last_name}</span>{/if}</a>
 					{/each}
-					{#if mine.length > 5}
-						<button type="button" class="todo-more" aria-expanded={todoAll} onclick={() => (todoAll = !todoAll)}>{todoAll ? t('Ver menos') : t('Ver las {n} tareas', { n: mine.length })}</button>
-					{/if}
+					<a class="btn ghost hd-mas" href="/decisiones">{data.decisionesNuevas > data.decisiones.length ? t('Ver las {n} decisiones', { n: data.decisionesNuevas }) : data.decisionesNuevas ? t('Resolverlas') : tareas ? t('Ver tus tareas') : t('Ver lo que hizo el equipo')}</a>
 				</div>
 			</div>
 		{/if}
