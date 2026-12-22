@@ -27,7 +27,7 @@ export const actions = {
 	nivel: async ({ locals, request }) => {
 		const f = await request.formData();
 		const nivel = String(f.get('nivel'));
-		if (!['lectura', 'lectura_equipo', 'escritura'].includes(nivel)) return fail(400, { error: tr(locals.lang, 'Nivel inválido.') });
+		if (!['lectura', 'lectura_equipo', 'escritura', 'gestion'].includes(nivel)) return fail(400, { error: tr(locals.lang, 'Nivel inválido.') });
 		const r = await locals.supabase.from('bot_keys').update({ nivel }).eq('id', Number(f.get('id'))).select('id');
 		return r.error || !r.data?.length ? fail(400, { error: r.error?.message ?? tr(locals.lang, 'No se pudo cambiar.') }) : { ok: tr(locals.lang, 'Nivel cambiado.') };
 	},

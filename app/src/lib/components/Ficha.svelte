@@ -20,6 +20,10 @@
 
 	/** @type {any} */ let p = $state(null);
 	/** @type {any} */ let priv = $state(null);
+	// Confidencial: solo el administrador (la base lo vuelve a revisar). Una nota por línea al editar
+	/** @type {string[]} */ let conf = $state([]);
+	let confEditando = $state(false);
+	let confTexto = $state('');
 	/** @type {any[]} */ let forms = $state([]);
 	/** @type {any[]} */ let events = $state([]);
 	/** @type {any[]} */ let co = $state([]);
@@ -37,22 +41,23 @@
 	const QTABS = [{ id: 'call', name: 'Próxima llamada', k: 'questions_call' }, { id: 'forms', name: 'Formularios de aclaración', k: 'questions_forms' }, { id: 'eval', name: 'Evaluación presencial', k: 'questions_eval' }];
 
 	async function load(/** @type {number} */ pid) {
-		p = null; priv = null; err = '';
+		p = null; priv = null; conf = []; confEditando = false; err = '';
 		const c = sb();
 		const { data, error } = await c.from('people')
 			.select('*, church:churches(id, name, kind, autos, member_on, address_text, address_lat, phone, website, social, launch_date, member_since), cohort:cohorts(name, year, mentor_name)')
 			.eq('id', pid).maybeSingle();
 		if (error || !data) { err = t('No encontramos esta ficha o no tienes acceso a ella.'); return; }
 		p = data;
-		const [f, e, pr, cp, pe, ev] = await Promise.all([
+		const [f, e, pr, cp, pe, ev, cf] = await Promise.all([
 			c.from('person_forms').select('form, status').eq('person_id', pid),
 			c.from('person_events').select('occurred_on, kind, summary').eq('person_id', pid).order('occurred_on', { ascending: false }).limit(12),
 			caps.seesPrivate ? c.from('person_private').select('*').eq('person_id', pid).maybeSingle() : Promise.resolve({ data: null }),
 			data.church_id ? c.from('people').select('id, first_name, last_name').eq('church_id', data.church_id).neq('id', pid).not('stage', 'is', null) : Promise.resolve({ data: [] }),
 			data.cohort_id ? c.from('people').select('id, first_name, last_name, stage').eq('cohort_id', data.cohort_id).neq('id', pid).limit(5) : Promise.resolve({ data: [] }),
-			c.from('assessment_event_applicants').select('recommendation, event:assessment_events(city, country, start_date, end_date, status)').eq('person_id', pid)
+			c.from('assessment_event_applicants').select('recommendation, event:assessment_events(city, country, start_date, end_date, status)').eq('person_id', pid),
+			caps.seguimiento ? c.from('person_confidential').select('notas').eq('person_id', pid).maybeSingle() : Promise.resolve({ data: null })
 		]);
-		forms = f.data ?? []; events = e.data ?? []; priv = pr.data; co = cp.data ?? []; peers = pe.data ?? [];
+		forms = f.data ?? []; events = e.data ?? []; priv = pr.data; conf = cf.data?.notas ?? []; co = cp.data ?? []; peers = pe.data ?? [];
 		const evs = (ev.data ?? []).filter((x) => x.event).sort((a, b) => /** @type {any} */ (b.event).start_date.localeCompare(/** @type {any} */ (a.event).start_date));
 		evalInfo = evs[0] ?? null;
 	}
@@ -126,6 +131,14 @@
 		if (error) { toast(error.message); return; }
 		toast(r === 'vinculada' ? t('Listo: ya tiene acceso con su cuenta.') : t('Invitación creada para {email}. Mándale el email «Tu acceso a la app».', { email: p.email }));
 		await load(p.id);
+	}
+	async function guardarConf() {
+		const notas = confTexto.split('\n').map((x) => x.trim()).filter(Boolean);
+		guardando = true;
+		const { error } = await sb().from('person_confidential').upsert({ person_id: p.id, notas, updated_at: new Date().toISOString() });
+		guardando = false;
+		if (error) { toast(t('No se pudo guardar: {e}', { e: error.message })); return; }
+		conf = notas; confEditando = false; toast(t('Guardado.'));
 	}
 	let cuenta = $state('');
 	$effect(() => { id; emailAbierto = false; chatAbierto = false; });
@@ -476,6 +489,21 @@
 						</div>
 					</section>
 				{/if}
+
+				{#if caps.seguimiento}
+					<section class="team span2" aria-label={t('Confidencial')}>
+						<div class="t-head"><h5><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>{t('Confidencial')}</h5><small>{t('Solo tú ves esta sección. No sale en el resumen en PDF.')}</small></div>
+						{#if confEditando}
+							<div class="dash-form" style="margin-top:0">
+								<label>{t('Una nota por línea')}<textarea class="field conf-tx" rows="8" bind:value={confTexto}></textarea></label>
+								<div class="dash-row"><button class="btn" disabled={guardando} onclick={guardarConf}>{t('Guardar')}</button><button class="btn ghost" onclick={() => (confEditando = false)}>{t('Cancelar')}</button></div>
+							</div>
+						{:else}
+							{#if conf.length}<ul>{#each conf as n, i (i)}<li>{n}</li>{/each}</ul>{:else}<p class="empty">{t('Sin notas confidenciales.')}</p>{/if}
+							<div class="dash-row"><button class="btn ghost" onclick={() => { confTexto = conf.join('\n'); confEditando = true; }}>{conf.length ? t('Editar') : t('Agregar nota confidencial')}</button></div>
+						{/if}
+					</section>
+				{/if}
 			</div>
 		{/if}
 	</div>
@@ -506,6 +534,7 @@
 	.dash-op:not([aria-pressed='true']) { opacity: .8; }
 	.dash-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 	.dash-form { display: grid; gap: 10px; margin-top: 12px; }
+	.conf-tx { width: 100%; min-width: 0; font-size: 16px; line-height: 1.5; resize: vertical; }
 	.dash-form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 	/* Acciones en tres bloques: Seguimiento · Comunicación · Ficha y acceso */
 	.acc-grupos { display: grid; gap: 14px; }

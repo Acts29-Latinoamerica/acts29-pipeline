@@ -31,6 +31,9 @@ La vista principal es un mapa de Latinoamérica por subregiones. La app tiene do
 
 - La sección «Solo equipo» de las fichas (red flags, notas internas, resúmenes y documentos) la ven **solo el administrador, Dirección y los evaluadores**.
 - **Seguimiento del coordinador** (decidido el 3 dic 2026): es el trabajo de Facundo como coordinador de evaluaciones, y **solo lo ve él**. Incluye la lista y el total «Te toca a ti», la próxima acción de cada persona con su responsable y fecha límite, los avisos de pasos vencidos, trabados en su etapa y sin contacto, el «último contacto» de la ficha y el botón «Marcar hecho / Cargar próxima acción». Dirección, líderes y evaluadores ven la etapa y el historial de cada persona, pero no esto. En la app se oculta en pantalla y en los datos de las listas; no es un candado de la base, porque Dirección puede editar todo.
+- **Notas de los bots** (22 dic 2026): lo que escribe un bot en una ficha («agregar_nota» y el aviso de «guardar_resumen») lo lee **solo el administrador**. Es un candado de la base (`person_events.solo_coordinador` con RLS), no solo de pantalla. Dirección, líderes y evaluadores siguen viendo el resto del historial. Prueba: `app/scripts/probar-notas-privadas.mjs`.
+- **Confidencial** (22 dic 2026): lo que sale del cuestionario confidencial y del financiero va en `person_confidential` y lo lee **solo el administrador**. «Solo equipo» queda para el resumen biográfico, las fortalezas, las áreas de crecimiento y las preguntas, sin esos detalles. Las llaves y el registro de los bots también son solo del administrador en la base.
+  - En la ficha se ve y se edita en la caja «Confidencial», que aparece solo para el administrador. No sale en el PDF. Los bots con nivel «Gestión» pueden agregar notas ahí (`guardar_confidencial`), pero ninguno puede leerlas.
 - **Roles combinados:** una persona puede tener más de un rol. Por ejemplo, Facundo es administrador y líder de Cono Sur. Ve la suma de lo que le permiten sus roles.
 - **«Mi perfil»** se suma a cualquier rol cuando la cuenta está vinculada a una ficha de pastor o iglesia (sección 6.2).
 - El líder de región ve el pipeline de toda la red, pero no la sección «Solo equipo» de las fichas.
@@ -927,6 +930,8 @@ Objetivo: la app **en vivo en una dirección web**, con los datos reales de Noti
     - «Lectura»: pipeline, evaluaciones, actividades y fotos aptas, sin «Solo equipo»;
     - «Lectura con Solo equipo»;
     - «Lectura y escritura»: además guarda resúmenes de IA en «Solo equipo», marcados «Preparado con IA · revisar antes de usar», y notas firmadas en el historial.
+    - «Gestión» (22 dic 2026): además cierra y carga próximas acciones (`actualizar_accion`), anota contactos (`registrar_contacto`) y agrega notas a «Confidencial». Se le da a cada llave a mano. Todo queda en el historial, visible solo para el administrador, con lo que había antes. Si la acción le toca al plantador no puede llevar links, porque ese texto le llega por email. Prueba: `app/scripts/probar-bots-gestion.mjs`.
+    - Las llaves las crea solo el administrador, también en la base.
   - **Herramientas:** `buscar_personas`, `ver_ficha`, `trabados`, `evaluaciones`, `actividades`, `fotos_aptas`, `guardar_resumen` y `agregar_nota`.
   - **Puertas:** MCP en `/api/mcp` (Streamable HTTP, para Claude) y API en `POST /api/v1/{herramienta}` (OpenBot y BrokBot), las dos con `Authorization: Bearer a29_…`.
   - **Control:** toda la seguridad está en la base (`bot_herramienta`): comprueba la llave y el nivel, limita a 120 llamadas por minuto y registra cada llamada (el registro se ve en la pantalla).

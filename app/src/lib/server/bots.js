@@ -68,6 +68,30 @@ export const HERRAMIENTAS = [
 		inputSchema: { type: 'object', properties: { id: { type: 'integer' }, texto: { type: 'string' } }, required: ['id', 'texto'] }
 	},
 	{
+		name: 'actualizar_accion', nivel: 'gestion',
+		description: 'Cierra o cambia la próxima acción de una persona y carga la que sigue. Lo que había queda anotado en el historial, que solo ve el administrador. Si «responsable» es planter, el texto le llega por email en el recordatorio: escríbelo para que lo lea él y sin links.',
+		inputSchema: { type: 'object', properties: {
+			id: { type: 'integer' }, hecha: { type: 'boolean', description: 'true si la acción anterior se hizo; false si solo se cambia' },
+			siguiente: { type: 'string', description: 'La próxima acción, hasta 300 caracteres' },
+			responsable: { type: 'string', enum: ['coordinator', 'planter', 'mentor', 'evaluator', 'team'], description: 'Por defecto, coordinator (Facundo)' },
+			fecha: { type: 'string', description: 'Fecha límite AAAA-MM-DD, de hoy a un año' },
+			nota: { type: 'string', description: 'Cómo salió (opcional)' }
+		}, required: ['id', 'siguiente', 'fecha'] }
+	},
+	{
+		name: 'registrar_contacto', nivel: 'gestion',
+		description: 'Anota en el historial un contacto que ya ocurrió (email, mensaje o reunión) y actualiza el último contacto. No envía nada.',
+		inputSchema: { type: 'object', properties: {
+			id: { type: 'integer' }, medio: { type: 'string', enum: ['email', 'message', 'meeting'] }, resumen: { type: 'string' },
+			fecha: { type: 'string', description: 'AAAA-MM-DD; por defecto, hoy' }
+		}, required: ['id', 'medio', 'resumen'] }
+	},
+	{
+		name: 'guardar_confidencial', nivel: 'gestion',
+		description: 'Agrega notas a «Confidencial» de una ficha, que lee solo el administrador. Va acá lo delicado: lo que sale del cuestionario confidencial y del financiero. No lo pongas en guardar_resumen ni en agregar_nota. Ningún bot puede leer lo guardado.',
+		inputSchema: { type: 'object', properties: { id: { type: 'integer' }, notas: lista }, required: ['id', 'notas'] }
+	},
+	{
 		name: 'listar_publicaciones', nivel: 'lectura',
 		description: 'Publicaciones del programador de redes (Instagram y la página de Facebook): para revisar, programadas, publicadas y con error, con fecha, texto y enlace.',
 		inputSchema: { type: 'object', properties: {

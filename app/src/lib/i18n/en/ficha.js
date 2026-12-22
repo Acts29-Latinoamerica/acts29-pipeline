@@ -330,5 +330,10 @@ export default {
 	'Sin pastores vinculados en la app.': 'No pastors linked in the app.',
 	'Contacto y reuniones': 'Contact and services',
 	'Reuniones': 'Services',
-	'Ancianos': 'Elders'
+	'Ancianos': 'Elders',
+	'Confidencial': 'Confidential',
+	'Solo tú ves esta sección. No sale en el resumen en PDF.': 'Only you can see this section. It is not included in the PDF summary.',
+	'Una nota por línea': 'One note per line',
+	'Sin notas confidenciales.': 'No confidential notes.',
+	'Agregar nota confidencial': 'Add a confidential note'
 };

@@ -7,8 +7,8 @@
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
 
-	const NIVEL = { lectura: 'Lectura', lectura_equipo: 'Lectura con «Solo equipo»', escritura: 'Lectura y escritura' };
-	const DESC = { lectura: 'Pipeline, evaluaciones, actividades y fotos aptas. No ve «Solo equipo».', lectura_equipo: 'Además ve «Solo equipo» (resúmenes, fortalezas, preguntas, red flags).', escritura: 'Además guarda resúmenes de IA en «Solo equipo» y notas en el historial.' };
+	const NIVEL = { lectura: 'Lectura', lectura_equipo: 'Lectura con «Solo equipo»', escritura: 'Lectura y escritura', gestion: 'Gestión: además cierra tareas' };
+	const DESC = { lectura: 'Pipeline, evaluaciones, actividades y fotos aptas. No ve «Solo equipo».', lectura_equipo: 'Además ve «Solo equipo» (resúmenes, fortalezas, preguntas, red flags).', escritura: 'Además guarda resúmenes de IA en «Solo equipo» y notas en el historial.', gestion: 'Además cierra y carga próximas acciones, anota contactos y agrega notas a «Confidencial» (sin poder leerlas).' };
 	const hora = $derived(new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
 	const nombreDe = (/** @type {number} */ id) => data.llaves.find((l) => l.id === id)?.nombre ?? '—';
 	const simple = () => async (/** @type {any} */ { update, result }) => { await update({ reset: false }); if (result.type === 'failure') toast(result.data?.error ?? t('No se pudo.')); else if (result.data?.ok) toast(result.data.ok); };
@@ -65,7 +65,7 @@
 				<li><b>{t('API (OpenBot, BrokBot):')}</b> <code>POST {data.origen}/api/v1/&lbrace;{t('herramienta')}&rbrace;</code> {t('con los argumentos en JSON y el mismo encabezado. La lista:')} <code>GET {data.origen}/api/v1/herramientas</code>.</li>
 			</ul>
 			<h3 class="bt-sub">{t('Herramientas')}</h3>
-			{#each data.herramientas as h (h.name)}<p class="bt-h"><code>{h.name}</code> <span class="chip">{h.nivel === 'escritura' ? t('escritura') : t('lectura')}</span> {h.description}</p>{/each}
+			{#each data.herramientas as h (h.name)}<p class="bt-h"><code>{h.name}</code> <span class="chip">{h.nivel === 'gestion' ? t('gestión') : h.nivel === 'escritura' ? t('escritura') : t('lectura')}</span> {h.description}</p>{/each}
 			<p class="g-note">{t('El programador de publicaciones se suma cuando esté listo (§9e).')}</p>
 		</div>
 
