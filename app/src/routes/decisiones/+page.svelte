@@ -4,8 +4,9 @@
 	import Decision from '#lib/components/Decision.svelte';
 	import { sb } from '#lib/supabase-browser.js';
 	import { prepararGoogle, permisoGmail, armarEmail, enviarEmail } from '#lib/gmail.js';
-	import { STAGES } from '#lib/catalog.js';
-	import { dueChip, initials, shortName } from '#lib/format.js';
+	import { ST, STAGES } from '#lib/catalog.js';
+	import { dueChip, initials, shortName, today } from '#lib/format.js';
+	import { ordenarTareas } from '#lib/prioridad.js';
 	import { openFicha, toast } from '#lib/ui.svelte.js';
 	import { t, loc } from '#lib/i18n.svelte.js';
 
@@ -19,7 +20,17 @@
 	let marcadas = $state(new Set());
 	const pend = $derived(data.decisiones.filter((d) => d.estado === 'pendiente'));
 	const elegidas = $derived(pend.filter((d) => marcadas.has(d.id)));
-	const TABS = $derived(/** @type {const} */ ([['dec', 'Decisiones', data.decisiones.length], ['tareas', 'Tus tareas', data.tareas.length], ['hecho', 'Hecho', 0]]));
+	const secciones = $derived(ordenarTareas(/** @type {any[]} */ (data.tareas), data, today().toISOString().slice(0, 10)));
+	// el número de la pestaña cuenta lo que hay que hacer ya, no lo que está en seguimiento
+	const paraYa = $derived(secciones.filter((s) => s.id === 'ahora' || s.id === 'semana').reduce((n, s) => n + s.total, 0));
+	/** @type {Record<string, [string, string]>} */
+	const SEC = {
+		ahora: ['Primero', 'Quien te escribió, quien tiene su evaluación cerca y lo vencido.'],
+		semana: ['Esta semana', 'Vencen en los próximos 7 días.'],
+		luego: ['Más adelante', 'Tienen fecha. No hace falta mirarlas todavía.'],
+		seguimiento: ['En seguimiento', 'Sin fecha: no te piden nada ahora. Si alguna necesita que hagas algo, ponle una fecha.']
+	};
+	const TABS = $derived(/** @type {const} */ ([['dec', 'Decisiones', data.decisiones.length], ['tareas', 'Tus tareas', paraYa], ['hecho', 'Hecho', 0]]));
 	const TIPO = { accion: 'Tarea', contacto: 'Contacto', nota: 'Nota', resumen: 'Resumen', confidencial: 'Confidencial', pausa: 'Pausa' };
 	const DESHACE = ['accion', 'contacto', 'nota', 'pausa'];
 	const dia = $derived(new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long' }));
@@ -114,13 +125,21 @@
 				<button class="dz-link" onclick={() => (marcadas = new Set())}>{t('Ninguna')}</button></div>
 		{/if}
 	{:else if tab === 'tareas'}
-		<div class="todo all" role="tabpanel" id="panel-tareas" aria-labelledby="tab-tareas">
-			{#each data.tareas as p (p.id)}
-				{@const due = dueChip(p.due_date)}
-				<button type="button" data-person={p.id} onclick={() => openFicha(p.id)}>
-					<span class="av" style="background:{STAGES.find((s) => s.id === p.stage)?.hex}"><span style="color:var(--deep)">{initials(p)}</span></span>
-					<span class="todo-txt"><span class="todo-quien">{shortName(p)}<i>{p.city}</i></span><span class="todo-que">{p.next_action}</span><span class="todo-cuando {due.cls}">{due.text}</span></span>
-				</button>
+		<div class="dz-tareas" role="tabpanel" id="panel-tareas" aria-labelledby="tab-tareas">
+			{#each secciones as s (s.id)}
+				<section aria-labelledby="sec-{s.id}">
+					<h2 id="sec-{s.id}">{t(SEC[s.id][0])} <b>{s.total}</b></h2>
+					<p class="dz-nota">{t(SEC[s.id][1])}</p>
+					<div class="todo all">
+						{#each s.grupos as g (g.clave)}
+							{#if g.items.length === 1}{@render tarea(g.items[0], true)}
+							{:else}
+								<details class="dz-grupo"><summary><span class="todo-txt"><span class="todo-que">{g.texto}</span><span class="dz-nombres">{t('{n} personas', { n: g.items.length })}: {g.items.map((p) => p.first_name).join(', ')}</span>{#if g.items[0].due_date}{@render cuando(g.items[0])}{/if}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
+									<div class="todo">{#each g.items as p (p.id)}{@render tarea(p, false)}{/each}</div></details>
+							{/if}
+						{/each}
+					</div>
+				</section>
 			{:else}<p class="empty-note">{t('No tienes tareas pendientes.')}</p>{/each}
 		</div>
 	{:else}
@@ -142,6 +161,17 @@
 	{/if}
 </section>
 
+{#snippet cuando(/** @type {any} */ p)}
+	{@const due = dueChip(p.due_date)}
+	{#if p.motivo}<span class="todo-cuando late">{t(p.motivo.es, p.motivo.vars)}</span>{:else if p.due_date}<span class="todo-cuando {due.cls}">{due.text}</span>{/if}
+{/snippet}
+{#snippet tarea(/** @type {any} */ p, /** @type {boolean} */ completa)}
+	<button type="button" data-person={p.id} onclick={() => openFicha(p.id)}>
+		<span class="av" style="background:{STAGES.find((s) => s.id === p.stage)?.hex}"><span style="color:var(--deep)">{initials(p)}</span></span>
+		<span class="todo-txt"><span class="todo-quien">{shortName(p)}<i>{p.city} · {t(ST[p.stage]?.name ?? '')}</i></span>{#if completa}<span class="todo-que">{p.next_action}</span>{@render cuando(p)}{/if}</span>
+	</button>
+{/snippet}
+
 <style>
 	.dz { padding: 20px 16px 120px; display: grid; gap: 18px; max-width: 820px; margin: 0 auto; align-content: start; grid-auto-rows: max-content; width: 100%; }
 	.dz > * { min-width: 0; }
@@ -156,6 +186,19 @@
 	.dz-undo { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13.5px; color: var(--muted); }
 	.dz-link { color: var(--gold-2); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; padding: 6px 0; }
 	.dz-lote { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); display: flex; gap: 14px; align-items: center; padding: 10px 12px 10px 18px; border-radius: 999px; background: #00324d; border: 1px solid var(--line-2); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); font-size: 13.5px; white-space: nowrap; }
+	.dz-tareas { display: grid; gap: 28px; min-width: 0; }
+	.dz-tareas h2 { font-size: 17px; font-weight: 700; }
+	.dz-tareas h2 b { color: var(--gold-2); }
+	.dz-nota { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 2px 0 12px; }
+	.dz-grupo { border: 1px solid var(--line); border-radius: 12px; background: rgba(0, 26, 41, .22); min-width: 0; }
+	.dz-grupo summary { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 14px; cursor: pointer; list-style: none; }
+	.dz-grupo summary::-webkit-details-marker { display: none; }
+	.dz-grupo summary svg { flex: none; margin-top: 2px; color: var(--gold-2); transition: transform .2s; }
+	.dz-grupo[open] summary svg { transform: rotate(180deg); }
+	.dz-grupo > .todo { padding: 0 10px 10px; }
+	.dz-grupo > .todo button { align-items: center; }
+	.dz-nombres { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+	@media (prefers-reduced-motion: reduce) { .dz-grupo summary svg { transition: none; } }
 	.dz-hecho h2 { font-size: 13px; font-weight: 700; color: var(--muted); margin: 18px 0 2px; }
 	.dz-hecho h2:first-child { margin-top: 0; }
 	.dz-hecho h2::first-letter { text-transform: uppercase; }
