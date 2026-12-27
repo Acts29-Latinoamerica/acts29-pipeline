@@ -725,7 +725,7 @@ Al día del 11 dic 2026. Lo resuelto pasó a §19 (historial). Donde dice «Facu
 - [ ] **Auditoría de la API de YouTube** (Facundo): enviar el pedido (borrador en `AUDITORIA-YOUTUBE.md`). Hasta entonces, los videos que sube la app quedan privados.
 
 **Media**
-- [ ] **Inglés del paquete PDF y de los recordatorios** (§8, §9): hecho en la rama `ingles-paquete-recordatorios`. Falta unir el PR y aplicar la migración `20261211130000_recordatorios_idioma.sql` con el OK de Facundo. Hasta que se aplique, todos los recordatorios salen en español (el reporte ya puede salir en inglés).
+- [x] **Inglés del paquete PDF y de los recordatorios** (§8, §9): publicado, con la migración `recordatorios_idioma` aplicada el 27 dic 2026. Cada recordatorio sale en el idioma de la cuenta del plantador; sin cuenta vinculada, sale en español.
 - [ ] Revisar las 4 fichas viejas de Notion que la importación dejó afuera («Notion: fichas para revisar»): crearlas en la app o dejarlas afuera.
 - [ ] Ubicar las iglesias con dirección exacta: 3 con dirección escrita que el buscador no encuentra y 46 sin dirección. Las completan sus pastores desde «Mi perfil» o el equipo con el buscador.
 - [ ] Actividades sin importar por falta de país: «Phillipe visit» (mar 2023), «2020 Agosto - zoom» y las subcarpetas TXE, NLT 2018, Éxodo y Retiro General. Decidir el país o dejarlas afuera.
