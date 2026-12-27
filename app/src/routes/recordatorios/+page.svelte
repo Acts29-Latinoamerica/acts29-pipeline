@@ -53,6 +53,7 @@
 				<label class="rc-sw"><input type="checkbox" name="activos" checked={!!e?.activos} onchange={auto} /><span><b>{t('Recordatorios a los plantadores')}</b><small>{e?.activos ? t('Prendidos: salen solos cada mañana.') : t('Apagados: no le sale nada a ningún plantador.')}</small></span></label>
 				<label class="rc-sw"><input type="checkbox" name="reporte" checked={e?.reporteActivo !== false} onchange={auto} /><span><b>{t('Reporte semanal')}</b><small>{t('Los lunes, solo a quien coordina (no a todos los administradores).')}</small></span></label>
 				<label class="rc-para"><span>{t('Lo recibe')}</span><input class="field" type="email" name="reporte_para" value={data.reportePara.join(', ')} onchange={auto} autocomplete="off" /></label>
+				<label class="rc-para"><span>{t('Idioma del reporte')}</span><select class="field" name="reporte_idioma" value={data.reporteIdioma} onchange={auto}><option value="es">{t('Español')}</option><option value="en">{t('Inglés')}</option></select></label>
 				<input type="hidden" name="cambio" value="" />
 				<div class="rc-grupo"><b>{t('Vacaciones')}</b><small>{t('En esas fechas no sale el reporte ni cuentan los días «sin contacto». Al volver te llega un resumen. Los recordatorios a los plantadores siguen.')}</small>
 					<div class="rc-fechas"><label>{t('Desde')}<input class="field" type="date" name="vac_desde" value={data.ajusteVacaciones.desde} onchange={auto} /></label>
@@ -60,7 +61,7 @@
 				<label class="rc-sw"><input type="checkbox" name="silencio" checked={data.silencio.activo} onchange={auto} /><span><b>{t('Regla de silencio')}</b><small>{t('Si un plantador no contesta: recordatorio a los 7 días de vencido, otro a los 14, y a los 21 queda en pausa. Se deshace desde Decisiones.')}</small></span></label>
 				{#if data.silencio.activo}<label class="rc-para"><span>{t('Corre desde')}</span><input class="field" type="date" name="silencio_desde" value={data.silencio.desde} onchange={auto} /></label>{/if}
 			</form>
-			<p class="empty-note">{t('Salen desde')} <b>{data.from}</b>{t('; las respuestas llegan a')} <b>{data.replyTo}</b>. {t('Solo se avisa cuando la próxima acción le toca al plantador y tiene fecha y email. Nunca dos veces el mismo aviso.')}</p>
+			<p class="empty-note">{t('Salen desde')} <b>{data.from}</b>{t('; las respuestas llegan a')} <b>{data.replyTo}</b>. {t('Solo se avisa cuando la próxima acción le toca al plantador y tiene fecha y email. Nunca dos veces el mismo aviso.')} {t('Cada recordatorio sale en el idioma que el plantador eligió en la app; si nunca entró, en español.')}</p>
 			<ul class="reglas">{#each Object.entries(data.reglas) as [k, regla] (k)}<li><b>{t(KIND[/** @type {keyof typeof KIND} */ (k)])}:</b> {t(regla)}.</li>{/each}</ul>
 			<div class="fila">
 				<form method="POST" action="?/prueba" use:enhance={enviar('prueba')}><button class="btn" disabled={!data.configurado || !!ocupado}>{ocupado === 'prueba' ? t('Enviando…') : t('Mandarme una prueba ({email})', { email: data.yo })}</button></form>
@@ -73,7 +74,7 @@
 			{:else}
 				{#each e.plan as r (r.id + r.kind)}
 					<button type="button" class="fila-p" onclick={() => openFicha(r.id)}>
-						<span><b>{r.nombre}</b><small>«{r.accion}» · {fmtYear.format(D(r.due))}</small></span>
+						<span><b>{r.nombre}</b><small>«{r.accion}» · {fmtYear.format(D(r.due))}{r.lang === 'en' ? ` · ${t('en inglés')}` : ''}</small></span>
 						<span class="chip {r.kind === 'antes' ? 'soon' : 'late'}">{t(KIND[/** @type {keyof typeof KIND} */ (r.kind)])}</span>
 					</button>
 				{:else}<p class="empty-note">{t('Hoy no le toca recordatorio a nadie.')}</p>{/each}

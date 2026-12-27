@@ -12,7 +12,7 @@
 	import { firmaLang } from '#lib/emails-ficha.js';
 	import AsistenteEvaluacion from '#lib/components/AsistenteEvaluacion.svelte';
 	import Buscador from '#lib/components/Buscador.svelte';
-	import { t, loc } from '#lib/i18n.svelte.js';
+	import { t, loc, lang as appLang } from '#lib/i18n.svelte.js';
 
 	/** @type {{ data: import('./$types').PageData, form: import('./$types').ActionData }} */
 	let { data, form } = $props();
@@ -132,10 +132,10 @@
 	}
 	function abrirEmails() { cargar(sug); modo = 'email'; prepararGoogle().catch(() => {}); }
 
-	/** Bytes del paquete para adjuntarlo al email de los evaluadores. @param {any} e */
-	async function bytesPaquete(e) {
-		const k = await datosPaquete(e);
-		return k ? { nombre: k.file, tipo: 'application/pdf', bytes: buildPDF(k.title, k.sub, k.blocks, undefined, k.footer) } : null;
+	/** Bytes del paquete para adjuntarlo al email de los evaluadores, en el idioma del email. @param {any} e @param {'es'|'en'} l */
+	async function bytesPaquete(e, l) {
+		const k = await datosPaquete(e, l);
+		return k ? { nombre: k.file, tipo: 'application/pdf', bytes: buildPDF(k.title, k.sub, k.blocks, k.brand, k.footer, k.pagina, k.de) } : null;
 	}
 	/** @param {'borradores'|'enviados'} como */
 	async function gmail(como) {
@@ -148,7 +148,7 @@
 			if (como === 'enviados' && !confirm(t(n === 1 ? '¿Enviar ahora 1 email de «{tpl}» desde {cuenta}? Una vez enviados no se pueden deshacer.' : '¿Enviar ahora {n} emails de «{tpl}» desde {cuenta}? Una vez enviados no se pueden deshacer.', { n, tpl: t(tpl.name), cuenta: data.cuenta }))) return;
 			const adjuntos = [];
 			if (tpl.id === 'ev1' && adjPaquete && data.seesPrivate && ev.applicants.length) {
-				const p = await bytesPaquete(ev);
+				const p = await bytesPaquete(ev, lang);
 				if (!p) throw new Error(t('No se pudo armar el paquete para adjuntarlo.'));
 				adjuntos.push(p);
 			}
@@ -191,6 +191,8 @@
 	}
 
 	let armando = $state(false);
+	/** Idioma del paquete: arranca en el de la app y se cambia con ES/EN junto al botón. */
+	let paqLang = $state(/** @type {'es'|'en'} */ (appLang() === 'en' ? 'en' : 'es'));
 	/**
 	 * §9: paquete para evaluadores (PDF). Se arma en el navegador con los datos «solo equipo»
 	 * de cada aplicante; no pasa por ningún servicio externo. Mismo armado que la maqueta aprobada.
@@ -199,21 +201,21 @@
 	async function descargarPaquete(e) {
 		if (!e.applicants.length) { toast(t('Agrega aplicantes antes de descargar el paquete.')); return; }
 		armando = true;
-		const k = await datosPaquete(e);
+		const k = await datosPaquete(e, paqLang);
 		armando = false;
 		if (!k) return;
-		downloadPDF(k.file, k.title, k.sub, k.blocks, undefined, k.footer);
-		toast(t('Se descargó el paquete para evaluadores en PDF.'));
+		downloadPDF(k.file, k.title, k.sub, k.blocks, k.brand, k.footer, k.pagina, k.de);
+		toast(t(paqLang === 'en' ? 'Se descargó el paquete para evaluadores en PDF, en inglés.' : 'Se descargó el paquete para evaluadores en PDF.'));
 	}
-	/** Lee las fichas y los datos «solo equipo» de los aplicantes y arma el contenido del paquete. @param {any} e */
-	async function datosPaquete(e) {
+	/** Lee las fichas y los datos «solo equipo» de los aplicantes y arma el contenido del paquete. @param {any} e @param {'es'|'en'} l */
+	async function datosPaquete(e, l) {
 		const ids = e.applicants.map((/** @type {any} */ a) => a.person_id);
 		const [pr, pv] = await Promise.all([
 			sb().from('people').select('id, first_name, last_name, city, country, birth_date, spouse_name, church_name, is_example').in('id', ids),
 			sb().from('person_private').select('person_id, bio_summary, form_highlights, strengths, growth_areas, questions_eval').in('person_id', ids)
 		]);
 		if (pr.error || pv.error) { toast(t('No se pudo armar el paquete: {e}', { e: String((pr.error ?? pv.error)?.message) })); return null; }
-		return armarPaquete(e, pr.data ?? [], pv.data ?? [], today());
+		return armarPaquete(e, pr.data ?? [], pv.data ?? [], today(), l);
 	}
 </script>
 
@@ -277,7 +279,7 @@
 
 				{#if data.admin || data.seesPrivate}
 					<div class="ev-actions">
-						{#if data.seesPrivate && ev.status !== 'cancelled'}<button class="btn" onclick={() => descargarPaquete(ev)} disabled={armando}>{armando ? t('Armando el paquete…') : t('Descargar paquete para evaluadores (PDF)')}</button>{/if}
+						{#if data.seesPrivate && ev.status !== 'cancelled'}<span class="paq"><button class="btn" onclick={() => descargarPaquete(ev)} disabled={armando}>{armando ? t('Armando el paquete…') : t('Descargar paquete para evaluadores (PDF)')}</button><span class="seg" role="group" aria-label={t('Idioma del paquete')}><button type="button" aria-pressed={paqLang === 'es'} onclick={() => (paqLang = 'es')}>ES</button><button type="button" aria-pressed={paqLang === 'en'} onclick={() => (paqLang = 'en')}>EN</button></span></span>{/if}
 						{#if data.admin}
 							<button class="btn ghost" onclick={() => (modo = 'editar')}>{t('Editar datos')}</button>
 							{#if ev.status !== 'done'}<button class="btn ghost" onclick={() => (modo = modo === 'logistica' ? '' : 'logistica')}>{t('Editar logística')}</button>{/if}
@@ -318,7 +320,7 @@
 						<label>{t('Asunto')}<input class="field" bind:value={asunto} /></label>
 						<label><span>{t('Mensaje')} <span class="nota">· {t('{nombre} se reemplaza por el nombre de cada persona')}</span></span><textarea class="field" rows="16" bind:value={cuerpo}></textarea></label>
 						{#if tpl.id === 'ev1' && data.seesPrivate}
-							<label class="chk"><input type="checkbox" bind:checked={adjPaquete} /> {t('Adjuntar el paquete para evaluadores (PDF)')}{ev.applicants.length ? '' : ` · ${t('todavía no hay aplicantes')}`}</label>
+							<label class="chk"><input type="checkbox" bind:checked={adjPaquete} /> {t('Adjuntar el paquete para evaluadores (PDF)')}{lang === 'en' ? ` · ${t('en inglés')}` : ''}{ev.applicants.length ? '' : ` · ${t('todavía no hay aplicantes')}`}</label>
 						{:else if tpl.adjunto}<p class="adj"><b>{t('Adjunto:')}</b> {t(tpl.adjunto)}</p>{/if}
 						<div>
 							<div class="lbl">{t('Para')} · {tpl.to === 'ev' ? t('evaluadores') : t('aplicantes')}</div>
@@ -482,6 +484,9 @@
 {/snippet}
 
 <style>
+	.paq { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+	.paq .seg { margin-left: 0; }
+	.paq .seg button { min-height: 36px; padding: 6px 12px; }
 	/* En escritorio la lista y el detalle se desplazan cada uno por su lado: para eso la vista
 	   tiene que ocupar todo el alto de <main> (sin esto, el detalle se corta abajo y no baja). */
 	.ev-view { height: 100%; }

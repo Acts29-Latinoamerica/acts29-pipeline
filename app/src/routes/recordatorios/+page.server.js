@@ -2,7 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { requireView } from '#lib/server/guard.js';
 import { tr } from '#lib/i18n/core.js';
 import { RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO } from '$app/env/private';
-import { correr, emailRecordatorio, emailReporte, enviarResend, REGLAS, REGLAS_SILENCIO, haySilencio, destinatariosReporte, REPORTE_PARA_DEFECTO } from '#lib/server/recordatorios.js';
+import { correr, emailRecordatorio, emailReporte, enviarResend, REGLAS, REGLAS_SILENCIO, haySilencio, destinatariosReporte, idiomaReporte, REPORTE_PARA_DEFECTO } from '#lib/server/recordatorios.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ locals, parent, url }) {
@@ -17,7 +17,7 @@ export async function load({ locals, parent, url }) {
 	const reportePara = destinatariosReporte({ ajustes: aj });
 	const silencio = { activo: !!aj.silencio, desde: /** @type {string} */ (aj.silencio_desde ?? '') };
 	return { ensayo, log: log ?? [], silencio, ajusteVacaciones: { desde: /** @type {string} */ (aj.vacaciones?.desde ?? ''), hasta: /** @type {string} */ (aj.vacaciones?.hasta ?? '') },
-		reglas: haySilencio(aj, new Date().toISOString().slice(0, 10)) ? REGLAS_SILENCIO : REGLAS, configurado: !!RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, yo: user?.email ?? '', reportePara };
+		reglas: haySilencio(aj, new Date().toISOString().slice(0, 10)) ? REGLAS_SILENCIO : REGLAS, configurado: !!RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, yo: user?.email ?? '', reportePara, reporteIdioma: idiomaReporte({ ajustes: aj }) };
 }
 
 /** @param {App.Locals} locals */
@@ -37,7 +37,7 @@ export const actions = {
 		const desde = fecha('vac_desde'), hasta = fecha('vac_hasta');
 		if (!!desde !== !!hasta || (desde && hasta && hasta < desde)) return fail(400, { error: tr(locals.lang, 'Las vacaciones necesitan las dos fechas, en orden.') });
 		const silencio = f.get('silencio') === 'on';
-		const value = { activos: f.get('activos') === 'on', reporte: f.get('reporte') === 'on', reporte_para: para.length ? para : REPORTE_PARA_DEFECTO,
+		const value = { activos: f.get('activos') === 'on', reporte: f.get('reporte') === 'on', reporte_para: para.length ? para : REPORTE_PARA_DEFECTO, reporte_idioma: f.get('reporte_idioma') === 'en' ? 'en' : 'es',
 			vacaciones: desde ? { desde, hasta } : null, silencio, silencio_desde: silencio ? fecha('silencio_desde') ?? new Date().toISOString().slice(0, 10) : null };
 		const { error } = await locals.supabase.from('app_settings').upsert({ key: 'recordatorios', value, updated_at: new Date().toISOString() });
 		if (error) return fail(400, { error: error.message });
@@ -45,7 +45,7 @@ export const actions = {
 		if (f.get('cambio') === 'silencio') return { ok: tr(locals.lang, silencio ? 'Regla de silencio guardada.' : 'Regla de silencio apagada.') };
 		return { ok: tr(locals.lang, value.activos ? 'Recordatorios prendidos: desde mañana a las 7:00 salen solos.' : 'Recordatorios apagados: no le sale nada a ningún plantador.') };
 	},
-	// Te manda a vos un ejemplo de recordatorio y el reporte de esta semana (no le llega nada a nadie más)
+	// Te manda a vos un ejemplo de recordatorio (en tu idioma) y el reporte de esta semana (en el idioma del reporte); no le llega nada a nadie más
 	prueba: async ({ locals, url }) => {
 		if (!RESEND_API_KEY) return fail(400, { error: tr(locals.lang, 'Falta configurar Resend (RESEND_API_KEY en Cloudflare).') });
 		const user = locals.user;
@@ -53,10 +53,10 @@ export const actions = {
 		try {
 			const est = await estado(locals);
 			const hoy = new Date().toISOString().slice(0, 10);
-			const ejemplo = { p: { id: 0, first_name: 'Juan (ejemplo)', next_action: 'Completar el formulario «Plantación»', due_date: hoy, email: user.email }, kind: 'antes', dias: 0 };
-			const r = emailRecordatorio(ejemplo, url.origin);
+			const ejemplo = { p: { id: 0, first_name: locals.lang === 'en' ? 'John (example)' : 'Juan (ejemplo)', next_action: locals.lang === 'en' ? 'Complete the “Church planting” form' : 'Completar el formulario «Plantación»', due_date: hoy, email: user.email }, kind: 'antes', dias: 0 };
+			const r = emailRecordatorio(ejemplo, url.origin, locals.lang);
 			await enviarResend({ clave: RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, to: [user.email], ...r, asunto: '[Prueba] ' + r.asunto });
-			const rep = emailReporte(est, hoy, url.origin);
+			const rep = emailReporte(est, hoy, url.origin, idiomaReporte(est));
 			await enviarResend({ clave: RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, to: [user.email], ...rep, asunto: '[Prueba] ' + rep.asunto });
 			await locals.supabase.rpc('recordatorio_registrar', { p_token: null, p_person: null, p_kind: 'prueba', p_due: hoy, p_to: user.email, p_status: 'enviado', p_detail: 'Ejemplo de recordatorio y reporte' });
 			return { ok: tr(locals.lang, 'Te mandamos dos emails de prueba a {email}: un recordatorio de ejemplo y el reporte de esta semana.', { email: user.email }) };
@@ -68,7 +68,7 @@ export const actions = {
 			const est = await estado(locals);
 			const hoy = new Date().toISOString().slice(0, 10);
 			const to = destinatariosReporte(est);
-			const rep = emailReporte(est, hoy, url.origin);
+			const rep = emailReporte(est, hoy, url.origin, idiomaReporte(est));
 			const id = await enviarResend({ clave: RESEND_API_KEY, from: RESEND_FROM, replyTo: RESEND_REPLY_TO, to, ...rep });
 			await locals.supabase.rpc('recordatorio_registrar', { p_token: null, p_person: null, p_kind: 'reporte', p_due: hoy, p_to: to.join(', '), p_status: 'enviado', p_detail: `${rep.n} personas · ${id}` });
 			return { ok: tr(locals.lang, 'Reporte enviado a {email}.', { email: to.join(', ') }) };

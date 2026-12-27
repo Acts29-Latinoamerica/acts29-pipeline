@@ -312,5 +312,17 @@ export default {
 	'Nivel inválido.': 'Invalid level.',
 	'Nivel cambiado.': 'Level changed.',
 	'Llave reactivada.': 'Key reactivated.',
-	'Llave revocada: ese bot ya no puede entrar.': 'Key revoked: that bot can no longer get in.'
+	'Llave revocada: ese bot ya no puede entrar.': 'Key revoked: that bot can no longer get in.',
+	// recordatorios y reporte semanal en inglés
+	'Le toca al coordinador': 'Coordinator’s move',
+	'Trabados y vencidos · semana del {fecha}': 'Stuck and overdue · week of {fecha}',
+	'{n} de {total} personas activas tienen alguna alerta: {vencida} con la próxima acción vencida, {etapa} trabadas en su etapa, {contacto} sin contacto reciente y {pipeline} con más de 18 meses en el pipeline.': '{n} of {total} active people have an alert: {vencida} with the next action overdue, {etapa} stuck in their stage, {contacto} with no recent contact and {pipeline} with more than 18 months in the pipeline.',
+	'Reporte semanal · Trabados y vencidos': 'Weekly report · Stuck and overdue',
+	'Ver en la app:': 'See it in the app:',
+	'Trabados y vencidos': 'Stuck and overdue',
+	'Nadie trabado esta semana.': 'Nobody is stuck this week.',
+	'Abrir Personas': 'Open People',
+	'Uso interno del equipo de Acts 29 América Latina. Lo manda la app cada lunes.': 'For internal use by the Acts 29 Latin America team. The app sends it every Monday.',
+	'Idioma del reporte': 'Report language',
+	'Cada recordatorio sale en el idioma que el plantador eligió en la app; si nunca entró, en español.': 'Each reminder goes out in the language the planter chose in the app; if they never signed in, in Spanish.'
 };
