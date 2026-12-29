@@ -420,7 +420,7 @@
 			</div>
 			{#if cola === c.key}
 				<!-- pasar a la cola sin abrir el editor: fecha y hora, confirmación y listo -->
-				<form class="pg-cola" method="POST" action="?/aCola" use:enhance={() => { guardandoCola = true; return async ({ result, update }) => { guardandoCola = false; if (result.type === 'success') cola = null; await update(); }; }}>
+				<form class="pg-cola" method="POST" action="?/aCola" use:enhance={() => { guardandoCola = true; return async ({ result, update }) => { guardandoCola = false; if (result.type === 'success') cola = null; await update({ reset: false }); if (result.type === 'failure') toast(/** @type {any} */ (result.data)?.error ?? t('No se pudo.')); }; }}>
 					{#each idsEditables(c) as id (id)}<input type="hidden" name="id" value={id} />{/each}
 					<input type="hidden" name="fecha" value={colaFecha ? new Date(colaFecha).toISOString() : ''} />
 					<input type="hidden" name="confirmo" value={colaOk ? 'si' : ''} />

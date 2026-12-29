@@ -965,6 +965,13 @@ Lo que estaba en la lista de pendientes y ya se resolvió, con el detalle de có
     - crea una fila por red, en «Para revisar» y sin aprobación;
     - rechaza fotos no aptas;
     - una llave de «Lectura» no puede crear.
+- [x] Programador completo por MCP (29 dic 2026), para manejar una publicación de punta a punta sin abrir la web:
+  - **Herramientas nuevas:** `ver_publicacion` (lectura), `editar_publicacion`, `programar_publicacion`, `publicar_ahora`, `volver_a_borrador` y `cancelar_publicacion`. Una publicación en varias redes se maneja junta.
+  - **Permiso aparte, «Puede programar y publicar»:** lo da solo el administrador, llave por llave, en *Gestión › Bots*. Sin él, el bot solo edita o cancela lo suyo que todavía no está en la cola.
+  - **Mismos controles que la web:** fecha futura con zona horaria, fotos «Apta para redes», límites de cada red y `confirmo: true`, que equivale a «Revisé el texto, los archivos y los permisos de las fotos». La descripción de las herramientas pide el OK explícito de Facundo para cada publicación.
+  - Si se edita algo que estaba en la cola, vuelve a «Para revisar». Queda registrado qué bot la puso en la cola (`aprobada_bot`) y cada llamada.
+  - **Fotos del Drive:** ahora las copia y recorta el servidor al programar, también desde la web. Antes «Pasar a la cola» fallaba sin aviso si nadie había abierto «Editar»; ahora funciona, y si algo falla la web muestra el motivo.
+  - Prueba: `app/scripts/probar-bots-programador.mjs`.
 - [x] Mi perfil (28 nov 2026, §6.2), para los pastores de iglesias miembro (establecidas y Cohort 2) con cuenta vinculada:
   - **Qué editan:** sus datos (nombre, WhatsApp, nacimiento, dirección), su familia (esposa con email y teléfono, e hijos que se agregan y quitan), su iglesia (nombre, ciudad, teléfono, web, horario, asistencia, ancianos y dirección con el buscador) y las redes (las suyas y las de la iglesia). País y región los define el equipo.
   - Si comparte la iglesia con otros pastores, lo avisa: los datos de la iglesia son de todos.

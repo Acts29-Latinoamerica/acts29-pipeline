@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { META_APP_SECRET, YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET } from '$app/env/private';
 import { requireView } from '#lib/server/guard.js';
+import { copiarFotos } from '#lib/server/disenos.js';
 import { tr } from '#lib/i18n/core.js';
 
 // §9e Programador de publicaciones (solo administradores). Lo que se arma acá lo publica solo
@@ -50,6 +51,17 @@ function revisarMedios(tipo, medios, lang, redes) {
 	if (redes.includes('facebook') && tipo === 'historia' && vid) return tr(lang, 'En Facebook, las historias se publican solo con foto.');
 	if (redes.includes('youtube') && !(tipo === 'reel' && vid === 1 && img === 0)) return tr(lang, 'A YouTube solo va un video (tipo «Reel»).');
 	return null;
+}
+
+/** Trae del Drive las fotos que falten (las que cargó un bot) y devuelve las filas al día @param {App.Locals['supabase']} db @param {number[]} ids */
+async function conFotos(db, ids) {
+	const leer = async () => (await db.from('publicaciones').select('id, red, tipo, medios, estado').in('id', ids)).data ?? [];
+	const filas = await leer();
+	const faltan = filas.filter((p) => EDITABLES.includes(p.estado) && (p.medios ?? []).some((/** @type {any} */ m) => !m.ruta));
+	if (!faltan.length) return filas;
+	// si no se puede, revisarMedios avisa que faltan
+	for (const p of faltan) await copiarFotos(p.id).catch((e) => console.error('copiarFotos', p.id, e));
+	return leer();
 }
 
 /** Los id que manda el formulario (uno o varios «id») @param {FormData} f */
@@ -128,8 +140,8 @@ export const actions = {
 
 	publicarAhora: async ({ locals, request }) => {
 		const ids = idsDe(await request.formData());
-		const { data: filas } = await locals.supabase.from('publicaciones').select('id, red, tipo, medios, estado').in('id', ids);
-		const lista = (filas ?? []).filter((p) => EDITABLES.includes(p.estado));
+		const filas = await conFotos(locals.supabase, ids);
+		const lista = filas.filter((p) => EDITABLES.includes(p.estado));
 		if (!lista.length) return fail(400, { error: tr(locals.lang, 'Esa publicación ya salió o está saliendo.') });
 		for (const p of lista) {
 			const mal = revisarMedios(p.tipo, p.medios ?? [], locals.lang, [p.red]);
@@ -150,8 +162,8 @@ export const actions = {
 		const fecha = new Date(String(f.get('fecha') ?? ''));
 		if (Number.isNaN(fecha.getTime())) return fail(400, { error: tr(lang, 'Elige la fecha y la hora.') });
 		if (fecha.getTime() < Date.now() - 5 * 60000) return fail(400, { error: tr(lang, 'Esa hora ya pasó. Elige una fecha futura.') });
-		const { data: filas } = await locals.supabase.from('publicaciones').select('id, red, tipo, medios, estado').in('id', ids);
-		const lista = (filas ?? []).filter((p) => p.estado === 'borrador' || p.estado === 'revisar');
+		const filas = await conFotos(locals.supabase, ids);
+		const lista = filas.filter((p) => p.estado === 'borrador' || p.estado === 'revisar');
 		if (!lista.length) return fail(400, { error: tr(lang, 'Esa publicación ya salió o está saliendo: no se puede cambiar.') });
 		for (const p of lista) {
 			const mal = revisarMedios(p.tipo, p.medios ?? [], lang, [p.red]);

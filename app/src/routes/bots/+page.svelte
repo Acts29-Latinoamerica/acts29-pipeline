@@ -52,6 +52,10 @@
 						<small>{l.activa ? (l.usada_at ? t('Usada por última vez el {fecha}', { fecha: hora.format(new Date(l.usada_at)) }) : t('Todavía no se usó')) : t('Revocada')} · {t(DESC[/** @type {keyof typeof DESC} */ (l.nivel)])}</small></div>
 					<form method="POST" action="?/nivel" use:enhance={simple}><input type="hidden" name="id" value={l.id} />
 						<select class="field" name="nivel" value={l.nivel} aria-label={t('Nivel de {nombre}', { nombre: l.nombre })} disabled={!l.activa} onchange={(e) => e.currentTarget.form?.requestSubmit()}>{#each Object.entries(NIVEL) as [k, n] (k)}<option value={k}>{t(n)}</option>{/each}</select></form>
+					{#if l.nivel === 'escritura' || l.nivel === 'gestion'}
+						<form method="POST" action="?/programar" use:enhance={simple}><input type="hidden" name="id" value={l.id} />
+							<label class="bt-prog"><input type="checkbox" name="puede" checked={l.puede_programar} disabled={!l.activa} onchange={(e) => { if (e.currentTarget.checked && !confirm(t('¿Dejar que {nombre} programe y publique en las redes sin pasar por la app?', { nombre: l.nombre }))) { e.currentTarget.checked = false; return; } e.currentTarget.form?.requestSubmit(); }} />{t('Puede programar y publicar')}</label></form>
+					{/if}
 					<form method="POST" action="?/revocar" use:enhance={() => { if (l.activa && !confirm(t('¿Revocar la llave de {nombre}? Deja de funcionar al momento.', { nombre: l.nombre }))) return; return simple(); }}>
 						<input type="hidden" name="id" value={l.id} /><input type="hidden" name="activa" value={String(!l.activa)} />
 						<button class="btn ghost">{l.activa ? t('Revocar') : t('Reactivar')}</button></form>
@@ -65,8 +69,7 @@
 				<li><b>{t('API (OpenBot, BrokBot):')}</b> <code>POST {data.origen}/api/v1/&lbrace;{t('herramienta')}&rbrace;</code> {t('con los argumentos en JSON y el mismo encabezado. La lista:')} <code>GET {data.origen}/api/v1/herramientas</code>.</li>
 			</ul>
 			<h3 class="bt-sub">{t('Herramientas')}</h3>
-			{#each data.herramientas as h (h.name)}<p class="bt-h"><code>{h.name}</code> <span class="chip">{h.nivel === 'gestion' ? t('gestión') : h.nivel === 'escritura' ? t('escritura') : t('lectura')}</span> {h.description}</p>{/each}
-			<p class="g-note">{t('El programador de publicaciones se suma cuando esté listo (§9e).')}</p>
+			{#each data.herramientas as h (h.name)}<p class="bt-h"><code>{h.name}</code> <span class="chip">{h.nivel === 'gestion' ? t('gestión') : h.nivel === 'escritura' ? t('escritura') : t('lectura')}</span>{#if h.permiso} <span class="chip">{t('con permiso')}</span>{/if} {h.description}</p>{/each}
 		</div>
 
 		<div class="bt-caja"><h2>{t('Registro')}</h2>
@@ -92,6 +95,8 @@
 	.bt-crear .field { font-size: 16px; }
 	.bt-fila { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
 	.bt-fila.off { opacity: .6; }
+	.bt-prog { display: flex; gap: 8px; align-items: center; min-height: 44px; font-size: 13px; cursor: pointer; }
+	.bt-prog input { width: 20px; height: 20px; accent-color: var(--gold); }
 	.bt-tx { flex: 1 1 260px; display: grid; gap: 2px; font-size: 14px; }
 	.bt-tx small { color: var(--muted); font-size: 12px; }
 	.bt-tx code, .bt-lista code, .bt-h code, .bt-log code { font-size: 12px; color: var(--gold-2); overflow-wrap: anywhere; }

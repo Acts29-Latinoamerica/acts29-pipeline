@@ -4,11 +4,16 @@ import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/public';
 import { RESEND_API_KEY, RESEND_FROM, RESEND_REPLY_TO } from '$app/env/private';
 import { enviarResend } from '#lib/server/recordatorios.js';
-import { bajarDiseno, guardarDiseno } from '#lib/server/disenos.js';
+import { bajarDiseno, copiarFotos, guardarDiseno } from '#lib/server/disenos.js';
+import { archivo } from '#lib/server/drive.js';
 
 const REGIONES = ['mex', 'car', 'cam', 'atl', 'and', 'cs'];
 const ETAPAS = ['rec', 'ent', 'ass', 'c1', 'c2'];
 const lista = { type: 'array', items: { type: 'string' } };
+const publicacion = { type: 'integer', description: 'id de la publicación (sale de listar_publicaciones o crear_publicacion)' };
+const REGLA = 'REGLA: úsala solo con el OK explícito de Facundo para esta publicación en particular; un OK general o para otra pieza no alcanza. Pide el permiso «Puede programar y publicar» de la llave.';
+const confirmo = { type: 'boolean', description: 'true solo si Facundo dio su OK para esta publicación y se revisaron el texto, los archivos y los permisos de las fotos' };
+const JUNTAS = 'Si la misma publicación va a varias redes y están en el mismo estado, se aplica a todas.';
 
 /** Herramientas: nombre, qué hace, qué nivel pide y qué recibe (JSON Schema). */
 export const HERRAMIENTAS = [
@@ -125,7 +130,7 @@ export const HERRAMIENTAS = [
 	},
 	{
 		name: 'subir_diseno', nivel: 'escritura',
-		description: 'Sube una imagen propia (una lámina de carrusel, un post o una historia diseñados en Canva o en la computadora) para usarla en crear_publicacion. Una imagen por llamada: JPEG, PNG o WebP de hasta 25 MB; para Instagram conviene 1080×1350 (4:5). Dos formas: (1) con «url», una dirección https pública de la imagen (por ejemplo la descarga que da Canva al exportar): la app la descarga y devuelve «archivo» al instante. (2) Sin «url»: devuelve «subida», un enlace de un solo uso (vence en 30 minutos) al que se manda el archivo con PUT, por ejemplo: curl -X PUT -H "Content-Type: application/octet-stream" --data-binary @lamina1.png "<subida>?nombre=lamina1.png". La respuesta de ese PUT trae «archivo». Después pasa los «archivo» en «fotos» de crear_publicacion, en el orden del carrusel.',
+		description: 'Sube una imagen propia (una lámina de carrusel, un post o una historia diseñados en Canva o en la computadora) para usarla en crear_publicacion. Una imagen por llamada: JPEG, PNG o WebP de hasta 25 MB; para Instagram conviene 1080×1350 (4:5). Dos formas: (1) con «url», una dirección https pública de la imagen (por ejemplo la descarga que da Canva al exportar): la app la descarga y devuelve «archivo» al instante. (2) Sin «url»: devuelve «subida», un enlace de un solo uso (vence en 30 minutos) al que se manda el archivo con PUT, por ejemplo: curl -X PUT -H "Content-Type: application/octet-stream" --data-binary @lamina1.png "<subida>?nombre=lamina1.png". La respuesta de ese PUT trae «archivo». Después pasa los «archivo» en «fotos» de crear_publicacion o editar_publicacion, en el orden del carrusel.',
 		inputSchema: { type: 'object', properties: {
 			url: { type: 'string', description: 'Dirección https pública de la imagen (opcional)' },
 			nombre: { type: 'string', description: 'Nombre corto para reconocerla en el Drive, por ejemplo «Carrusel Pascua 1» (opcional)' }
@@ -133,14 +138,54 @@ export const HERRAMIENTAS = [
 	},
 	{
 		name: 'crear_publicacion', nivel: 'escritura',
-		description: 'Carga una publicación en el programador, en estado «Para revisar» y firmada con el nombre del bot. No se publica sola: un administrador la revisa, la aprueba y elige la hora. En «fotos» van fotos del banco marcadas «Apta para redes» (los archivo_drive de fotos_aptas) o diseños propios subidos con subir_diseno (su «archivo»), en el orden en que se ven. Texto en español, de «tú», con el hashtag #Acts29AL.',
+		description: 'Carga una publicación en el programador, en estado «Para revisar» y firmada con el nombre del bot. No se publica sola: un administrador la revisa, la aprueba y elige la hora (o el bot, con programar_publicacion, si su llave tiene el permiso y hay OK). Devuelve los «ids». En «fotos» van fotos del banco marcadas «Apta para redes» (los archivo_drive de fotos_aptas) o diseños propios subidos con subir_diseno (su «archivo»), en el orden en que se ven. Texto en español, de «tú», con el hashtag #Acts29AL.',
 		inputSchema: { type: 'object', properties: {
 			redes: { type: 'array', items: { type: 'string', enum: ['instagram', 'facebook'] }, description: 'Por defecto, solo Instagram' },
 			tipo: { type: 'string', enum: ['post', 'carrusel', 'historia'], description: 'post: 1 foto; carrusel: de 2 a 10; historia: 1 foto' },
 			texto: { type: 'string', description: 'Hasta 2200 caracteres' },
 			fotos: { ...lista, description: 'archivo_drive de fotos_aptas o «archivo» de subir_diseno, en orden' },
-			programada_para: { type: 'string', description: 'Fecha y hora sugerida, ISO 8601 (opcional; la confirma el administrador)' }
+			programada_para: { type: 'string', description: 'Fecha y hora sugerida, ISO 8601 con zona horaria, por ejemplo 2027-01-05T20:00:00-03:00 (opcional; la confirma el administrador)' }
 		}, required: ['tipo', 'fotos'] }
+	},
+	{
+		name: 'ver_publicacion', nivel: 'lectura',
+		description: 'Una publicación completa: estado, fecha, quién la cargó y quién la puso en la cola, el texto en cada red y las fotos en orden, con «ver» (enlace para revisar cada imagen; si todavía está en el Drive, el enlace es temporal) y «foto» (para reordenarlas en editar_publicacion).',
+		inputSchema: { type: 'object', properties: { id: publicacion }, required: ['id'] }
+	},
+	{
+		name: 'editar_publicacion', nivel: 'escritura',
+		description: `Cambia el texto, la fecha, las fotos y su orden, el tipo o las redes de una publicación que todavía no salió. Solo cambia lo que mandas. Si estaba en la cola, sale de la cola y vuelve a «Para revisar»: hay que revisarla y programarla otra vez. ${JUNTAS} Sin el permiso para programar, solo sirve para lo que cargó esta llave y no está en la cola.`,
+		inputSchema: { type: 'object', properties: {
+			id: publicacion,
+			texto: { type: 'string', description: 'El mismo texto para todas las redes, hasta 2200 caracteres' },
+			textos: { type: 'object', description: 'Texto distinto por red', properties: { instagram: { type: 'string' }, facebook: { type: 'string' }, youtube: { type: 'string' } } },
+			fotos: { ...lista, description: 'La lista completa, en orden: «foto» de ver_publicacion, archivo_drive de fotos_aptas o «archivo» de subir_diseno. Lo que no está en la lista se quita' },
+			tipo: { type: 'string', enum: ['post', 'carrusel', 'reel', 'historia'] },
+			redes: { type: 'array', items: { type: 'string', enum: ['instagram', 'facebook', 'youtube'] }, description: 'La lista completa de redes; las que no están se cancelan' },
+			fecha: { type: 'string', description: 'Fecha y hora sugerida con zona horaria, por ejemplo 2027-01-05T20:00:00-03:00. No la programa' }
+		}, required: ['id'] }
+	},
+	{
+		name: 'programar_publicacion', nivel: 'escritura', permiso: true,
+		description: `Pone en la cola una publicación (borrador, «Para revisar» o con error) para que salga SOLA y en público a la fecha y hora elegidas. También cambia la fecha de una que ya está en la cola. Copia las fotos del Drive si hace falta. ${JUNTAS} ${REGLA}`,
+		inputSchema: { type: 'object', properties: {
+			id: publicacion, fecha: { type: 'string', description: 'Fecha y hora futura con zona horaria, por ejemplo 2027-01-05T20:00:00-03:00 (20:00 de Uruguay)' }, confirmo
+		}, required: ['id', 'fecha', 'confirmo'] }
+	},
+	{
+		name: 'publicar_ahora', nivel: 'escritura', permiso: true,
+		description: `Publica YA, en público: sale en los próximos 5 minutos y desde acá no se puede deshacer. Para elegir una fecha, usa programar_publicacion. ${JUNTAS} ${REGLA}`,
+		inputSchema: { type: 'object', properties: { id: publicacion, confirmo }, required: ['id', 'confirmo'] }
+	},
+	{
+		name: 'volver_a_borrador', nivel: 'escritura',
+		description: `Saca una publicación de la cola y la deja en borrador, con su texto y sus fotos. ${JUNTAS} Si está en la cola, pide el permiso para programar.`,
+		inputSchema: { type: 'object', properties: { id: publicacion }, required: ['id'] }
+	},
+	{
+		name: 'cancelar_publicacion', nivel: 'escritura',
+		description: `Cancela una publicación que todavía no salió. No se puede reactivar. ${JUNTAS} Si está en la cola, pide el permiso para programar.`,
+		inputSchema: { type: 'object', properties: { id: publicacion }, required: ['id'] }
 	}
 ];
 
@@ -156,8 +201,20 @@ export async function llamar(llave, herramienta, args, origen = 'https://app.act
 	if (!/^a29_[0-9a-f]{48}$/.test(llave)) return { ok: false, estado: 401, error: 'Falta la llave del bot (Authorization: Bearer a29_…).' };
 	if (!HERRAMIENTAS.some((h) => h.name === herramienta)) return { ok: false, estado: 404, error: `Herramienta desconocida: ${herramienta}` };
 	const db = createClient(/** @type {string} */ (PUBLIC_SUPABASE_URL), /** @type {string} */ (PUBLIC_SUPABASE_PUBLISHABLE_KEY), { auth: { persistSession: false, autoRefreshToken: false } });
-	const { data, error } = await db.rpc('bot_herramienta', { p_llave: llave, p_herramienta: herramienta, p_args: args ?? {} });
+	const pedir = () => db.rpc('bot_herramienta', { p_llave: llave, p_herramienta: herramienta, p_args: args ?? {} });
+	let { data, error } = await pedir();
+	// la base ya revisó llave, permiso, fecha y fotos: solo falta traer las fotos del Drive
+	if (!error && data?.falta_copiar) {
+		try { await copiarFotos(Number(args.id)); } catch (e) { return { ok: false, estado: 400, error: e instanceof Error ? e.message : String(e) }; }
+		({ data, error } = await pedir());
+		if (!error && data?.falta_copiar) return { ok: false, estado: 400, error: 'Quedó algún archivo sin copiar del Drive. No se programó: ábrela en la app con «Editar».' };
+	}
 	if (error) return { ok: false, estado: error.code === '42501' ? 403 : 400, error: error.message };
+	if (herramienta === 'ver_publicacion') {
+		data.fotos = await Promise.all(data.fotos.map(async (/** @type {any} */ f) => ({ ...f, ver: f.copiada
+			? `${PUBLIC_SUPABASE_URL}/storage/v1/object/public/publicaciones/${f.foto}`
+			: await archivo(f.foto).then((a) => String(a.thumbnailLink ?? '').replace(/=s\d+$/, '=s1440')).catch(() => '') || `https://drive.google.com/file/d/${f.foto}/view` })));
+	}
 	// subir_diseno: la base da un enlace de un solo uso; con «url» la app baja la imagen y la guarda ya
 	if (herramienta === 'subir_diseno') {
 		const d = /** @type {any} */ (data);

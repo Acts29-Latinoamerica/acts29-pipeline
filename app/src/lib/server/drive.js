@@ -225,6 +225,47 @@ export async function miniatura(id, tam) {
 	return null;
 }
 
+/** Ancho y alto de un JPEG, por su encabezado (null si no es JPEG) @param {Uint8Array} b */
+export function medidasJpeg(b) {
+	if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+	for (let i = 2; i + 8 < b.length; i += 2 + b[i + 2] * 256 + b[i + 3]) {
+		const m = b[i + 1];
+		if (b[i] !== 0xff) return null;
+		if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { alto: b[i + 5] * 256 + b[i + 6], ancho: b[i + 7] * 256 + b[i + 8] };
+	}
+	return null;
+}
+
+/** El recorte que admite Instagram en posts y carruseles (4:5 a 1,91:1), o null si ya entra @param {number} ancho @param {number} alto */
+export function recorte(ancho, alto) {
+	if (ancho / alto < 0.8) return { ancho, alto: Math.floor(ancho / 0.8) };
+	if (ancho / alto > 1.91) return { ancho: Math.floor(alto * 1.91), alto };
+	return null;
+}
+
+/**
+ * Una foto del Drive lista para publicar: JPEG de hasta 1440 px, recortada al centro si hace falta.
+ * La convierte Google en su dirección de miniaturas (-rj: JPEG; -n: recorte al centro), porque acá no hay canvas.
+ * Hace lo mismo que aJpeg() en la pantalla del programador. @param {string} id @param {boolean} recortar
+ */
+export async function fotoJpeg(id, recortar) {
+	const a = await archivo(id);
+	if (!a.thumbnailLink) throw new Error(`El Drive todavía no preparó la foto «${a.name}». Prueba de nuevo en un minuto.`);
+	const bajar = async (/** @type {string} */ medida) => {
+		const r = await fetch(String(a.thumbnailLink).replace(/=s\d+$/, `=${medida}-rj`), { headers: { Authorization: `Bearer ${await token()}` } });
+		const b = new Uint8Array(await r.arrayBuffer());
+		const m = r.ok ? medidasJpeg(b) : null;
+		if (!m) throw new Error(`No se pudo convertir la foto «${a.name}» a JPEG.`);
+		return { b, ...m };
+	};
+	const foto = await bajar('s1440');
+	const c = recortar ? recorte(foto.ancho, foto.alto) : null;
+	if (!c) return foto.b;
+	const cortada = await bajar(`w${c.ancho}-h${c.alto}-n`);
+	if (cortada.ancho !== c.ancho || cortada.alto !== c.alto) throw new Error(`No se pudo recortar la foto «${a.name}».`);
+	return cortada.b;
+}
+
 /** El archivo completo (o un tramo, para que los videos se puedan adelantar). @param {string} id @param {string | null} rango */
 export async function contenido(id, rango) {
 	const r = await fetch(`${API}/files/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, {

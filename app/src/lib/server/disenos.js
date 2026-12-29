@@ -4,7 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_PUBLISHABLE_KEY } from '$app/env/public';
 import { SHEET_SYNC_TOKEN } from '$app/env/private';
-import { carpeta, carpetaEventos, driveConfigurado, subirArchivo } from '#lib/server/drive.js';
+import { carpeta, carpetaEventos, driveConfigurado, fotoJpeg, subirArchivo } from '#lib/server/drive.js';
 
 export const MAX_DISENO = 25 * 1024 * 1024; // 25 MB por imagen
 const CARPETA_DISENOS = 'Diseños para redes';
@@ -65,6 +65,27 @@ export async function guardarDiseno({ subida, bytes, nombre }) {
 	const { error: e2 } = await base.rpc('bot_subida_guardar', { p_token: SHEET_SYNC_TOKEN, p_id: t.id, p_drive: f.id, p_nombre: f.name, p_mime: tipo, p_ancho: ancho, p_alto: alto });
 	if (e2) throw new Error(e2.message);
 	return { archivo: f.id, nombre: f.name, ancho, alto, mensaje: 'Diseño guardado. Usa «archivo» en fotos de crear_publicacion (en el orden del carrusel).' };
+}
+
+/**
+ * Copia a la carpeta pública las fotos de una publicación que todavía están solo en el Drive.
+ * Instagram las baja de ahí. @param {number} id
+ */
+export async function copiarFotos(id) {
+	if (!driveConfigurado() || !SHEET_SYNC_TOKEN) throw new Error('La app no tiene conectado el Drive para copiar las fotos.');
+	const base = db();
+	const { data, error } = await base.rpc('publicacion_copias_reservar', { p_token: SHEET_SYNC_TOKEN, p_id: id });
+	if (error) throw new Error(error.message);
+	const copias = /** @type {{ ruta: string, drive_file_id: string }[]} */ (data.copias);
+	if (!copias.length) return;
+	// de a una: el servidor tiene poca memoria y pocos pedidos por llamada
+	for (const c of copias) {
+		const foto = await fotoJpeg(c.drive_file_id, data.tipo === 'post' || data.tipo === 'carrusel');
+		const { error: e } = await base.storage.from('publicaciones').upload(c.ruta, foto, { contentType: 'image/jpeg', cacheControl: '31536000' });
+		if (e) throw new Error(`No se pudo copiar una foto: ${e.message}`);
+	}
+	const { error: e2 } = await base.rpc('publicacion_copias_listas', { p_token: SHEET_SYNC_TOKEN, p_id: id, p_rutas: copias.map((c) => c.ruta) });
+	if (e2) throw new Error(e2.message);
 }
 
 /** Una dirección pública de internet (no la red interna ni direcciones sueltas) @param {string} s */
