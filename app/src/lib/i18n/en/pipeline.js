@@ -43,7 +43,7 @@ export default {
 	'{n} iglesias': '{n} churches',
 	'1 pastor': '1 pastor',
 	'{n} pastores': '{n} pastors',
-	'Actividades de {region}': '{region} activities',
+	'Actividades de {region}': '{region} events',
 	'Sus iglesias también aparecen en': 'Their churches also appear in',
 	'como plantaciones. Si dos personas plantan la misma iglesia, aquí cuentan como 2 personas y allá como 1 iglesia.': 'as church plants. If two people plant the same church, they count as 2 people here and as 1 church there.',
 	'No hay personas en las etapas seleccionadas.': 'No people in the selected stages.',

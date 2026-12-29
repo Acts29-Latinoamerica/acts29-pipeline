@@ -66,7 +66,7 @@
 			if (d.contactos) hechos.push(`we welcomed ${plural(d.contactos, 'new contact', 'new contacts')} into the pipeline`);
 			if (d.evaluaciones.length) hechos.push(`held ${plural(d.evaluaciones.length, 'in-person assessment', 'in-person assessments')}`);
 			if (d.iglesias.length) hechos.push(`celebrated ${plural(d.iglesias.length, 'new member church', 'new member churches')}`);
-			if (d.actividades.length) hechos.push(`gathered pastors in ${plural(d.actividades.length, 'activity', 'activities')}`);
+			if (d.actividades.length) hechos.push(`gathered pastors in ${plural(d.actividades.length, 'event', 'events')}`);
 			if (hechos.length) partes.push(`This year ${lista(hechos)}.`);
 			partes.push('Behind every number there is a family that said yes to the call and a church that sent them. Thank you for partnering with us: only God gives the growth.');
 		} else {
@@ -101,10 +101,10 @@
 		? `A church plant becomes an established church when it is self-sustaining, self-governing and self-reproducing. ${d.plantaciones.length ? `Today ${plural(d.plantaciones.length, 'church plant is', 'church plants are')} on that road.` : ''}`
 		: `Una plantación pasa a ser iglesia establecida cuando es autosustentable, autogobernada y autorreplicante. ${d.plantaciones.length ? `Hoy ${d.plantaciones.length === 1 ? 'hay 1 plantación' : `hay ${d.plantaciones.length} plantaciones`} en ese camino.` : ''}`);
 	const txtActs = $derived.by(() => {
-		if (!d.actividades.length) return L('Este año no hay actividades registradas.', 'No activities were recorded this year.');
+		if (!d.actividades.length) return L('Este año no hay actividades registradas.', 'No events were recorded this year.');
 		const top = tiposAct.slice(0, 3).map(([k, n]) => `${n} ${tipo(k).toLowerCase()}`);
 		return en
-			? `We held ${plural(d.actividades.length, 'activity', 'activities')} in ${plural(regionesAct.length, 'region', 'regions')}${asistentes ? `, with about ${asistentes} participants` : ''}: ${lista(top)}${tiposAct.length > 3 ? ', and more' : ''}. Each one is a chance to train, encourage and care for pastors and their families.`
+			? `We held ${plural(d.actividades.length, 'event', 'events')} in ${plural(regionesAct.length, 'region', 'regions')}${asistentes ? `, with about ${asistentes} participants` : ''}: ${lista(top)}${tiposAct.length > 3 ? ', and more' : ''}. Each one is a chance to train, encourage and care for pastors and their families.`
 			: `Hicimos ${plural(d.actividades.length, 'actividad', 'actividades')} en ${plural(regionesAct.length, 'región', 'regiones')}${asistentes ? `, con unos ${asistentes} participantes` : ''}: ${lista(top)}${tiposAct.length > 3 ? ', y más' : ''}. Cada una es una oportunidad para capacitar, animar y cuidar a pastores y sus familias.`;
 	});
 </script>
@@ -131,7 +131,7 @@
 			<div><b>{activos.length}</b><span>{L('personas en el pipeline hoy', 'people in the pipeline today')}</span></div>
 			<div><b>{evaluados}</b><span>{L('evaluados', 'assessed')}{d.evaluaciones.length ? ` · ${recomendados} ${L('recomendados', 'recommended')}` : ''}</span></div>
 			<div class="oro"><b>{d.iglesias.length}</b><span>{L('nuevas iglesias miembro', 'new member churches')}{pastoresNuevos ? ` · ${plural(pastoresNuevos, L('pastor', 'pastor'), L('pastores', 'pastors'))}` : ''}</span></div>
-			<div><b>{d.actividades.length}</b><span>{L('actividades', 'activities')}{asistentes ? ` · ${asistentes} ${L('participantes', 'participants')}` : ''}</span></div>
+			<div><b>{d.actividades.length}</b><span>{L('actividades', 'events')}{asistentes ? ` · ${asistentes} ${L('participantes', 'participants')}` : ''}</span></div>
 			<div><b>{d.plantaciones.length}</b><span>{L('plantaciones en Cohort 2', 'church plants in Cohort 2')}</span></div>
 		</div>
 	</section>
@@ -178,7 +178,7 @@
 	</section>
 
 	<section class="bol-sec">
-		<h2>{L('Actividades', 'Activities')}</h2>
+		<h2>{L('Actividades', 'Events')}</h2>
 		<p>{txtActs}</p>
 		{#if d.actividades.length}
 			<div class="bol-acts">
@@ -194,7 +194,7 @@
 					</figure>
 				{/each}
 			</div>
-			{#if d.actividades.length > 8}<p class="bol-nota">{L('Y {n} actividades más durante el año.', 'And {n} more activities during the year.').replace('{n}', String(d.actividades.length - 8))}</p>{/if}
+			{#if d.actividades.length > 8}<p class="bol-nota">{L('Y {n} actividades más durante el año.', 'And {n} more events during the year.').replace('{n}', String(d.actividades.length - 8))}</p>{/if}
 		{/if}
 	</section>
 

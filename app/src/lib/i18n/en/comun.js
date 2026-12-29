@@ -7,7 +7,7 @@ export default {
 	'Sub-secciones': 'Subsections',
 	'Red': 'Network',
 	'Pipeline': 'Pipeline',
-	'Actividades': 'Activities',
+	'Actividades': 'Events',
 	'Medios': 'Media',
 	'Gestión': 'Management',
 	'Mapa': 'Map',

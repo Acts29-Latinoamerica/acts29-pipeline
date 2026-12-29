@@ -748,6 +748,7 @@ Al día del 11 dic 2026. Lo resuelto pasó a §19 (historial). Donde dice «Facu
 - **Actividades (4–10 dic):** la línea de tiempo es la vista por defecto, con tarjetas más grandes y legibles en el celular; al registrar una actividad se reutiliza la carpeta del Drive si ya existe.
 - **Proyecto de Claude (11 dic):** CLAUDE.md al día e instrucciones para el coordinador y los hilos; cada cambio llega por PR.
 - **Inglés del paquete para evaluadores y de los recordatorios (11 dic):** ver arriba, en Media.
+- **«Events» en inglés (29 dic):** en la app, el link público y el reporte anual, «Actividades» se traduce «Events» y ya no «Activities». En español y en las direcciones (`/actividades`) no cambia nada.
 
 ## 19. Historial de lo resuelto (nov 2026)
 
