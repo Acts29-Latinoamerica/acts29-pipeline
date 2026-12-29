@@ -1,11 +1,11 @@
 // Publicador automático (§9e). Lo llama el reloj de Supabase cada 5 minutos, solo cuando hay algo
-// con la hora cumplida, y una vez por día para renovar la llave. Es código fijo: no usa IA.
+// con la hora cumplida, y una vez por día para revisar la conexión de Instagram. Es código fijo: no usa IA.
 //
 // Cada publicación avanza por pasos, uno o varios por corrida:
 //   1. crear los contenedores (Instagram baja las fotos y videos de la carpeta pública);
 //   2. esperar a que estén listos (los videos tardan unos minutos);
 //   3. publicar y guardar el enlace.
-// Si algo falla, queda en «Error» con el motivo y se avisa por email a los administradores.
+// Si algo falla, queda en «Error» con el motivo y se avisa por email. También se avisa lo que no salió a su hora.
 import * as ig from '#lib/server/instagram.js';
 import * as fb from '#lib/server/facebook.js';
 import * as yt from '#lib/server/youtube.js';
@@ -13,7 +13,7 @@ import { enviarResend } from '#lib/server/recordatorios.js';
 
 const POR_CORRIDA = 2; // límite de pedidos por corrida en el plan gratis de Cloudflare
 const ESPERA_MAX_MIN = 90; // un video que no termina de procesarse en este tiempo se da por fallido
-const RENOVAR_DIAS = 15;
+const AVISO_DIAS = 7; // antes de que venza el permiso de Instagram
 
 /** Dirección pública de un archivo del bucket @param {string} base @param {string} ruta */
 export const urlPublica = (base, ruta) => `${base}/storage/v1/object/public/publicaciones/${ruta.split('/').map(encodeURIComponent).join('/')}`;
@@ -66,11 +66,11 @@ const nombreRed = (red) => (red === 'facebook' ? 'Facebook' : red === 'youtube' 
 /**
  * Una corrida completa.
  * @param {import('@supabase/supabase-js').SupabaseClient} db
- * @param {{ token: string, base: string, app: string, resend?: { clave?: string, from?: string, replyTo?: string }, youtube?: { clientId?: string, secreto?: string } }} o
+ * @param {{ token: string, base: string, app: string, resend?: { clave?: string, from?: string, replyTo?: string }, youtube?: { clientId?: string, secreto?: string }, meta?: { appId?: string, secreto?: string } }} o
  * @param {typeof fetch} [f]
  */
 export async function correr(db, o, f = fetch) {
-	const resumen = { publicadas: 0, esperando: 0, errores: 0, renovada: false, sinConexion: false };
+	const resumen = { publicadas: 0, esperando: 0, errores: 0, atrasadas: 0, sinConexion: false };
 	const { data: est, error: e0 } = await db.rpc('publicador_estado', { p_token: o.token });
 	if (e0) throw new Error(e0.message);
 	/** @type {Record<string, any>} */
@@ -79,16 +79,14 @@ export async function correr(db, o, f = fetch) {
 	// los avisos van solo a quien coordina (la casilla de respuestas), no a todos los administradores
 	const admins = o.resend?.replyTo ? [o.resend.replyTo] : /** @type {string[]} */ (/** @type {any} */ (est).admins ?? []);
 
-	// por si alguna llave llega con vencimiento: se renueva cuando quedan menos de 15 días
-	const insta = conexiones.instagram;
-	if (insta?.vence && new Date(insta.vence).getTime() - Date.now() < RENOVAR_DIAS * 864e5) {
+	/** Email a quien coordina. Devuelve si salió. @param {string} asunto @param {string} texto */
+	const avisar = async (asunto, texto) => {
+		if (!o.resend?.clave || !admins.length) return false;
 		try {
-			const n = await ig.renovar(insta.token);
-			await db.rpc('publicador_renovar', { p_token: o.token, p_red: 'instagram', p_nuevo: n.token, p_vence: n.vence });
-			insta.token = n.token;
-			resumen.renovada = true;
-		} catch (e) { console.error('instagram: no se pudo renovar la llave', /** @type {Error} */ (e).message); }
-	}
+			await enviarResend({ clave: o.resend.clave, from: /** @type {string} */ (o.resend.from), replyTo: o.resend.replyTo, to: admins, asunto, texto, html: `<p>${texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>` }, f);
+			return true;
+		} catch (e) { console.error('publicador: no salió el aviso', /** @type {Error} */ (e).message); return false; }
+	};
 
 	/** @type {{ id: number, red: string, error: string }[]} */
 	const fallidas = [];
@@ -122,12 +120,36 @@ export async function correr(db, o, f = fetch) {
 		if (r.estado === 'publicada') resumen.publicadas++;
 		else if (r.estado === 'error') { resumen.errores++; fallidas.push({ id: p.id, red, error: r.error ?? '' }); }
 		else resumen.esperando++;
+		p.resultado = r.estado;
 	}
 
 	// aviso a quien coordina si algo falló
-	if (fallidas.length && o.resend?.clave && admins.length) {
-		const texto = `No se pudo publicar:\n\n${fallidas.map((x) => `· Publicación ${x.id} (${nombreRed(x.red)}): ${x.error}`).join('\n')}\n\nRevísalo en ${o.app}/medios/programador`;
-		await enviarResend({ clave: o.resend.clave, from: /** @type {string} */ (o.resend.from), replyTo: o.resend.replyTo, to: admins, asunto: 'Una publicación programada no salió', texto, html: `<p>${texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\n/g, '<br>')}</p>` }, f).catch(() => {});
+	if (fallidas.length) await avisar('Una publicación programada no salió', `No se pudo publicar:\n\n${fallidas.map((x) => `· Publicación ${x.id} (${nombreRed(x.red)}): ${x.error}`).join('\n')}\n\nRevísalo en ${o.app}/medios/programador`);
+
+	// lo que no salió a su hora (más de 30 minutos): un aviso por publicación y fecha
+	const tarde = pendientes.filter((p) => p.avisar_atraso && p.resultado !== 'error');
+	resumen.atrasadas = tarde.length;
+	if (tarde.length) {
+		const motivo = (/** @type {any} */ p) => (p.resultado === 'publicada' ? 'salió recién ahora; el publicador no pudo tomarla a su hora.'
+			: p.resultado === 'publicando' ? `${nombreRed(p.red)} todavía está procesando los archivos. Se sigue intentando.` : 'espera su turno detrás de otras publicaciones. Se sigue intentando.');
+		const hora = (/** @type {string} */ d) => new Date(d).toLocaleString('es-UY', { timeZone: 'America/Montevideo', dateStyle: 'short', timeStyle: 'short' });
+		if (await avisar('Una publicación programada no salió a su hora', `No salió a su hora:\n\n${tarde.map((p) => `· Publicación ${p.id} (${nombreRed(p.red)}), programada para el ${hora(p.programada_para)} de Uruguay: ${motivo(p)}`).join('\n')}\n\nRevísalo en ${o.app}/medios/programador`))
+			await db.rpc('publicador_atraso_avisado', { p_token: o.token, p_ids: tarde.map((p) => p.id) });
+	}
+
+	// una vez por día: ¿la conexión de Instagram sigue sirviendo?
+	const insta = conexiones.instagram;
+	if (insta?.revisar) {
+		try {
+			const c = await ig.revisarLlave({ cuenta: insta.cuenta_id, token: insta.token, ...o.meta }, f);
+			const dia = c.vence && new Date(c.vence).toLocaleDateString('es-UY', { timeZone: 'America/Montevideo' });
+			const problema = c.cortada ? 'La conexión de Instagram se cortó: hay que volver a conectarla en Medios › Programador.'
+				: c.vence && new Date(c.vence).getTime() - Date.now() < AVISO_DIAS * 864e5 ? `El permiso de Instagram vence el ${dia}: hay que volver a conectarlo antes en Medios › Programador.` : null;
+			let avisado = problema && insta.problema_avisado === problema ? problema : null;
+			if (problema && !avisado && await avisar(c.cortada ? 'Se cortó la conexión de Instagram' : 'El permiso de Instagram está por vencer', `${problema}\n\nMientras no se reconecte, lo programado para Instagram puede no salir.\n\n${o.app}/medios/programador`)) avisado = problema;
+			const { error: e } = await db.rpc('publicador_conexion', { p_token: o.token, p_red: 'instagram', p_llave: insta.token, p_vence: c.vence, p_cortada: c.cortada, p_problema: problema, p_avisado: avisado });
+			if (e) throw new Error(e.message);
+		} catch (e) { console.error('instagram: no se pudo revisar la conexión', /** @type {Error} */ (e).message); }
 	}
 	return resumen;
 }

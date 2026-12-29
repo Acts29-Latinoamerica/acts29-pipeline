@@ -120,13 +120,18 @@ export const HERRAMIENTAS = [
 	},
 	{
 		name: 'listar_publicaciones', nivel: 'lectura',
-		description: 'Publicaciones del programador de redes (Instagram y la página de Facebook): para revisar, programadas, publicadas y con error, con fecha, texto y enlace.',
+		description: 'Publicaciones del programador de redes (Instagram y la página de Facebook): para revisar, programadas, publicadas y con error, con fecha, texto y enlace. Lo que todavía no salió trae «falta» y «alertas» (mismas imágenes, o mismo día y hora en la misma red, que otra publicación: avisan, no bloquean); lo que no está en la cola, también «lista_para_programar». Las fotos del Drive se copian solas al programar.',
 		inputSchema: { type: 'object', properties: {
 			estado: { type: 'string', enum: ['borrador', 'revisar', 'programada', 'publicando', 'publicada', 'error'] },
 			red: { type: 'string', enum: ['instagram', 'facebook'] },
 			desde: { type: 'string', description: 'Fecha AAAA-MM-DD' }, hasta: { type: 'string', description: 'Fecha AAAA-MM-DD' },
 			limite: { type: 'integer', minimum: 1, maximum: 200 }
 		} }
+	},
+	{
+		name: 'avisos_programador', nivel: 'lectura',
+		description: 'Lo que hay que atender en el programador de redes: publicaciones «con_error» y «atrasadas» (más de 30 minutos), con el motivo; el estado de las «conexiones» (la de Instagram se revisa una vez por día: si se cortó o está por vencer, lo dice «problema»); y lo que está en la cola con algo que falta o con alertas de duplicados. Conviene mirarla al empezar a trabajar con publicaciones.',
+		inputSchema: { type: 'object', properties: {} }
 	},
 	{
 		name: 'subir_diseno', nivel: 'escritura',
@@ -138,7 +143,7 @@ export const HERRAMIENTAS = [
 	},
 	{
 		name: 'crear_publicacion', nivel: 'escritura',
-		description: 'Carga una publicación en el programador, en estado «Para revisar» y firmada con el nombre del bot. No se publica sola: un administrador la revisa, la aprueba y elige la hora (o el bot, con programar_publicacion, si su llave tiene el permiso y hay OK). Devuelve los «ids». En «fotos» van fotos del banco marcadas «Apta para redes» (los archivo_drive de fotos_aptas) o diseños propios subidos con subir_diseno (su «archivo»), en el orden en que se ven. Texto en español, de «tú», con el hashtag #Acts29AL.',
+		description: 'Carga una publicación en el programador, en estado «Para revisar» y firmada con el nombre del bot. No se publica sola: un administrador la revisa, la aprueba y elige la hora (o el bot, con programar_publicacion, si su llave tiene el permiso y hay OK). Devuelve los «ids» y «revision»: por red, si está «lista_para_programar», qué le «falta» y las «alertas» de duplicados. En «fotos» van fotos del banco marcadas «Apta para redes» (los archivo_drive de fotos_aptas) o diseños propios subidos con subir_diseno (su «archivo»), en el orden en que se ven. Texto en español, de «tú», con el hashtag #Acts29AL.',
 		inputSchema: { type: 'object', properties: {
 			redes: { type: 'array', items: { type: 'string', enum: ['instagram', 'facebook'] }, description: 'Por defecto, solo Instagram' },
 			tipo: { type: 'string', enum: ['post', 'carrusel', 'historia'], description: 'post: 1 foto; carrusel: de 2 a 10; historia: 1 foto' },
@@ -149,7 +154,7 @@ export const HERRAMIENTAS = [
 	},
 	{
 		name: 'ver_publicacion', nivel: 'lectura',
-		description: 'Una publicación completa: estado, fecha, quién la cargó y quién la puso en la cola, el texto en cada red y las fotos en orden, con «ver» (enlace para revisar cada imagen; si todavía está en el Drive, el enlace es temporal) y «foto» (para reordenarlas en editar_publicacion).',
+		description: 'Una publicación completa: estado, fecha, quién la cargó y quién la puso en la cola, el texto en cada red y las fotos en orden, con «ver» (enlace para revisar cada imagen; si todavía está en el Drive, el enlace es temporal) y «foto» (para reordenarlas en editar_publicacion). «revision» dice, por red, si está «lista_para_programar», qué le «falta» y las «alertas» de duplicados.',
 		inputSchema: { type: 'object', properties: { id: publicacion }, required: ['id'] }
 	},
 	{
@@ -227,7 +232,8 @@ export async function llamar(llave, herramienta, args, origen = 'https://app.act
 	}
 	// lo que carga un bot queda «Para revisar»: se avisa al coordinador
 	if (herramienta === 'crear_publicacion' && RESEND_API_KEY && RESEND_REPLY_TO) {
-		const texto = `Un bot cargó una publicación para revisar en el programador de redes (`+ ((/** @type {any} */ (data)?.redes ?? []).join(' y ') || 'Instagram') + `).\n\nRevísala, apruébala y elige la hora en https://app.acts29latinos.com/medios/programador`;
+		const avisos = [...new Set(/** @type {any[]} */ (/** @type {any} */ (data)?.revision ?? []).flatMap((x) => [...x.falta, ...x.alertas]))];
+		const texto = `Un bot cargó una publicación para revisar en el programador de redes (`+ ((/** @type {any} */ (data)?.redes ?? []).join(' y ') || 'Instagram') + `).${avisos.length ? `\n\nPara tener en cuenta:\n${avisos.map((a) => `· ${a}`).join('\n')}` : ''}\n\nRevísala, apruébala y elige la hora en https://app.acts29latinos.com/medios/programador`;
 		await enviarResend({ clave: RESEND_API_KEY, from: /** @type {string} */ (RESEND_FROM), to: [RESEND_REPLY_TO], asunto: 'Publicación para revisar', texto, html: `<p>${texto.replace(/\n/g, '<br>')}</p>` }).catch(() => {});
 	}
 	return { ok: true, datos: data };

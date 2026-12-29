@@ -25,7 +25,7 @@ export async function load({ locals, parent, url }) {
 		db.rpc('redes_estado'),
 		db.from('activity_media').select('id, drive_file_id, activity_id, coleccion, activities!activity_media_activity_id_fkey(name, start_date)').eq('kind', 'img').eq('apta_redes', true).order('id', { ascending: false }).limit(800)
 	]);
-	const conexiones = /** @type {{ red: string, usuario: string, vence: string | null }[]} */ (conexion ?? []);
+	const conexiones = /** @type {{ red: string, usuario: string, vence: string | null, problema: string | null }[]} */ (conexion ?? []);
 	return {
 		publicaciones: /** @type {any[]} */ ([...(pendientes ?? []), ...(publicadas ?? [])]),
 		conexion: conexiones.find((c) => c.red === 'instagram') ?? null,

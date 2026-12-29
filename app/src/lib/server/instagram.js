@@ -44,9 +44,25 @@ export async function canjear({ appId, secreto, vuelta, codigo, preferida }, f =
 	return { token, vence: j.expires_in ? new Date(Date.now() + Number(j.expires_in) * 1000).toISOString() : null, cuenta: String(c.id), usuario: String(c.username ?? '') };
 }
 
-/** Renovar no hace falta con esta llave; queda por si Meta algún día la entrega con vencimiento @param {string} token */
-export async function renovar(token) {
-	return { token, vence: /** @type {string | null} */ (null) };
+/**
+ * ¿La conexión sigue sirviendo? «cortada» solo si Meta rechaza la llave o el permiso; un corte de red
+ * o una caída de Meta tira error, para no dar una falsa alarma.
+ * @param {{ cuenta: string, token: string, appId?: string, secreto?: string }} o @param {typeof fetch} [f]
+ * @returns {Promise<{ cortada: boolean, vence: string | null }>}
+ */
+export async function revisarLlave({ cuenta, token, appId, secreto }, f = fetch) {
+	const r = await f(`${GRAPH}/${cuenta}?${new URLSearchParams({ fields: 'username', access_token: token })}`);
+	if (!r.ok) {
+		const e = /** @type {any} */ (await r.json().catch(() => null))?.error;
+		// 190: llave vencida o revocada · 10 y 200-299: sin permiso · 100/33: ya no ve la cuenta
+		if (e?.code === 190 || e?.code === 10 || (e?.code >= 200 && e?.code < 300) || (e?.code === 100 && e?.error_subcode === 33)) return { cortada: true, vence: null };
+		throw new Error(`Instagram (revisar la conexión): ${e?.message ?? r.status}`);
+	}
+	if (!appId || !secreto) throw new Error('Instagram (revisar la conexión): faltan los datos de la app de Meta en Cloudflare.');
+	const { data } = await get('debug_token', { input_token: token }, `${appId}|${secreto}`, f);
+	// 0 o vacío = no vence
+	const fechas = [data?.expires_at, data?.data_access_expires_at].map(Number).filter((n) => n > 0);
+	return { cortada: data?.is_valid === false, vence: fechas.length ? new Date(Math.min(...fechas) * 1000).toISOString() : null };
 }
 
 // ---------- publicar ----------

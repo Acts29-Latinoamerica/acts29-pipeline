@@ -477,7 +477,7 @@
 			<div class="pg-conexion" class:ok={!!data.conexion}>
 				{@render icono('instagram', 22)}
 				{#if data.conexion}
-					<div class="pg-tx"><b>Instagram · @{data.conexion.usuario}</b><small>{t('Conectado. La llave no vence; se puede desconectar cuando quieras.')}</small></div>
+					<div class="pg-tx"><b>Instagram · @{data.conexion.usuario}</b><small>{data.conexion.problema ?? t('Conectado. Se revisa una vez por día y te avisamos por email si se corta o está por vencer.')}</small></div>
 					<form method="POST" action="?/desconectar" use:enhance={() => { if (!confirm(t('¿Desconectar Instagram? Lo programado no va a salir hasta que lo vuelvas a conectar.'))) return; return simple(); }}><input type="hidden" name="red" value="instagram" /><button class="btn ghost">{t('Desconectar')}</button></form>
 				{:else}
 					<div class="pg-tx"><b>{t('Instagram sin conectar')}</b><small>{data.appLista ? t('Conecta la cuenta de la red para que las publicaciones salgan solas. Puedes ir armándolas igual.') : t('Falta cargar en Cloudflare la clave secreta de la app de Meta. Mientras tanto puedes ir armando publicaciones.')}</small></div>

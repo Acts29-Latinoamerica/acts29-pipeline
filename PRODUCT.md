@@ -972,6 +972,13 @@ Lo que estaba en la lista de pendientes y ya se resolvió, con el detalle de có
   - Si se edita algo que estaba en la cola, vuelve a «Para revisar». Queda registrado qué bot la puso en la cola (`aprobada_bot`) y cada llamada.
   - **Fotos del Drive:** ahora las copia y recorta el servidor al programar, también desde la web. Antes «Pasar a la cola» fallaba sin aviso si nadie había abierto «Editar»; ahora funciona, y si algo falla la web muestra el motivo.
   - Prueba: `app/scripts/probar-bots-programador.mjs`.
+- [x] Avisos del programador (29 dic 2026):
+  - **Qué falta:** al crear, ver, listar, editar o programar por MCP o API, cada publicación dice si está «lista para programar» o qué le falta (archivos, límites de la red, fotos que ya no son «Apta para redes», red sin conectar o cortada).
+  - **Duplicados:** alerta, sin bloquear, si otra publicación tiene las mismas imágenes (en cualquier orden) o va el mismo día y a la misma hora en la misma red. No cuenta la misma publicación en otra red ni las que comparten solo algunas fotos. Sale también en el email «Publicación para revisar».
+  - **Fallas y atrasos:** además del email cuando una publicación da error, llega uno (una vez por fecha) si pasaron más de 30 minutos y no salió, con el motivo. Si la app o el reloj están caídos, el email sale cuando vuelven.
+  - **Conexión de Instagram:** se revisa una vez por día. Avisa por email y en *Medios › Programador* si se cortó o si vence en menos de 7 días. Una caída de Meta no cuenta como corte.
+  - **Herramienta nueva:** `avisos_programador` (lectura) junta errores, atrasos, estado de las conexiones y lo que está en la cola con problemas.
+  - Prueba: `app/scripts/probar-avisos-programador.mjs`.
 - [x] Mi perfil (28 nov 2026, §6.2), para los pastores de iglesias miembro (establecidas y Cohort 2) con cuenta vinculada:
   - **Qué editan:** sus datos (nombre, WhatsApp, nacimiento, dirección), su familia (esposa con email y teléfono, e hijos que se agregan y quitan), su iglesia (nombre, ciudad, teléfono, web, horario, asistencia, ancianos y dirección con el buscador) y las redes (las suyas y las de la iglesia). País y región los define el equipo.
   - Si comparte la iglesia con otros pastores, lo avisa: los datos de la iglesia son de todos.

@@ -60,7 +60,7 @@ export default {
 	'La conexión tardó demasiado o no se pudo comprobar. Vuelve a intentarlo.': "The connection took too long or couldn't be verified. Try again.",
 	'Instagram no aceptó la conexión. Revisa que la cuenta sea profesional y vuelve a intentarlo.': "Instagram didn't accept the connection. Check that it's a professional account and try again.",
 	'Falta cargar en Cloudflare la clave secreta de la app de Meta (META_APP_SECRET).': 'The Meta app secret still needs to be added in Cloudflare (META_APP_SECRET).',
-	'Conectado. La llave no vence; se puede desconectar cuando quieras.': "Connected. The key doesn't expire; you can disconnect it anytime.",
+	'Conectado. Se revisa una vez por día y te avisamos por email si se corta o está por vencer.': "Connected. It's checked once a day, and we'll email you if it breaks or is about to expire.",
 	'¿Desconectar Instagram? Lo programado no va a salir hasta que lo vuelvas a conectar.': "Disconnect Instagram? Scheduled posts won't go out until you connect it again.",
 	'Desconectar': 'Disconnect',
 	'Instagram sin conectar': 'Instagram not connected',
