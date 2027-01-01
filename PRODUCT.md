@@ -997,6 +997,7 @@ Lo que estaba en la lista de pendientes y ya se resolvió, con el detalle de có
     - Las llaves las crea solo el administrador, también en la base.
   - **Herramientas:** `buscar_personas`, `ver_ficha`, `trabados`, `evaluaciones`, `actividades`, `fotos_aptas`, `guardar_resumen` y `agregar_nota`.
   - **Puertas:** MCP en `/api/mcp` (Streamable HTTP, para Claude) y API en `POST /api/v1/{herramienta}` (OpenBot y BrokBot), las dos con `Authorization: Bearer a29_…`.
+  - **Llave comprobada en la puerta** (2 ene 2027): el MCP y la API revisan la llave en cada pedido, también al conectar (`initialize`) y al listar herramientas. Si no sirve responden 401 y dicen el motivo: falta, está mal escrita, no existe o está revocada (`bot_llave_estado`). Antes, la prueba de conexión daba «lista» con cualquier llave. Prueba: `app/scripts/probar-llave-bots.mjs`.
   - **Control:** toda la seguridad está en la base (`bot_herramienta`): comprueba la llave y el nivel, limita a 120 llamadas por minuto y registra cada llamada (el registro se ve en la pantalla).
   - Las fichas de ejemplo quedan afuera.
   - **Probado:** en la base (lectura sin «Solo equipo», escritura bloqueada, llave falsa rechazada, el anónimo no ve las llaves) y de punta a punta contra la app local, con 10 pruebas de MCP y API usando una llave temporal de lectura, «Prueba técnica (se borra)». Quedó **revocada** (comprobado: la API la rechaza con 403).

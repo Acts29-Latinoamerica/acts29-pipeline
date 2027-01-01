@@ -195,17 +195,31 @@ export const HERRAMIENTAS = [
 ];
 
 /** La llave del encabezado «Authorization: Bearer a29_…». @param {Request} req */
-export const llaveDe = (req) => (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+export const llaveDe = (req) => (req.headers.get('authorization') ?? '').replace(/^Bearer(\s+|$)/i, '').trim();
+
+const conectar = () => createClient(/** @type {string} */ (PUBLIC_SUPABASE_URL), /** @type {string} */ (PUBLIC_SUPABASE_PUBLISHABLE_KEY), { auth: { persistSession: false, autoRefreshToken: false } });
 
 /**
- * Ejecuta una herramienta con la llave del bot. Devuelve { ok, datos } o { ok: false, error, estado }.
+ * Comprueba la llave antes de contestar nada. Devuelve null si sirve, o el motivo (sin mostrar la llave).
+ * @param {string} llave @returns {Promise<{ estado: number, error: string } | null>}
+ */
+export async function problemaDeLlave(llave) {
+	if (!llave) return { estado: 401, error: 'Falta la llave del bot (Authorization: Bearer a29_…).' };
+	if (!/^a29_[0-9a-f]{48}$/.test(llave)) return { estado: 401, error: 'La llave del bot está mal escrita o incompleta: es «a29_» y 48 caracteres más, después de un solo «Bearer».' };
+	const { data, error } = await conectar().rpc('bot_llave_estado', { p_llave: llave });
+	if (error) return { estado: 503, error: 'No se pudo comprobar la llave del bot. Prueba de nuevo en un momento.' };
+	if (data === 'activa') return null;
+	return { estado: 401, error: data === 'revocada' ? 'La llave del bot está revocada.' : 'La llave del bot no existe.' };
+}
+
+/**
+ * Ejecuta una herramienta con la llave del bot (antes, problemaDeLlave). Devuelve { ok, datos } o { ok: false, error, estado }.
  * @param {string} llave @param {string} herramienta @param {any} args
  * @param {string} [origen] dirección de la app, para armar el enlace de subida de subir_diseno
  */
 export async function llamar(llave, herramienta, args, origen = 'https://app.acts29latinos.com') {
-	if (!/^a29_[0-9a-f]{48}$/.test(llave)) return { ok: false, estado: 401, error: 'Falta la llave del bot (Authorization: Bearer a29_…).' };
 	if (!HERRAMIENTAS.some((h) => h.name === herramienta)) return { ok: false, estado: 404, error: `Herramienta desconocida: ${herramienta}` };
-	const db = createClient(/** @type {string} */ (PUBLIC_SUPABASE_URL), /** @type {string} */ (PUBLIC_SUPABASE_PUBLISHABLE_KEY), { auth: { persistSession: false, autoRefreshToken: false } });
+	const db = conectar();
 	const pedir = () => db.rpc('bot_herramienta', { p_llave: llave, p_herramienta: herramienta, p_args: args ?? {} });
 	let { data, error } = await pedir();
 	// la base ya revisó llave, permiso, fecha y fotos: solo falta traer las fotos del Drive

@@ -1,7 +1,7 @@
 // Servidor MCP (Streamable HTTP, sin estado) para Claude y otros asistentes. Mismas herramientas
 // y la misma llave que la API: «Authorization: Bearer a29_…». Responde JSON-RPC 2.0.
 import { json } from '@sveltejs/kit';
-import { HERRAMIENTAS, llaveDe, llamar } from '#lib/server/bots.js';
+import { HERRAMIENTAS, llaveDe, llamar, problemaDeLlave } from '#lib/server/bots.js';
 
 const VERSION = '2025-06-18';
 
@@ -40,7 +40,9 @@ async function responder(m, llave, origen) {
 export async function POST({ request, url }) {
 	const llave = llaveDe(request);
 	const origen = url.origin;
-	if (!llave) return json(mal(null, -32001, 'Falta la llave del bot (Authorization: Bearer a29_…).'), { status: 401 });
+	// también en initialize y tools/list: así la prueba de conexión falla si la llave no sirve
+	const p = await problemaDeLlave(llave);
+	if (p) return json(mal(null, -32001, p.error), { status: p.estado, headers: p.estado === 401 ? { 'www-authenticate': 'Bearer' } : {} });
 	const cuerpo = await request.json().catch(() => null);
 	if (!cuerpo) return json(mal(null, -32700, 'JSON inválido'), { status: 400 });
 	if (Array.isArray(cuerpo)) {
